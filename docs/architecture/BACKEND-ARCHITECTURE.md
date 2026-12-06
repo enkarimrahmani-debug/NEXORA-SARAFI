@@ -193,3 +193,28 @@ The system will provide automated, verifiable backup and restore capabilities.
 - Critical financial operations must use database-consistent backup procedures; a backup must not capture a partially committed financial transaction.
 - Cloud backup is optional and must not prevent normal offline operation.
 - Recovery objectives (RPO/RTO), retention periods, encryption key custody, and backup frequency defaults remain to be validated with exchange operators.
+
+
+## Financial and Operational Reporting Decisions
+
+The reporting module will provide organization-wide and branch-scoped reports, subject to the requesting user's permissions.
+
+Planned report categories:
+- Profit and loss reports by day, month, year, branch, and currency, with documented accounting definitions.
+- Currency purchase and sale activity, volumes, rates, spreads, and realized gains/losses where supported by the ledger.
+- Cashbox balances, cash counts, movements, and reconciliation status per branch and currency.
+- Customer receivables, payables, outstanding balances, and account statements.
+- Remittance lifecycle, payout/collection status, settlement, and reconciliation reports.
+- Employee activity and operational performance, with privacy-aware access controls.
+- Branch comparison and consolidated organization summaries.
+
+Export and report controls:
+- Support PDF and Excel exports, with CSV considered for data interchange.
+- Apply the same organization, branch, and field-level authorization rules to exports as to on-screen reports.
+- Record export actor, time, filters, report type, and scope in the audit trail for sensitive reports.
+- Clearly display report currency, date range, timezone, generation time, and whether figures are preliminary or reconciled.
+- Financial reports must derive from authoritative posted ledger data or explicitly identify any provisional/cached figures.
+- Large reports should be generated asynchronously and made available through controlled, expiring downloads.
+- Prevent formula injection in spreadsheet exports and protect sensitive customer data in exported files.
+
+Exact report layouts, accounting definitions, retention, export limits, and which roles may export each report remain to be validated with exchange operators and applicable legal requirements.
