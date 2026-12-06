@@ -696,3 +696,32 @@ Planned capabilities:
 - Protect audio streams and transcripts in transit and at rest where retained; avoid exposing sensitive spoken content in notifications or logs.
 
 Before implementation, evaluate speech recognition and synthesis quality separately for Dari, Pashto, and English, including regional accents, noisy exchange-office environments, latency, local hardware needs, accessibility, and privacy. Do not claim reliable offline support for a language or feature until it has passed documented tests.
+
+
+## Mobile Applications — Android and iOS Product Decision
+
+NEXORA SARAFI will provide mobile applications for both Android and iOS, alongside its web application. The mobile apps are companion clients to the same organization-scoped platform, not separate financial systems.
+
+Planned capabilities:
+- Support Android and iOS phones, with responsive layouts and accessible workflows appropriate for exchange-office staff and authorized managers.
+- Provide role- and branch-aware access to permitted dashboards, customer profiles, transactions, remittance status, cashbox views, notifications, and approvals.
+- Reuse the backend's authoritative business rules and APIs; all permissions, validations, approval rules, and financial posting must be enforced server-side.
+- Support offline-first workflows only for explicitly approved operations, with encrypted local storage, device registration, durable sync queues, idempotency keys, conflict visibility, and controlled reconciliation.
+- Never treat a mobile-created financial operation as finally posted merely because it was saved offline; authoritative validation and required approvals must complete before posting.
+- Protect local data using platform security facilities where available, minimize cached sensitive records, support session/device revocation, and avoid storing identity documents or secrets in insecure app storage.
+- Provide secure authentication, optional/policy-required TOTP 2FA, session expiry, device management, and audit events for sensitive access and actions.
+- Support push notifications as an optional delivery channel, with privacy-safe notification content and in-app notification records remaining authoritative.
+- Support mobile camera/document capture for authorized customer identity and supporting documents, using secure upload, file validation, malware scanning, and the same document permissions and audit rules as the web application.
+- Support mobile voice interaction with NEXORA AI only where the device, language, provider policy, and connectivity permit; voice commands must not bypass explicit confirmations or approval workflows.
+- Keep feature parity deliberate: some administrative, accounting, configuration, backup/restore, and reconciliation workflows may remain web/desktop-only until mobile usability and security are validated.
+- Define supported OS versions, app distribution, update policy, crash/diagnostic telemetry, accessibility, and device compatibility before production release.
+
+Architecture and release safeguards:
+- Use a shared versioned API contract and common domain rules across web, Android, and iOS clients; do not duplicate authoritative financial logic in mobile apps.
+- Evaluate a cross-platform mobile framework versus native clients during technical design, based on offline storage, device security, camera/document capture, accessibility, performance, and long-term maintainability. No framework is selected by this product decision alone.
+- Separate development, testing, and production environments; sign and securely distribute release builds, protect signing credentials, and provide a controlled update and rollback strategy.
+- Apply API versioning and backward-compatibility policies so older installed apps cannot silently bypass new server-side requirements.
+- Conduct platform-specific security testing, including local data protection, authentication/session handling, deep links, permissions, network transport, and lost-device response.
+- Validate applicable app-store policies and local legal/privacy requirements before publishing.
+
+Exact mobile framework, minimum OS versions, supported device list, offline operation matrix, push provider, app-store release process, and mobile feature rollout remain implementation decisions to validate before development.
