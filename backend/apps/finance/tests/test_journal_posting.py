@@ -118,3 +118,38 @@ class JournalPostingTests(TestCase):
             sorted((c, d, cr) for c, d, cr in original_totals),
             sorted((c, cr, d) for c, d, cr in reversal_totals),
         )
+
+
+    def test_exchange_posting_rejects_insufficient_destination_balance(self):
+        afn = Currency.objects.create(code="AFN", name="Afghan Afghani")
+        usd_box = Cashbox.objects.create(
+            organization=self.organization, branch=self.branch,
+            code="USD-LOW", name="USD Low", currency=self.usd,
+        )
+        afn_box = Cashbox.objects.create(
+            organization=self.organization, branch=self.branch,
+            code="AFN-LOW", name="AFN Low", currency=afn,
+        )
+        post_journal(
+            organization=self.organization, branch=self.branch,
+            reference="OPEN-LOW-AFN",
+            lines=[
+                {"account_code": f"CASHBOX:{afn_box.id}", "currency": afn, "debit": "50", "credit": "0"},
+                {"account_code": "OPENING_BALANCE", "currency": afn, "debit": "0", "credit": "50"},
+            ],
+        )
+        txn = ExchangeTransaction.objects.create(
+            organization=self.organization, branch=self.branch,
+            reference="TX-LOW-1", kind=ExchangeTransaction.Kind.SELL,
+            from_currency=self.usd, to_currency=afn,
+            from_cashbox=usd_box, to_cashbox=afn_box,
+            from_amount="1", rate="70", to_amount="70",
+            created_by=self.user,
+        )
+        with self.assertRaisesMessage(ValueError, "Insufficient balance"):
+            post_exchange_transaction(
+                transaction_id=txn.id, organization=self.organization, user=self.user,
+            )
+        txn.refresh_from_db()
+        self.assertEqual(txn.status, ExchangeTransaction.Status.DRAFT)
+        self.assertFalse(LedgerJournal.objects.filter(source_transaction=txn).exists())
