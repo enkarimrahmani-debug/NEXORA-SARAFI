@@ -575,3 +575,28 @@ Legal and accounting safeguards:
 - Store amounts in their original currencies and apply explicit conversion/reporting policies; do not aggregate unlike currencies without a defined conversion basis.
 
 Exact tax categories, current Afghanistan tax rules, filing formats, authority integrations, due-date calendars, and retention periods remain subject to authoritative legal/accounting validation and may change over time.
+
+## Contracts and Agreements Management Decisions
+
+The system will include a contract register for managing agreements with employees, customers, suppliers, agents, service providers, and other business partners. Contract records will link to the relevant party and use the secure document-management capability for files and evidence.
+
+Planned capabilities:
+- Register contract type, reference number, parties, responsible organization/branch, owner, status, effective date, expiry date, renewal terms, and relevant notes.
+- Manage employee, customer, supplier, agent, correspondent, and other approved commercial agreements using configurable contract categories and templates.
+- Track lifecycle states such as draft, under review, pending approval, active, expiring, renewed, expired, terminated, and archived.
+- Generate reminders and escalation notifications before expiry, renewal decision dates, milestones, and other configured obligations.
+- Record renewals, amendments, addenda, termination reasons, and superseding agreements while preserving links to prior versions.
+- Store signed copies, PDF documents, attachments, and related correspondence privately through document management; maintain version history and integrity metadata.
+- Assign a responsible owner and authorized reviewers; support configurable review and approval workflows before a contract becomes active.
+- Provide search and reports by party, contract type, branch, owner, status, date range, and upcoming expiry.
+- Enforce organization, branch, role, and record-level permissions for viewing, drafting, approving, downloading, amending, terminating, and archiving contracts.
+- Audit access to sensitive contracts and all significant changes, approvals, renewals, and termination actions.
+
+Governance and legal safeguards:
+- Contract templates, mandatory clauses, signature requirements, electronic-signature validity, stamp/duty treatment, retention, and enforceability must be reviewed by qualified local legal professionals before production use.
+- The system must distinguish an uploaded signed document from a legally verified signature; it must not claim that a signature is valid merely because a file is present.
+- Contract expiry reminders are operational alerts, not legal determinations; users remain responsible for review and action.
+- Contract changes must create traceable versions or amendments rather than silently overwriting executed agreements.
+- Sensitive employment, customer, financial, and identity information in contracts must follow the applicable access, privacy, encryption, and retention policies.
+
+Exact contract categories, templates, approval thresholds, reminder schedules, signature integrations, and legal retention requirements remain configurable decisions to validate before implementation.
