@@ -16,3 +16,19 @@ This increment establishes the initial multi-tenant financial domain:
 - This is a domain foundation, not a complete financial workflow. Customer/cashbox/rate/transaction REST endpoints, transaction approval rules, reversal workflow, audit-chain signing, reconciliation, and comprehensive tenant-isolation tests remain to be implemented.
 - Generate migrations locally with `python manage.py makemigrations finance`, then apply with `python manage.py migrate`. These migrations have not been generated or tested in this commit.
 - Before production use, add database-level immutability protections and test every financial posting path.
+
+
+## Initial tenant-scoped API routes
+
+All routes require an authenticated session and an active organization membership with the corresponding permission:
+
+| Method | Route | Permission |
+|---|---|---|
+| GET, POST | `/api/organizations/{organization_id}/customers/` | `customers.view` / `customers.manage` |
+| GET, POST | `/api/organizations/{organization_id}/rates/` | `rates.view` / `rates.manage` |
+| GET, POST | `/api/organizations/{organization_id}/cashboxes/` | `cashboxes.view` / `cashboxes.manage` |
+| GET, POST | `/api/organizations/{organization_id}/transactions/` | `transactions.view` / `transactions.create` |
+
+List endpoints are bounded to 250 records per request. Search customers with `?q=`; filter rates or transactions with `?branch_id=`. Branch-scoped operations verify that the branch belongs to the organization and is assigned to the current member unless they are the primary administrator.
+
+**Transaction creation currently creates a DRAFT only.** It does not post to the ledger, move cash, or finalize a financial operation. Posting and reversal APIs must be implemented only alongside fully specified accounting mappings and approval controls.
