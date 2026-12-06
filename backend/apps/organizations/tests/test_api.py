@@ -83,3 +83,18 @@ class OrganizationContextAPITests(TestCase):
         self.assertEqual(updated.status_code, 200)
         self.assertEqual(updated.data["name"], "Updated Branch")
         self.assertFalse(updated.data["is_active"])
+
+
+    def test_user_can_create_organization_and_become_primary_admin(self):
+        self.client.force_authenticate(self.outsider)
+        response = self.client.post(
+            "/api/organizations/",
+            {"name": "New Exchange", "slug": "new-exchange"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201)
+        context = self.client.get("/api/me/context/")
+        self.assertEqual(context.status_code, 200)
+        self.assertEqual(context.data["organizations"][0]["name"], "New Exchange")
+        self.assertTrue(context.data["organizations"][0]["is_primary_admin"])
+        self.assertEqual(len(context.data["organizations"][0]["branches"]), 1)
