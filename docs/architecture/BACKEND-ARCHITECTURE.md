@@ -3046,3 +3046,8 @@ NEXORA will support grouping multiple individually identifiable remittances into
 - بستن نهایی در صورت وجود عملیات مالی نامشخص یا اختلاف حل‌نشده مطابق سیاست قابل تنظیم، متوقف یا با هشدار و تأیید مجاز انجام شود.
 - سوابق معاملات و دفترکل پس از بستن روز تغییرناپذیر باقی بمانند؛ تمام تأییدها، شمارش‌ها، اختلاف‌ها، بازگشایی‌ها و خروجی‌ها در audit trail ثبت شوند.
 - گزارش‌ها و خروجی‌ها فقط داده‌هایی را شامل شوند که کاربر اجازه دسترسی به آن‌ها را دارد.
+
+
+## Customer Outstanding Balances and Partial Settlement
+
+The system shall track customer amounts remaining unpaid or unsettled from exchange transactions. Each outstanding item must link to its originating transaction and record customer, branch, currency, original amount, amount settled, remaining balance, due date where applicable, and status. Support full and partial settlement with a clear allocation to the original balance, receipts, authorized adjustments, and customer statements. Balances must be maintained separately per currency; no implicit cross-currency netting. Posting must be atomic, idempotent, auditable, and reflected consistently in customer receivables/payables and the general ledger. Original financial entries remain immutable; corrections use approved reversal/adjustment workflows. Access is permission- and branch-scoped. Offline entries remain visibly pending until authoritative server validation and must not permit duplicate settlement. This extends the existing customer debit/credit and current-account ledgers rather than creating a duplicate source of truth.
