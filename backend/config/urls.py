@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.http import JsonResponse
 from django.urls import path
-from apps.organizations.api import my_context, organization_branches, organization_branch_detail, organization_members, organization_member_status
+from apps.organizations.api import my_context, organization_branches, organization_branch_detail, organization_members, organization_member_status, create_organization
 from apps.accounts.auth_api import csrf_token, current_user, session_login, session_logout
 from apps.organizations.api import my_permissions
 from apps.accounts.role_api import organization_roles, assign_member_role
@@ -26,6 +26,7 @@ urlpatterns = [
     path("api/auth/me/", current_user, name="current-user"),
     path("api/auth/logout/", session_logout, name="session-logout"),
     path("api/me/context/", my_context, name="my-context"),
+    path("api/organizations/", create_organization, name="create-organization"),
     path("api/me/permissions/", my_permissions, name="my-permissions"),
     path("api/organizations/<uuid:organization_id>/roles/", organization_roles, name="organization-roles"),
     path("api/organizations/<uuid:organization_id>/members/<uuid:membership_id>/roles/", assign_member_role, name="assign-member-role"),
