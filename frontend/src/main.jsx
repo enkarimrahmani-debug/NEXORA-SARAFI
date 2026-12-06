@@ -10,7 +10,7 @@ const nav = [
 const rates = [{c:"USD",n:"دالر آمریکا",buy:"70.10",sell:"70.45",change:"+0.25%"},{c:"EUR",n:"یورو",buy:"75.20",sell:"75.80",change:"+0.12%"},{c:"PKR",n:"کلدار پاکستان",buy:"0.248",sell:"0.253",change:"−0.08%"},{c:"IRR",n:"تومان ایران",buy:"0.00155",sell:"0.00162",change:"+0.03%"}];
 const deals = [{id:"NX-10482",name:"احمد رحیمی",type:"خرید دالر",amount:"2,500 USD",afn:"175,250",time:"۱۰:۴۲ قبل از ظهر",state:"تکمیل‌شده"},{id:"NX-10481",name:"فاطمه محمدی",type:"فروش یورو",amount:"1,200 EUR",afn:"90,960",time:"۱۰:۱۸ قبل از ظهر",state:"تکمیل‌شده"},{id:"NX-10480",name:"محمد نوری",type:"تبدیل ارز",amount:"50,000 PKR",afn:"12,550",time:"۰۹:۵۵ قبل از ظهر",state:"در انتظار"},{id:"NX-10479",name:"عبدالله صافی",type:"خرید دالر",amount:"800 USD",afn:"56,360",time:"۰۹:۲۱ قبل از ظهر",state:"تکمیل‌شده"}];
 const money = (v) => new Intl.NumberFormat("en-US").format(v);
-function App(){
+function DashboardApp({user,onLogout}){
  const [page,setPage]=useState("dashboard"), [dark,setDark]=useState(true), [lang,setLang]=useState("دری"), [query,setQuery]=useState(""), [showDeal,setShowDeal]=useState(false), [toast,setToast]=useState("");
  const [dealType,setDealType]=useState("خرید ارز");
  const [amount,setAmount]=useState("");
@@ -23,7 +23,7 @@ function App(){
    <div className="brand"><div className="brand-mark">N</div><div><b>NEXORA</b><small>SARAFI MANAGEMENT</small></div></div>
    <div className="org-switch"><div className="org-avatar">ص</div><div className="org-meta"><b>صرافی نمونه</b><small>شعبه مرکزی · کابل</small></div><span>⌄</span></div>
    <nav>{nav.map(g=><section className="nav-group" key={g.group}><label>{g.group}</label>{g.items.map(i=>menu(...i))}</section>)}</nav>
-   <div className="sidebar-bottom"><div className="sync"><span className="pulse"/> سیستم آنلاین است <small>آخرین همگام‌سازی: همین حالا</small></div><button className="profile" onClick={()=>notify("بخش حساب کاربری در نسخه بعدی فعال می‌شود")}><div className="user-avatar">A</div><div><b>مدیر سیستم</b><small>مدیر اصلی صرافی</small></div><span>•••</span></button></div>
+   <div className="sidebar-bottom"><div className="sync"><span className="pulse"/> سیستم آنلاین است <small>آخرین همگام‌سازی: همین حالا</small></div><button className="profile" onClick={onLogout}><div className="user-avatar">A</div><div><b>{[user?.first_name,user?.last_name].filter(Boolean).join(" ")||user?.username||"کاربر"}</b><small>{user?.is_superuser?"مدیر کل سیستم":user?.is_staff?"کارمند سیستم":"کاربر سازمان"}</small></div><span>•••</span></button></div>
   </aside>
   <main className="main">
    <header className="topbar"><div className="crumb"><span>صرافی نمونه</span><b>/</b><strong>{title}</strong></div><div className="top-actions"><span className="date">یک‌شنبه، ۱۵ قوس ۱۴۰۵</span><button className="icon-btn" onClick={()=>setDark(!dark)} title="تغییر پوسته">{dark?"☼":"☾"}</button><select value={lang} onChange={e=>setLang(e.target.value)} aria-label="زبان"><option>دری</option><option>پشتو</option><option>English</option></select><button className="icon-btn notice" onClick={()=>notify("اعلان تازه‌ای وجود ندارد")}>♧<i/></button></div></header>
@@ -78,4 +78,39 @@ function ModulePage({page,query,setQuery,notify}){
 
 function Stat({icon,label,value,suffix,trend,sub}){return <div className="stat-card"><div className="stat-top"><span>{label}</span><i>{icon}</i></div><div className="stat-value">{value}<small>{suffix}</small></div><div className="stat-bottom"><b>{trend}</b><span>{sub}</span></div></div>}
 function Deals({rows}){return <div className="table-wrap"><table><thead><tr><th>شماره معامله</th><th>مشتری</th><th>نوع معامله</th><th>مقدار</th><th>معادل افغانی</th><th>زمان</th><th>وضعیت</th></tr></thead><tbody>{rows.map(d=><tr key={d.id}><td className="mono">{d.id}</td><td><b>{d.name}</b></td><td>{d.type}</td><td className="mono">{d.amount}</td><td className="mono">{d.afn} AFN</td><td>{d.time}</td><td><span className={d.state==="تکمیل‌شده"?"pill done":"pill pending"}>{d.state}</span></td></tr>)}</tbody></table>{!rows.length&&<div className="empty">موردی پیدا نشد.</div>}</div>}
+
+function App(){
+ const [user,setUser]=useState(null),[checking,setChecking]=useState(true),[error,setError]=useState("");
+ const [username,setUsername]=useState(""),[password,setPassword]=useState(""),[busy,setBusy]=useState(false);
+ async function request(path,options={}){
+  const response=await fetch(path,{credentials:"same-origin",...options});
+  const data=await response.json().catch(()=>({detail:"پاسخ سرور قابل خواندن نیست."}));
+  if(!response.ok) throw new Error(data.detail||"درخواست ناموفق بود.");
+  return data;
+ }
+ React.useEffect(()=>{(async()=>{try{const data=await request("/api/auth/me/");setUser(data.user)}catch(e){setUser(null)}finally{setChecking(false)}})()},[]);
+ async function loginUser(e){
+  e.preventDefault();setBusy(true);setError("");
+  try{
+   const csrf=await request("/api/auth/csrf/");
+   const data=await request("/api/auth/login/",{method:"POST",headers:{"Content-Type":"application/json","X-CSRFToken":csrf.csrfToken},body:JSON.stringify({username,password})});
+   setUser(data.user);setPassword("");
+  }catch(err){setError(err.message||"ورود انجام نشد.");}finally{setBusy(false)}
+ }
+ async function logoutUser(){
+  try{const csrf=await request("/api/auth/csrf/");await request("/api/auth/logout/",{method:"POST",headers:{"X-CSRFToken":csrf.csrfToken}});setUser(null);setPassword("");}
+  catch(err){setError(err.message||"خروج انجام نشد.");}
+ }
+ if(checking)return <div className="auth-screen" dir="rtl"><div className="auth-card"><div className="brand-mark">N</div><h2>در حال بررسی نشست کاربری</h2><p>لطفاً چند لحظه صبر کنید…</p></div></div>;
+ if(!user)return <div className="auth-screen" dir="rtl"><form className="auth-card" onSubmit={loginUser}>
+  <div className="auth-brand"><div className="brand-mark">N</div><div><b>NEXORA</b><small>SARAFI MANAGEMENT</small></div></div>
+  <div className="auth-kicker">سامانه مدیریت صرافی</div><h1>ورود به حساب کاربری</h1><p className="auth-desc">برای دسترسی به محیط مدیریت، مشخصات حساب خود را وارد کنید.</p>
+  <label htmlFor="login-username">نام کاربری</label><input id="login-username" autoComplete="username" value={username} onChange={e=>setUsername(e.target.value)} placeholder="نام کاربری خود را وارد کنید" required/>
+  <label htmlFor="login-password">رمز عبور</label><input id="login-password" type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="رمز عبور" required/>
+  {error&&<div className="auth-error" role="alert">{error}</div>}
+  <button className="auth-submit" disabled={busy}>{busy?"در حال ورود…":"ورود به سیستم"}</button>
+  <div className="auth-foot">اتصال امن با نشست کاربری و محافظت CSRF</div>
+ </form></div>;
+ return <DashboardApp user={user} onLogout={logoutUser}/>;
+}
 createRoot(document.getElementById("root")).render(<App/>);
