@@ -74,3 +74,8 @@ python manage.py check
 ```
 
 This is an initial implementation foundation, not the complete exchange platform. The browser login flow and organization context APIs are implemented, but the React dashboard's business data is still demo content and is not connected to financial APIs. Financial posting, endpoint-by-endpoint role/permission enforcement, full staff lifecycle APIs, tenant-isolation coverage for every business endpoint, offline synchronization, and production hardening remain outstanding. Do not use this foundation for production financial data until those controls and tests are completed.
+
+
+## Finance foundation increment
+
+The finance domain models are now registered: currency catalog, organization/branch-scoped exchange rates, customers, cashboxes, exchange transactions, ledger journals, and ledger entries. Atomic journal posting validates debit/credit equality per currency. See `docs/FINANCE-FOUNDATION.md` for constraints and outstanding work. Generate and apply finance migrations locally before running the backend. These changes have not yet been executed or tested.
