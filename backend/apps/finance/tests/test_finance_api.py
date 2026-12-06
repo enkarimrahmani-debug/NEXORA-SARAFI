@@ -156,3 +156,12 @@ class FinanceAPITests(TestCase):
         )
         self.assertEqual(report.status_code, 200)
         self.assertEqual(report.data["summary"][0]["count"], 1)
+
+
+    def test_dashboard_returns_tenant_scoped_summary(self):
+        self.client.force_authenticate(self.admin)
+        response = self.client.get(f"/api/organizations/{self.org.id}/dashboard/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["summary"]["transactions_total"], 0)
+        self.assertEqual(response.data["summary"]["active_cashboxes"], 2)
+        self.assertIn("latest_rates", response.data)
