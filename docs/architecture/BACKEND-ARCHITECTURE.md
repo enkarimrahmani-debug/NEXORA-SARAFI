@@ -236,3 +236,28 @@ The system will provide centralized, auditable currency-rate management for each
 - Record all rate creation, edits before approval, approvals, rejections, publication, expiry, and overrides in the audit trail.
 
 Exact currency lists, rate sources, update cadence, spread rules, branch override policy, approval thresholds, and offline stale-rate limits remain product decisions to validate with exchange operators.
+
+
+## Customer Profiles and Identity Document Management Decisions
+
+Each customer will have a consolidated profile within the organization, with branch access controlled by permissions and business policy.
+
+The customer profile is planned to include:
+- Basic identity and contact details, with configurable fields appropriate to applicable Afghan requirements.
+- Customer transaction and exchange history, remittance history, and account statements.
+- Receivables, payables, outstanding balances, and relevant reconciliation history.
+- KYC/customer due-diligence status, risk review records, consent/notice metadata, and review dates where required.
+- Attachments and supporting documents, including uploaded images or scans of both sides of a customer's Tazkira/identity document where applicable.
+
+Identity document security requirements:
+- Accept common image formats and PDF scans, validate file type and size, and scan uploads for malware before making them available.
+- Store identity files in private protected storage, not a public web directory; use encryption at rest and encrypted transport.
+- Enforce server-side organization, branch, and granular permission checks for upload, view, download, replace, and delete actions.
+- Do not expose identity-document URLs publicly or include document images in ordinary reports/exports by default.
+- Record access to, upload, replacement, and authorized deletion of identity documents in the audit trail, including actor and timestamp.
+- Mask identity numbers in ordinary screens where practical; show full values only to specifically authorized roles.
+- Define retention, legal hold, deletion, consent/notice, and secure disposal policies after validating applicable law and regulatory requirements.
+- Backups containing identity documents must receive the same encryption, access control, retention, and restore protection as the primary files.
+- AI must not make final KYC, sanctions, or customer-risk decisions autonomously; any automated extraction or assistance must be reviewable by an authorized human.
+
+The exact identity fields, accepted document types, retention periods, access roles, and applicable KYC/AML obligations must be validated with qualified local counsel and relevant authorities before production.
