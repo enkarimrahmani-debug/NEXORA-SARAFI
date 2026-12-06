@@ -156,13 +156,42 @@ def cashboxes_api(request, organization_id):
         return Response({"detail": "Accessible branch, active currency, code and name are required."}, status=400)
     if Cashbox.objects.filter(organization_id=organization_id, code=code.strip()).exists():
         return Response({"detail": "Cashbox code already exists."}, status=409)
+    opening_balance = None
+    if data.get("opening_balance") not in (None, ""):
+        try:
+            opening_balance = _decimal(data.get("opening_balance"), "opening_balance")
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=400)
+        quantum = Decimal("1").scaleb(-currency.decimal_places)
+        if opening_balance != opening_balance.quantize(quantum):
+            return Response({"detail": "Opening balance exceeds currency decimal precision."}, status=400)
     cashbox = Cashbox.objects.create(organization_id=organization_id, branch=branch, currency=currency, code=code.strip(), name=name.strip())
     record_audit_event(
         organization=membership.organization, branch=branch, actor=request.user,
         action="cashbox.created", entity_type="cashbox", entity_id=cashbox.id,
         payload={"code": cashbox.code, "currency": currency.pk},
     )
-    return Response({"id": str(cashbox.id), "code": cashbox.code, "name": cashbox.name}, status=201)
+    opening_journal = None
+    if opening_balance is not None:
+        opening_journal = post_journal(
+            organization=membership.organization, branch=branch,
+            reference=f"OPEN-{cashbox.code}",
+            description=f"Opening balance for cashbox {cashbox.code}",
+            created_by=request.user,
+            lines=[
+                {"account_code": f"CASHBOX:{cashbox.id}", "currency": currency, "debit": opening_balance, "credit": 0},
+                {"account_code": "OPENING_BALANCE", "currency": currency, "debit": 0, "credit": opening_balance},
+            ],
+        )
+        record_audit_event(
+            organization=membership.organization, branch=branch, actor=request.user,
+            action="cashbox.opening_balance_recorded", entity_type="cashbox", entity_id=cashbox.id,
+            payload={"journal_id": str(opening_journal.id), "amount": str(opening_balance), "currency": currency.pk},
+        )
+    return Response({
+        "id": str(cashbox.id), "code": cashbox.code, "name": cashbox.name,
+        "opening_balance": str(opening_balance) if opening_balance is not None else None,
+    }, status=201)
 
 
 @api_view(["GET", "POST"])
