@@ -295,6 +295,11 @@ Planned capabilities:
 - Track cashbox balances by currency without silently netting different currencies together.
 - Support opening and closing cash counts, denomination-level counts where configured, expected-versus-actual comparisons, and discrepancy workflows.
 - Require approval for configurable cash movements, adjustments, transfers, and threshold-exceeding operations.
+- برای پرداخت نقدی از صندوق، مدیر بتواند حد تأیید را به تفکیک سازمان، شعبه، صندوق، ارز و نقش کارمند تعیین کند؛ برای نمونه صندوقدار تا سقف ۵٬۰۰۰ دالر مجاز به پرداخت باشد و مبلغ بیشتر نیازمند تأیید مدیر شود.
+- مبلغ و آستانه فقط در همان ارز مقایسه شوند؛ تبدیل ارز برای دورزدن حد مجاز یا مقایسه نادرست انجام نشود.
+- پرداخت بالاتر از حد تعیین‌شده تا تکمیل تأییدهای لازم در وضعیت «در انتظار تأیید» باقی بماند و مانده قطعی صندوق یا دفترکل را تغییر ندهد.
+- قواعد باید از تقسیم مصنوعی یک پرداخت به چند پرداخت کوچک برای دورزدن آستانه جلوگیری کنند؛ در صورت نیاز، جمع پرداخت‌های مرتبط در بازه زمانی قابل تنظیم برای بررسی و تأیید محاسبه شود.
+- هر تغییر در آستانه‌ها، تأیید یا رد درخواست، و استثنای مجاز باید همراه با عامل، زمان و دلیل در audit ثبت شود.
 - Restrict each cashier to assigned cashboxes and enforce branch/organization scope server-side.
 - Produce printable cash receipts, vouchers, daily cash summaries, and reconciliation reports.
 - Record every movement as an immutable, auditable event; corrections must use linked reversal/adjustment entries.
