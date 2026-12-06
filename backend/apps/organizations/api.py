@@ -1,11 +1,13 @@
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.utils.text import slugify
+import uuid
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.branches.models import Branch, UserBranchAccess
-from apps.organizations.models import OrganizationMembership
+from apps.organizations.models import Organization, OrganizationMembership
 from apps.accounts.permissions import active_membership, effective_permission_codes, PERMISSION_CATALOG, has_permission, can_access_branch
 from apps.finance.services import record_audit_event
 
@@ -254,3 +256,44 @@ def organization_branch_detail(request, organization_id, branch_id):
         "id": str(branch.id), "name": branch.name, "code": branch.code,
         "address": branch.address, "phone": branch.phone, "is_active": branch.is_active,
     })
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+@transaction.atomic
+def create_organization(request):
+    name = request.data.get("name")
+    if not isinstance(name, str) or not name.strip():
+        return Response({"detail": "Organization name is required."}, status=400)
+    requested_slug = request.data.get("slug")
+    slug = slugify(requested_slug if isinstance(requested_slug, str) and requested_slug.strip() else name)
+    if not slug:
+        slug = f"organization-{uuid.uuid4().hex[:8]}"
+    if Organization.objects.filter(slug=slug).exists():
+        return Response({"detail": "Organization slug already exists."}, status=409)
+    branch_name = request.data.get("main_branch_name", "شعبه مرکزی")
+    branch_code = request.data.get("main_branch_code", "MAIN")
+    if not isinstance(branch_name, str) or not branch_name.strip() or not isinstance(branch_code, str) or not branch_code.strip():
+        return Response({"detail": "Valid main branch name and code are required."}, status=400)
+    organization = Organization.objects.create(
+        name=name.strip(), legal_name=str(request.data.get("legal_name", "")).strip(),
+        slug=slug, status=Organization.Status.ACTIVE,
+        default_language=request.data.get("default_language", "fa"),
+    )
+    membership = OrganizationMembership.objects.create(
+        organization=organization, user=request.user,
+        status=OrganizationMembership.Status.ACTIVE, is_primary_admin=True,
+    )
+    branch = Branch.objects.create(
+        organization=organization, name=branch_name.strip(), code=branch_code.strip(),
+    )
+    record_audit_event(
+        organization=organization, branch=branch, actor=request.user,
+        action="organization.created", entity_type="organization", entity_id=organization.id,
+        payload={"name": organization.name, "slug": organization.slug, "main_branch_id": str(branch.id)},
+    )
+    return Response({
+        "organization_id": str(organization.id), "name": organization.name,
+        "slug": organization.slug, "membership_id": str(membership.id),
+        "main_branch": {"id": str(branch.id), "name": branch.name, "code": branch.code},
+    }, status=201)
