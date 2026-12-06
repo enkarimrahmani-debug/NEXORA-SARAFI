@@ -446,3 +446,28 @@ Privacy and governance:
 - Ensure document access and synchronization respect organization and branch boundaries, including offline deployments and conflict handling.
 
 Exact file-size limits, accepted formats, malware-scanning implementation, encryption/key-management approach, retention schedules, legal-hold workflows, and cloud-storage providers remain configurable decisions to validate before implementation.
+
+## Asset and Equipment Management Decisions
+
+The system will include an asset register for organization-owned equipment and other tracked operational assets, with branch-aware assignment and auditable lifecycle management.
+
+Planned capabilities:
+- Register computers, laptops, printers, furniture, security equipment, networking devices, and other configurable asset categories.
+- Store an asset identifier/tag, serial number, brand, model, description, purchase date, supplier, purchase cost, currency, warranty details, and supporting documents where available.
+- Assign each asset to an organization and, where applicable, a branch, room/location, department, and responsible employee.
+- Track lifecycle status such as active, in storage, assigned, under maintenance, damaged, disposed, sold, or retired.
+- Record transfers between branches or responsible employees with authorization, handover details, timestamps, and audit history.
+- Maintain maintenance and repair history, service provider, dates, descriptions, costs, warranties, and next-maintenance reminders.
+- Support inventory counts and reconciliation, including missing, damaged, or unassigned assets and documented resolution.
+- Provide searchable asset lists and reports by category, branch, status, assigned employee, purchase date, and recorded cost.
+- Enforce organization/branch permissions for creating, viewing, assigning, transferring, editing, and retiring assets; sensitive financial details may require additional permissions.
+- Preserve audit trails for asset creation, assignment, transfer, edits, maintenance, disposal, and changes to recorded values.
+
+Accounting and governance:
+- Asset registration alone must not automatically create an accounting posting. Authorized users must select an approved accounting treatment and confirm the supporting transaction.
+- Where capitalization, depreciation, impairment, disposal, or sale accounting is required, use configurable accounting policies and approved journal workflows, with balanced and immutable posted entries.
+- Record purchase cost with its currency and apply explicit exchange-rate and reporting-date policies; do not aggregate unlike currencies without a defined conversion basis.
+- Define asset categories, depreciation methods/useful lives, capitalization thresholds, tax treatment, and disposal procedures only after qualified local accounting and legal review.
+- Asset records and supporting documents must follow the system's backup, privacy, access-control, and retention policies.
+
+Exact asset categories, label/barcode or QR workflows, depreciation rules, inventory-count frequency, approval thresholds, and accounting integrations remain configurable decisions to validate before implementation.
