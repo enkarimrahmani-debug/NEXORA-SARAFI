@@ -66,3 +66,20 @@ class OrganizationContextAPITests(TestCase):
         )
         self.assertEqual(suspended.status_code, 200)
         self.assertEqual(suspended.data["status"], "suspended")
+
+
+    def test_primary_admin_can_create_and_update_branch(self):
+        self.client.force_authenticate(self.admin)
+        url = f"/api/organizations/{self.org.id}/branches/"
+        created = self.client.post(url, {
+            "name": "New Branch", "code": "NEW", "address": "Central Street",
+        }, format="json")
+        self.assertEqual(created.status_code, 201)
+        branch_id = created.data["id"]
+        updated = self.client.patch(
+            f"/api/organizations/{self.org.id}/branches/{branch_id}/",
+            {"name": "Updated Branch", "is_active": False}, format="json",
+        )
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(updated.data["name"], "Updated Branch")
+        self.assertFalse(updated.data["is_active"])
