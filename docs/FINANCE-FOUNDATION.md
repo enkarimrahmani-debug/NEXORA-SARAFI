@@ -13,7 +13,7 @@ This increment establishes the initial multi-tenant financial domain:
 
 - Balances are not stored on cashboxes; they must be derived from posted ledger entries.
 - Posted ledger entries cannot be edited or deleted through the model API. Corrections must use reversal journals.
-- This is a domain foundation, not a complete financial workflow. Customer/cashbox/rate/transaction REST endpoints, transaction approval rules, reversal workflow, audit-chain signing, reconciliation, and comprehensive tenant-isolation tests remain to be implemented.
+- This is a domain foundation, not a complete financial workflow. Initial REST endpoints, draft/post/reversal lifecycle, cashbox balance derivation, and a hash-chained audit trail exist. Multi-person approval, reconciliation, database-level immutability, external audit checkpoints, and comprehensive production security testing remain outstanding.
 - Generate migrations locally with `python manage.py makemigrations finance`, then apply with `python manage.py migrate`. These migrations have not been generated or tested in this commit.
 - Before production use, add database-level immutability protections and test every financial posting path.
 
