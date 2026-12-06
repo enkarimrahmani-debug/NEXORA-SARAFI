@@ -1,5 +1,6 @@
 from decimal import Decimal, InvalidOperation
 from django.utils.dateparse import parse_datetime
+from django.db.models import Q
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -81,7 +82,7 @@ def exchange_rates_api(request, organization_id):
             branch = _branch_for(membership, branch_id)
             if branch is None:
                 return Response({"detail": "Branch access denied."}, status=403)
-            qs = qs.filter(branch__in=[branch, None])
+            qs = qs.filter(Q(branch=branch) | Q(branch__isnull=True))
         elif not membership.is_primary_admin:
             allowed = membership.branch_access.values_list("branch_id", flat=True)
             qs = qs.filter(branch__isnull=True) | qs.filter(branch_id__in=allowed)
