@@ -61,3 +61,15 @@ class OrganizationRoleAPITests(TestCase):
             format="json",
         )
         self.assertEqual(response.status_code, 404)
+
+
+    def test_primary_admin_can_remove_role_from_member(self):
+        MembershipRole.objects.create(membership=self.staff_membership, role=self.role)
+        self.client.force_authenticate(self.owner)
+        response = self.client.delete(
+            f"/api/organizations/{self.org.id}/members/{self.staff_membership.id}/roles/",
+            {"role_id": str(self.role.id)},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(MembershipRole.objects.filter(membership=self.staff_membership, role=self.role).exists())
