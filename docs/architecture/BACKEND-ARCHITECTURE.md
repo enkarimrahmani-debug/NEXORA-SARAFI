@@ -2245,3 +2245,44 @@ NEXORA will provide separate, permission-controlled daily and period-based activ
 - Account for shift length, assigned duties, currency mix, branch traffic, approved leave, and system downtime when comparing employees.
 - Restrict sensitive employee reports to authorized roles and follow applicable Afghan employment, privacy, and records-retention requirements.
 
+
+
+## Work Shifts, Attendance, and Cashier Handover — Product Decision
+
+NEXORA will support configurable work shifts for cashiers and other staff, with shift-level operational tracking and controlled cashbox handover. Shift records are operational records and do not replace payroll, attendance, or accounting source records.
+
+### Shift configuration and assignment
+- Allow authorized administrators to define reusable shift templates, such as morning and evening, with configurable names, planned start/end times, breaks, applicable branches, and effective dates.
+- Assign employees to shifts individually or through approved schedules; support rotating schedules, overnight shifts, exceptional changes, and temporary replacements.
+- Keep planned shift times separate from actual clock-in and clock-out timestamps.
+- Record schedule creation and changes with the responsible actor, reason, effective period, and audit history.
+- Prevent unauthorized users from changing their own approved schedules or altering historical attendance records.
+
+### Attendance and shift lifecycle
+- Record actual shift start and end, late arrival, early departure, absence, break periods, and approved overtime where enabled.
+- Support explicit states such as scheduled, started, on break, completed, missed, cancelled, and awaiting review.
+- Permit authorized corrections through a reasoned, audited adjustment workflow; preserve the original timestamp and correction history.
+- Support offline attendance capture only where configured, with device identity, timestamp provenance, pending-sync status, and duplicate protection. Clearly distinguish locally recorded times from server-verified records.
+- Do not treat device time alone as tamper-proof evidence; define trusted time and exception-review policies for offline devices.
+
+### Cashbox opening, closing, and handover
+- Where a shift includes cashbox responsibility, capture opening count by currency, assigned cashbox, responsible cashier, and any opening discrepancy.
+- At shift end, record closing physical counts by currency, expected ledger balances, overage/shortage, unresolved items, and supporting notes or evidence.
+- Support handover between outgoing and incoming cashiers, including both parties' acknowledgements, handover timestamp, cashbox and currency balances, pending transactions, and unresolved discrepancies.
+- Require supervisor review or approval for configured discrepancies and exceptional handovers; prohibit a handover record from silently changing ledger balances.
+- Keep cashbox counts, movements, and financial postings in the cash-management/accounting workflows. Shift completion alone must not post or alter money.
+
+### Shift reports, permissions, and payroll integration
+- Provide reports by employee, branch, shift, date range, attendance status, transaction activity, and cashbox reconciliation status.
+- Show planned versus actual hours, lateness, absence, approved breaks, overtime, and shift-level transaction totals with clear definitions.
+- Separate attendance metrics from cashier transaction metrics and accounting profit attribution.
+- Restrict employee attendance, payroll-related data, and shift reports by organization, branch, and granular role permissions; audit sensitive views and exports.
+- Allow approved attendance and overtime summaries to be supplied to payroll as inputs, but require payroll validation and approval before any salary calculation or accounting posting.
+- Support PDF, Excel, and CSV exports subject to permissions and privacy controls.
+
+### Offline, AI, and policy safeguards
+- Synchronize shift and attendance events using stable IDs, idempotent processing, versioning, and explicit conflict review; do not use last-write-wins to overwrite approved attendance or handover decisions.
+- Display pending-sync, server-verified, and reconciled statuses distinctly in reports.
+- AI may summarize shift coverage, identify unusual attendance patterns, or flag reconciliation items for human review, with evidence and time range.
+- AI must not independently mark an employee absent, approve overtime, alter attendance, settle cash discrepancies, change compensation, or post financial entries.
+- Validate working-hour limits, overtime, breaks, leave, biometric restrictions (if ever considered), employee privacy, and record-retention rules against applicable Afghan labor law and approved organizational policy before production use.
