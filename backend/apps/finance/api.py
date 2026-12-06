@@ -218,9 +218,13 @@ def exchange_transactions_api(request, organization_id):
     try:
         from_amount = _decimal(data.get("from_amount"), "from_amount")
         rate = _decimal(data.get("rate"), "rate")
-        to_amount = _decimal(data.get("to_amount"), "to_amount")
-    except ValueError as exc:
-        return Response({"detail": str(exc)}, status=400)
+        if data.get("to_amount") in (None, ""):
+            to_quantum = Decimal("1").scaleb(-to_currency.decimal_places)
+            to_amount = (from_amount * rate).quantize(to_quantum)
+        else:
+            to_amount = _decimal(data.get("to_amount"), "to_amount")
+    except (ValueError, InvalidOperation) as exc:
+        return Response({"detail": str(exc) or "Invalid amount."}, status=400)
     from_quantum = Decimal("1").scaleb(-from_currency.decimal_places)
     to_quantum = Decimal("1").scaleb(-to_currency.decimal_places)
     if from_amount != from_amount.quantize(from_quantum):
