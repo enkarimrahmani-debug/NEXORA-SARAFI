@@ -3066,3 +3066,8 @@ The customer profile shall provide an authorized, searchable history of the cust
 ## Customer Search and Identification
 
 Authorized staff shall be able to find customer records using customer name, phone number, national ID/document reference, or unique customer code. Search must support safe normalization of phone numbers and names, exact/partial matching as appropriate, duplicate-customer warnings, and clear disambiguation when multiple records match. Sensitive identity values must be masked unless the user's permissions allow viewing them. Search results and access to customer profiles must be branch- and role-scoped, rate-limited where appropriate, and audit logged. Offline search is limited to locally cached records the user is authorized to access and must clearly indicate data freshness.
+
+
+## Exchange Transaction Receipt Printing
+
+The system shall generate printable and downloadable receipts for finalized exchange transactions. Receipts should include the exchange organization's name and logo, unique receipt/transaction reference, date and time, branch, authorized cashier identifier, source and destination currencies and amounts, applied rate, fees, and final amount delivered or received. A QR code may contain only a non-sensitive opaque reference that resolves through an authorized lookup; it is not proof of payment or approval. Support Dari, Pashto, and English with correct RTL/LTR layout, print preview, PDF output, and reprint marking/audit. Printing should be supported from web and mobile devices, including compatible Bluetooth and Wi-Fi/LAN printers where available. Offline receipts must visibly state pending status until the transaction is authoritatively confirmed; the receipt must never imply final posting when it is not.
