@@ -12,7 +12,7 @@ const deals = [{id:"NX-10482",name:"احمد رحیمی",type:"خرید دالر
 const money = (v) => new Intl.NumberFormat("en-US").format(v);
 function DashboardApp({user,onLogout}){
  const [page,setPage]=useState("dashboard"), [dark,setDark]=useState(true), [query,setQuery]=useState(""), [showDeal,setShowDeal]=useState(false), [toast,setToast]=useState("");
- const [showCustomer,setShowCustomer]=useState(false), [showRate,setShowRate]=useState(false), [showCashbox,setShowCashbox]=useState(false), [showBranch,setShowBranch]=useState(false);
+ const [showCustomer,setShowCustomer]=useState(false), [showRate,setShowRate]=useState(false), [showCashbox,setShowCashbox]=useState(false), [showBranch,setShowBranch]=useState(false), [showStaff,setShowStaff]=useState(false);
 
  const [organization,setOrganization]=useState(null);
  const [organizations,setOrganizations]=useState([]);
@@ -75,7 +75,7 @@ function DashboardApp({user,onLogout}){
   <main className="main">
    <header className="topbar"><div className="crumb"><span>{organization?.name||"NEXORA"}</span><b>/</b><strong>{title}</strong></div><div className="top-actions"><span className="date">{new Date().toLocaleDateString("fa-AF",{weekday:"long",year:"numeric",month:"long",day:"numeric"})}</span><select aria-label="انتخاب شعبه" value={selectedBranchId} onChange={e=>setSelectedBranchId(e.target.value)}><option value="">تمام شعب</option>{(organization?.branches||[]).map(branch=><option key={branch.id} value={branch.id}>{branch.name}</option>)}</select><button className="icon-btn" onClick={()=>setDark(!dark)} title="تغییر پوسته">{dark?"☼":"☾"}</button><button className="icon-btn" onClick={()=>notify("رابط فعلاً به زبان دری است؛ پشتو و انگلیسی در مرحله بعد اضافه می‌شوند.")}>دری</button><button className="icon-btn notice" onClick={()=>notify("اعلان تازه‌ای وجود ندارد")}>♧<i/></button></div></header>
    <div className="content">
-    <div className="page-heading"><div><div className="eyebrow">مرکز مدیریت مالی</div><h1>{title}</h1><p>{organization?`خوش آمدید؛ اطلاعات ${organization.name} از سرور دریافت می‌شود.`:"برای این حساب هنوز سازمان فعالی ثبت نشده است."}</p>{dataLoading&&<small>در حال دریافت اطلاعات زنده…</small>}{dataError&&<small className="auth-error">{dataError}</small>}</div><div className="heading-actions"><button className="btn secondary" onClick={()=>notify("گزارش آماده چاپ نیست؛ این نسخه نمایشی است")}>⇩ <span>دریافت گزارش</span></button>{page==="dashboard"||page==="transactions"?<button className="btn primary" onClick={()=>setShowDeal(true)}>＋ <span>ثبت معامله جدید</span></button>:page==="customers"?<button className="btn primary" onClick={()=>setShowCustomer(true)}>＋ <span>ثبت مشتری</span></button>:page==="rates"?<button className="btn primary" onClick={()=>setShowRate(true)}>＋ <span>ثبت نرخ ارز</span></button>:page==="cash"?<button className="btn primary" onClick={()=>setShowCashbox(true)}>＋ <span>ایجاد صندوق</span></button>:page==="branches"?<button className="btn primary" onClick={()=>setShowBranch(true)}>＋ <span>ایجاد شعبه</span></button>:<button className="btn primary" onClick={()=>notify("فرم این بخش در مرحله بعد تکمیل می‌شود.")}>＋ <span>افزودن مورد</span></button> }</div></div>
+    <div className="page-heading"><div><div className="eyebrow">مرکز مدیریت مالی</div><h1>{title}</h1><p>{organization?`خوش آمدید؛ اطلاعات ${organization.name} از سرور دریافت می‌شود.`:"برای این حساب هنوز سازمان فعالی ثبت نشده است."}</p>{dataLoading&&<small>در حال دریافت اطلاعات زنده…</small>}{dataError&&<small className="auth-error">{dataError}</small>}</div><div className="heading-actions"><button className="btn secondary" onClick={()=>notify("گزارش آماده چاپ نیست؛ این نسخه نمایشی است")}>⇩ <span>دریافت گزارش</span></button>{page==="dashboard"||page==="transactions"?<button className="btn primary" onClick={()=>setShowDeal(true)}>＋ <span>ثبت معامله جدید</span></button>:page==="customers"?<button className="btn primary" onClick={()=>setShowCustomer(true)}>＋ <span>ثبت مشتری</span></button>:page==="rates"?<button className="btn primary" onClick={()=>setShowRate(true)}>＋ <span>ثبت نرخ ارز</span></button>:page==="cash"?<button className="btn primary" onClick={()=>setShowCashbox(true)}>＋ <span>ایجاد صندوق</span></button>:page==="branches"?<button className="btn primary" onClick={()=>setShowBranch(true)}>＋ <span>ایجاد شعبه</span></button>:page==="staff"?<button className="btn primary" onClick={()=>setShowStaff(true)}>＋ <span>افزودن کارمند</span></button>:<button className="btn primary" onClick={()=>notify("فرم این بخش در مرحله بعد تکمیل می‌شود.")}>＋ <span>افزودن مورد</span></button> }</div></div>
     {!organization&&!dataLoading?<OrganizationSetup onCreated={async()=>{const response=await fetch("/api/me/context/",{credentials:"same-origin"});const context=await response.json();setOrganizations(context.organizations||[]);setOrganization(context.organizations?.[0]||null);}}/>:page==="dashboard"?<>
      <div className="stats">
       <Stat icon="⇄" label="معاملات امروز" value={number(dashboardData?.summary?.transactions_today)} suffix="معامله" trend="زنده" sub="بر اساس ثبت سرور" />
@@ -92,6 +92,7 @@ function DashboardApp({user,onLogout}){
     <footer>© ۱۴۰۵ NEXORA SARAFI <span>{dashboardData?"اطلاعات داشبورد از API دریافت شده است":"در انتظار اتصال به اطلاعات سازمان"}</span></footer>
    </div>
   </main>
+  {showStaff&&<StaffAddModal organization={organization} onClose={()=>setShowStaff(false)} onCreated={()=>{setShowStaff(false);setRefreshKey(v=>v+1);notify("کارمند به سازمان اضافه شد.");}}/>}
   {showBranch&&<BranchCreateModal organization={organization} onClose={()=>setShowBranch(false)} onCreated={branch=>{setShowBranch(false);setOrganization(current=>current?{...current,branches:[...(current.branches||[]),branch]}:current);setOrganizations(list=>list.map(item=>item.id===organization.id?{...item,branches:[...(item.branches||[]),branch]}:item));setRefreshKey(v=>v+1);notify("شعبه جدید ایجاد شد.");}}/>}
   {showCashbox&&<CashboxCreateModal organization={organization} onClose={()=>setShowCashbox(false)} onCreated={()=>{setShowCashbox(false);setRefreshKey(v=>v+1);notify("صندوق و موجودی افتتاحیه ثبت شد.");}}/>}
   {showRate&&<RateCreateModal organization={organization} onClose={()=>setShowRate(false)} onCreated={()=>{setShowRate(false);setRefreshKey(v=>v+1);notify("نرخ ارز ثبت شد.");}}/>}
@@ -226,6 +227,56 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
 
 
 
+
+
+
+function StaffAddModal({organization,onClose,onCreated}){
+ const [query,setQuery]=useState("");
+ const [users,setUsers]=useState([]);
+ const [selected,setSelected]=useState(null);
+ const [loading,setLoading]=useState(false);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState("");
+ async function search(){
+  if(query.trim().length<2){setError("حداقل دو حرف وارد کنید.");return;}
+  setLoading(true);setError("");setSelected(null);
+  try{
+   const response=await fetch(`/api/organizations/${organization.id}/available-users/?q=${encodeURIComponent(query.trim())}`,{credentials:"same-origin"});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.detail||"جستجوی کاربران انجام نشد.");
+   setUsers(data.users||[]);
+  }catch(err){setError(err.message||"خطا در جستجو.");}
+  finally{setLoading(false);}
+ }
+ async function add(){
+  if(!selected)return;
+  setBusy(true);setError("");
+  try{
+   const csrfResponse=await fetch("/api/auth/csrf/",{credentials:"same-origin"});
+   const csrf=await csrfResponse.json();
+   const response=await fetch(`/api/organizations/${organization.id}/members/`,{
+    method:"POST",credentials:"same-origin",
+    headers:{"Content-Type":"application/json","X-CSRFToken":csrf.csrfToken},
+    body:JSON.stringify({user_id:selected.id})
+   });
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.detail||"افزودن کارمند انجام نشد.");
+   onCreated(data);
+  }catch(err){setError(err.message||"خطا در افزودن کارمند.");}
+  finally{setBusy(false);}
+ }
+ return <div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&!busy&&onClose()}>
+  <div className="modal">
+   <div className="modal-head"><div><h2>افزودن کارمند</h2><p>یک حساب کاربری موجود را به این سازمان متصل کنید.</p></div><button className="icon-btn" onClick={onClose}>×</button></div>
+   <label>جستجو با نام، نام کاربری یا ایمیل</label>
+   <div className="form-grid"><div><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>e.key==="Enter"&&(e.preventDefault(),search())} placeholder="نام یا ایمیل کاربر"/></div><div><button className="btn secondary" onClick={search} disabled={loading}>{loading?"جستجو…":"جستجو"}</button></div></div>
+   <div className="staff-search-results">{users.map(user=><button key={user.id} className={selected?.id===user.id?"staff-result selected":"staff-result"} onClick={()=>setSelected(user)}><b>{user.full_name||user.username}</b><small>{user.username} · {user.email||"بدون ایمیل"}</small></button>)}</div>
+   {selected&&<p>انتخاب‌شده: <b>{selected.username}</b></p>}
+   {error&&<div className="auth-error" role="alert">{error}</div>}
+   <div className="modal-actions"><button className="btn secondary" onClick={onClose} disabled={busy}>انصراف</button><button className="btn primary" onClick={add} disabled={busy||!selected}>{busy?"در حال افزودن…":"افزودن به سازمان"}</button></div>
+  </div>
+ </div>;
+}
 
 function BranchCreateModal({organization,onClose,onCreated}){
  const [name,setName]=useState("");
