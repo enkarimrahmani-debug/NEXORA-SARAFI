@@ -2451,3 +2451,42 @@ NEXORA will support controlled employee loans and financial assistance, integrat
 - Synchronize with stable identifiers, version checks, and idempotency; conflicting approved terms or repayments require explicit review, never last-write-wins.
 - AI may summarize repayment exposure or flag schedule inconsistencies, but must not approve, disburse, deduct, restructure, forgive, or write off an employee obligation.
 - Validate Afghan labor, lending, tax, wage-deduction, privacy, and employment rules before enabling the feature in production; do not assume that every fee or deduction is lawful.
+
+
+## Employee Guarantees, Guarantors, and Security Documents — Product Decision
+
+NEXORA will support controlled records for employee-related guarantees and security arrangements, where permitted by applicable law and documented employment policy. This feature records obligations and custody evidence; it does not itself authorize withholding wages, retaining identity documents, or enforcing a guarantee.
+
+### Guarantee record and parties
+- Create a guarantee record linked to the employee and employing organization, with a unique reference, guarantee type, purpose, amount and currency where applicable, creation date, effective date, expiry/review date, and current status.
+- Support configurable types such as personal guarantor, surety agreement, approved security deposit, and other organization-defined lawful arrangements.
+- Record guarantor identity and contact details only where necessary, the guarantor's relationship to the employee, consent/acknowledgement, and the scope and limits of the guarantee.
+- Record the legal basis, signed agreement reference, conditions, covered obligations, exclusions, and any maximum liability; do not imply unlimited liability.
+- Support multiple documents and parties with clear links to the relevant guarantee and employee record.
+
+### Documents, custody, and lifecycle
+- Store signed agreements and supporting documents in private encrypted document storage with malware validation, access restrictions, version history, and audit logging.
+- If any physical item or deposit is lawfully accepted, record its description, declared value where appropriate, custodian, secure storage location, receipt, handover history, and verification events.
+- Do not require or retain an employee's original identity document, passport, or other personal property as a default guarantee mechanism; any exceptional custody must undergo explicit legal review and consent safeguards.
+- Support lifecycle statuses such as draft, awaiting documents, under review, active, expiring, disputed, suspended, released, expired, and closed.
+- Provide reminders for expiry, review, missing documents, and pending release; preserve all prior versions and status changes.
+
+### Approval, release, and dispute handling
+- Require authorized HR/legal/management review before activation, amendment, enforcement action, or release.
+- Apply maker-checker separation and approval limits; the person recording a guarantee must not be its sole approver where dual control is required.
+- Record each decision with actor, timestamp, reason, evidence, and linked policy/agreement version.
+- On employee separation, trigger a review checklist for outstanding obligations and guarantee status; do not automatically retain, forfeit, or enforce a guarantee solely because employment ended.
+- Support release/return confirmation, partial release where lawful, disputes, investigation, and escalation with documented evidence and acknowledgement by relevant parties.
+- Any claim against a guarantor or security must follow the signed agreement, due process, and applicable law; no automatic deduction from salary or seizure of property.
+
+### Permissions, reporting, and audit
+- Employees may view their own guarantee records and relevant agreements; access to guarantor and sensitive documents is restricted to specifically authorized roles.
+- Provide reports for active, expiring, disputed, released, and expired guarantees, with organization/branch filters and strict privacy controls.
+- Audit creation, viewing, document access, edits, approvals, custody handovers, disputes, enforcement-related actions, and releases.
+- Exclude sensitive guarantee details from general employee dashboards and exports unless the viewer has explicit permission.
+
+### Offline, AI, and legal safeguards
+- Offline creation or document capture must remain marked pending synchronization until accepted by the authoritative server; approval, activation, enforcement, and release require authoritative validation.
+- Use stable identifiers, version checks, and idempotent synchronization; conflicting approvals or custody records require explicit review, never last-write-wins.
+- AI may summarize records or flag missing/expiring documents for human review, but must not determine liability, enforce a guarantee, withhold wages, or release property.
+- Before production use, obtain Afghan legal review of enforceability, employee consent, guarantor rights, data protection, document retention, wage-deduction restrictions, and lawful handling or return of any deposited property.
