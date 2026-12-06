@@ -752,3 +752,29 @@ Security and compatibility safeguards:
 - Print failures must not change transaction status, repeat financial posting, or bypass approval and audit controls.
 
 Exact printer models, supported protocols, paper sizes, receipt templates, QR/barcode standards, and platform-specific implementation libraries remain technical decisions for the implementation phase.
+
+
+## Mobile Receipt Printing — Bluetooth and Wi-Fi Product Decision
+
+The Android and iOS applications will support printing authorized transaction and remittance receipts using compatible Bluetooth and Wi-Fi/network printers. Printing is an output function and must never itself post, approve, settle, or otherwise change a financial record.
+
+Planned capabilities:
+- Support compatible Bluetooth printers and Wi-Fi/LAN network printers, subject to platform permissions, printer protocols, and a validated compatibility list.
+- Provide configurable receipt templates with organization and branch identity, transaction/remittance reference, date and time, currency and amounts, applicable rates/fees, status, and authorized operator details.
+- Support multilingual receipt layouts in Dari, Pashto, and English, including right-to-left text, appropriate numeral/date formatting, and tested font rendering.
+- Allow authorized users to preview a receipt before printing and reprint a previously issued receipt subject to permissions and audit policy.
+- Mark reprints clearly and include a reference to the original record; never create a new transaction merely by reprinting.
+- Provide print status and actionable error handling for unavailable devices, paper/connection problems, unsupported fonts, and interrupted jobs.
+- Permit approved receipt export to PDF or secure sharing workflows where policy allows; protect customer identity and other sensitive fields by default.
+- Enforce server-side access checks before receipt data is retrieved. Local cached receipt data must be minimized, protected, and subject to expiry/revocation policy.
+- Record sensitive receipt views, exports, and reprints where required by audit policy, including user, record reference, time, and device/branch context.
+- Keep printer configuration scoped to authorized organization/branch/device settings; do not expose network credentials or printer secrets to unauthorized users.
+
+Platform and operational safeguards:
+- Verify Android and iOS Bluetooth/network permission requirements and user-consent flows; do not scan or connect to nearby devices without an explicit user action.
+- Evaluate printer models, command languages/protocols, paper widths, encoding, QR/barcode support, and Dari/Pashto font handling before publishing a compatibility list.
+- Support offline printing only for locally available, authorized receipt data and clearly show whether the underlying financial operation is pending sync or finally posted.
+- Receipts must accurately distinguish draft, pending approval, pending synchronization, posted, reversed, and cancelled states; never label a pending operation as completed.
+- Test duplicate-print behavior, interrupted jobs, paper exhaustion, network loss, and printer reconnection on both mobile platforms.
+
+Exact printer models, protocols/SDKs, paper sizes, receipt formats, QR/barcode requirements, and platform-specific implementation choices remain to be validated during mobile technical design.
