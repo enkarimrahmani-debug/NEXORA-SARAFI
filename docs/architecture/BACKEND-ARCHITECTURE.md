@@ -2874,3 +2874,30 @@ NEXORA will support controlled cancellation of a remittance that has not been pa
 - Offline requests may be captured as pending only. Authoritative cancellation and refund posting require server-side status validation, approval, and idempotent synchronization; never use last-write-wins for payout/refund conflicts.
 
 AI may summarize a case or flag suspicious cancellation/refund patterns for human review, but must not cancel a remittance, approve a refund, retain fees, or move funds. Validate cancellation rights, refund timing, fee treatment, customer disclosure, and applicable Afghan legal, DAB, AML/CTF, tax, and provider rules before production use.
+
+
+## Remittance Search and Retrieval — Product Decision
+
+NEXORA will provide a searchable remittance register for authorized users, supporting lookup and filtering by:
+- Unique remittance/reference number.
+- Sender name and recipient name.
+- Sender or recipient contact number, subject to field-level permissions and privacy policy.
+- Amount and currency, including exact amount and configurable ranges.
+- Creation, collection, and payout date or date range.
+- Originating and destination branches.
+- Remittance lifecycle status, including draft/pending, awaiting approval, ready for payout, partially paid, paid/settled, cancellation/refund states, rejected, disputed, and reconciliation exceptions as applicable.
+
+Search and access controls:
+- Enforce organization and branch scope, customer relationship rules, and granular permissions server-side for every query and result.
+- Do not reveal whether a restricted remittance exists through result counts, autocomplete, error messages, or timing differences.
+- Mask sensitive identity/contact fields in result summaries unless the user has explicit permission to view them.
+- Support combined filters, sorting, pagination, and a clear indication of the applied filters and result count.
+- Search must cover authorized records only; exports and saved reports must apply the same authorization and privacy rules.
+- Record sensitive searches, record openings, document access, and exports in the audit trail according to configurable policy; avoid logging raw search secrets or unnecessary personal data.
+
+Offline and performance:
+- Offline search may query only the locally cached records the user is authorized to access and must clearly identify cached/offline results and their last synchronization time.
+- Search indexes and caches must be tenant/branch scoped, invalidated or refreshed on permission changes, and must not become an authorization source.
+- Use indexed normalized fields and carefully designed search indexes for reference numbers, names, dates, amounts, branches, and statuses; apply rate limits and query validation to prevent abuse.
+- Newly created or changed remittances remain marked pending synchronization until accepted by the authoritative server. Search results must distinguish pending, posted, and reconciled states.
+- AI may assist with natural-language search only by translating the request into the same permission-filtered query; it must not bypass access controls or disclose restricted records.
