@@ -142,6 +142,12 @@ class ExchangeTransaction(models.Model):
                     and self.to_currency_id == previous.to_currency_id
                     and self.branch_id == previous.branch_id
                     and self.organization_id == previous.organization_id
+                    and self.kind == previous.kind
+                    and self.customer_id == previous.customer_id
+                    and self.from_cashbox_id == previous.from_cashbox_id
+                    and self.to_cashbox_id == previous.to_cashbox_id
+                    and self.created_by_id == previous.created_by_id
+                    and self.posted_at == previous.posted_at
                 )
                 if not allowed_reversal:
                     raise ValueError("Posted transactions are immutable; use the reversal workflow.")
