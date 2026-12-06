@@ -194,6 +194,13 @@ def exchange_transactions_api(request, organization_id):
         to_amount = _decimal(data.get("to_amount"), "to_amount")
     except ValueError as exc:
         return Response({"detail": str(exc)}, status=400)
+    from_quantum = Decimal("1").scaleb(-from_currency.decimal_places)
+    to_quantum = Decimal("1").scaleb(-to_currency.decimal_places)
+    if from_amount != from_amount.quantize(from_quantum):
+        return Response({"detail": "from_amount has more decimal places than the source currency allows."}, status=400)
+    expected_to_amount = (from_amount * rate).quantize(to_quantum)
+    if to_amount != expected_to_amount:
+        return Response({"detail": f"to_amount must equal the source amount multiplied by rate and rounded to {to_currency.decimal_places} decimal places."}, status=400)
     txn = ExchangeTransaction.objects.create(
         organization_id=organization_id, branch=branch, reference=reference, kind=kind,
         customer=customer, from_currency=from_currency, to_currency=to_currency,
