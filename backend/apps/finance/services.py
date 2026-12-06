@@ -14,8 +14,9 @@ def record_audit_event(*, organization, branch, actor, action, entity_type, enti
     """Append a tenant-scoped SHA-256 hash-chained audit event."""
     from apps.organizations.models import Organization
     locked_org = Organization.objects.select_for_update().get(pk=organization.pk)
-    previous = AuditEvent.objects.filter(organization=locked_org).order_by("-created_at", "-id").first()
+    previous = AuditEvent.objects.filter(organization=locked_org).order_by("-sequence").first()
     previous_hash = previous.event_hash if previous else ""
+    sequence = previous.sequence + 1 if previous else 1
     canonical = json.dumps({
         "organization_id": str(locked_org.pk),
         "branch_id": str(branch.pk) if branch else None,
@@ -28,7 +29,7 @@ def record_audit_event(*, organization, branch, actor, action, entity_type, enti
     }, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
     event_hash = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
     return AuditEvent.objects.create(
-        organization=locked_org, branch=branch, actor=actor,
+        organization=locked_org, branch=branch, actor=actor, sequence=sequence,
         action=action, entity_type=entity_type, entity_id=str(entity_id),
         payload=payload, previous_hash=previous_hash, event_hash=event_hash,
     )
@@ -195,7 +196,7 @@ def verify_audit_chain(organization):
     """Return (is_valid, first_invalid_event_id) for the organization's full chain."""
     from apps.finance.models import AuditEvent
     expected_previous = ""
-    for event in AuditEvent.objects.filter(organization=organization).select_related("branch", "actor").order_by("created_at", "id"):
+    for event in AuditEvent.objects.filter(organization=organization).select_related("branch", "actor").order_by("sequence"):
         canonical = json.dumps({
             "organization_id": str(organization.pk),
             "branch_id": str(event.branch_id) if event.branch_id else None,
