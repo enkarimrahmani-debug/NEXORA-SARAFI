@@ -409,7 +409,7 @@ def cashbox_opening_balance_api(request, organization_id, cashbox_id):
         return Response({"detail": str(exc)}, status=400)
     with transaction.atomic():
         box = Cashbox.objects.select_for_update().filter(
-            id=cashbox_id, organization_id=organization_id, is_active=True
+            id=cashbox_id, organization_id=organization_id, is_active=True, branch__is_active=True
         ).select_related("branch", "currency").first()
         if box is None or not can_access_branch(membership, box.branch):
             return Response({"detail": "Cashbox not found."}, status=404)
