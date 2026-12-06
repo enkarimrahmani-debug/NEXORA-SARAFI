@@ -1311,3 +1311,42 @@ NEXORA SARAFI will provide a separate, highly secured central administration con
 - Define data residency, privacy notices, support access policy, retention, incident response, and legal obligations before production.
 
 The central console is the NEXORA platform control plane; it must remain logically and operationally separate from exchange organizations' day-to-day financial management systems.
+
+
+## Official NEXORA Website and Public Marketing Portal — Product Decision
+
+NEXORA SARAFI will have a separate public-facing website to introduce the product, explain its capabilities, support prospective exchange organizations, and provide approved routes into registration, sales, and trial requests. The public website is distinct from the authenticated exchange-management application and the private platform-owner console.
+
+### Public pages and content
+- Home page with a clear product overview, value proposition, and calls to action.
+- Product/features pages describing exchange operations, accounting, branches, customers/KYC, remittances, offline-first operation, mobile apps, reporting, and AI assistance accurately.
+- Subscription and pricing page showing only approved, current plans, included entitlements, billing periods, and clearly stated conditions; do not publish unapproved prices or promises.
+- About NEXORA, contact, frequently asked questions, help/resources, privacy notice, terms of service, and other legally required notices.
+- Security and data-protection page explaining tenant isolation, offline continuity, backups, access controls, and customer data ownership without disclosing exploitable implementation details.
+- Product screenshots, demonstrations, and videos using synthetic/demo data only; never expose real customer records, Tazkira images, or financial information.
+- Dari, Pashto, and English localization with correct RTL/LTR layout, accessible design, responsive behavior, and localized metadata.
+
+### Prospect registration and sales workflow
+- Provide inquiry, contact-sales, and request-a-demo forms with validation, consent notices, spam/rate-limit protection, and minimal data collection.
+- Support a request for a trial or onboarding; clearly distinguish a request from an automatically activated organization, subscription, or license.
+- New organization registration must pass a controlled onboarding and verification workflow before production access is granted.
+- Avoid collecting passwords, OTPs, recovery codes, payment secrets, or unnecessary identity/financial documents through public forms.
+- Route submissions to authorized sales/onboarding staff, track status and follow-up history, and apply retention/deletion rules.
+- Email, messaging, CRM, analytics, and payment integrations remain optional, provider-abstracted, and subject to privacy/security review and explicit configuration.
+
+### Architecture, security, and separation
+- Keep the public website, authenticated product application, and central platform administration console as separate security surfaces with distinct routes, session policies, roles, and deployment controls.
+- Public pages must not expose tenant data, internal diagnostics, license signing material, administrative APIs, or private application endpoints.
+- Enforce server-side validation, CSRF protections where applicable, secure headers, TLS, content security policy, abuse prevention, dependency updates, and security monitoring.
+- Protect form submissions and uploaded media; default to no public file uploads unless a defined business need and secure processing pipeline exist.
+- Use privacy-respecting analytics with documented consent and data minimization; do not collect customer financial or identity data for marketing analytics.
+- Keep public content manageable through a permission-controlled publishing workflow, version history, review/approval, and audit records.
+- Ensure marketing claims about AI, offline capability, security, legal compliance, integrations, and availability match implemented and tested product behavior. Do not claim regulatory certification or guaranteed uptime without evidence.
+
+### Operations and quality
+- Support responsive desktop, tablet, and mobile layouts and performance-conscious assets.
+- Provide SEO metadata, sitemap, robots policy, accessible navigation, and localized search snippets.
+- Monitor website availability, form delivery, errors, and abuse without mixing public-site telemetry with tenant financial data.
+- Define ownership for content updates, pricing approval, legal review, accessibility, localization review, and incident response before launch.
+
+The public website is a marketing and onboarding entry point; it must never become an alternate path around authentication, tenant isolation, licensing, or platform administration controls.
