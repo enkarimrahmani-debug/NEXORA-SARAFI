@@ -78,9 +78,11 @@ def post_journal(*, organization, branch, reference, lines, description="", crea
         )
         for line, currency, debit, credit in normalized
     ])
-    journal.status = LedgerJournal.Status.POSTED
-    journal.posted_at = timezone.now()
-    journal.save(update_fields=["status", "posted_at"])
+    posted_at = timezone.now()
+    LedgerJournal.objects.filter(pk=journal.pk, status=LedgerJournal.Status.DRAFT).update(
+        status=LedgerJournal.Status.POSTED, posted_at=posted_at
+    )
+    journal.refresh_from_db(fields=["status", "posted_at"])
     return journal
 
 
@@ -155,9 +157,13 @@ def post_exchange_transaction(*, transaction_id, organization, user):
             },
         ],
     )
-    txn.status = ExchangeTransaction.Status.POSTED
-    txn.posted_at = timezone.now()
-    txn.save(update_fields=["status", "posted_at"])
+    posted_at = timezone.now()
+    changed = ExchangeTransaction.objects.filter(
+        pk=txn.pk, status=ExchangeTransaction.Status.DRAFT
+    ).update(status=ExchangeTransaction.Status.POSTED, posted_at=posted_at)
+    if changed != 1:
+        raise ValueError("Transaction state changed before posting.")
+    txn.refresh_from_db(fields=["status", "posted_at"])
     record_audit_event(
         organization=organization, branch=txn.branch, actor=user,
         action="exchange_transaction.posted", entity_type="exchange_transaction",
@@ -202,9 +208,11 @@ def reverse_exchange_transaction(*, transaction_id, organization, user, reason):
         )
         for entry in original_lines
     ])
-    reversal.status = LedgerJournal.Status.POSTED
-    reversal.posted_at = timezone.now()
-    reversal.save(update_fields=["status", "posted_at"])
+    reversal_posted_at = timezone.now()
+    LedgerJournal.objects.filter(pk=reversal.pk, status=LedgerJournal.Status.DRAFT).update(
+        status=LedgerJournal.Status.POSTED, posted_at=reversal_posted_at
+    )
+    reversal.refresh_from_db(fields=["status", "posted_at"])
 
     txn.status = ExchangeTransaction.Status.REVERSED
     txn.save(update_fields=["status"])
