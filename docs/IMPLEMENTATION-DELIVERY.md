@@ -19,7 +19,8 @@ The first backend foundation is now in the repository:
 - Organization branch-list API that checks active membership and limits non-admin users to explicitly assigned branches.
 - Initial API tests for primary-admin scope, branch-user scope, outsider denial, and anonymous access.
 - Core applications registered in Django settings.\n- Tenant-scoped RBAC permission resolver, stable permission catalog, branch-access helper, and effective-permissions API.
-- Organization-scoped role listing/creation and membership-role assignment endpoints, with tenant ownership validation.\n- Initial RBAC service tests for primary-admin scope, role grants, suspended memberships, and branch isolation.
+- Organization-scoped role listing/creation and membership-role assignment endpoints, with tenant ownership validation.
+- Member branch-access read/replace API with organization-bound branch validation and atomic assignment updates.\n- Initial RBAC service tests for primary-admin scope, role grants, suspended memberships, and branch isolation.
 
 ## Files added or updated
 
@@ -61,7 +62,8 @@ python manage.py test apps.organizations.tests apps.accounts.tests
 
 ## Role and permission foundation\n\n- `GET /api/me/permissions/?organization_id=<uuid>` returns the effective permission codes for an active organization membership.
 - `GET/POST /api/organizations/<uuid>/roles/` lists or creates roles; role creation requires `roles.manage`.
-- `POST /api/organizations/<uuid>/members/<membership_uuid>/roles/` assigns a role after checking both membership and role belong to that organization.\n- Primary administrators receive the current permission catalog for their own organization.\n- Other users receive only permissions granted through roles assigned to their membership in that same organization.\n- `apps.accounts.permissions` provides reusable `has_permission` and `can_access_branch` helpers for enforcing checks inside future write APIs.\n- The permission catalog is a foundation; not every financial API exists yet, and each future endpoint must explicitly enforce its required permission and branch scope.\n\n## Local migration commands
+- `POST /api/organizations/<uuid>/members/<membership_uuid>/roles/` assigns a role after checking both membership and role belong to that organization.
+- `GET/PUT /api/organizations/<uuid>/members/<membership_uuid>/branches/` reads or replaces branch assignments; requires `staff.manage` and rejects branches from other organizations.\n- Primary administrators receive the current permission catalog for their own organization.\n- Other users receive only permissions granted through roles assigned to their membership in that same organization.\n- `apps.accounts.permissions` provides reusable `has_permission` and `can_access_branch` helpers for enforcing checks inside future write APIs.\n- The permission catalog is a foundation; not every financial API exists yet, and each future endpoint must explicitly enforce its required permission and branch scope.\n\n## Local migration commands
 
 Run from the backend directory after pulling the repository:
 
@@ -71,4 +73,4 @@ python manage.py migrate
 python manage.py check
 ```
 
-This is an initial implementation foundation, not the complete exchange platform. The browser login flow and organization context APIs are implemented, but the React dashboard's business data is still demo content and is not connected to financial APIs. Financial posting, endpoint-by-endpoint role/permission enforcement, full staff lifecycle APIs, branch assignment management APIs, tenant-isolation coverage for every business endpoint, offline synchronization, and production hardening remain outstanding. Do not use this foundation for production financial data until those controls and tests are completed.
+This is an initial implementation foundation, not the complete exchange platform. The browser login flow and organization context APIs are implemented, but the React dashboard's business data is still demo content and is not connected to financial APIs. Financial posting, endpoint-by-endpoint role/permission enforcement, full staff lifecycle APIs, tenant-isolation coverage for every business endpoint, offline synchronization, and production hardening remain outstanding. Do not use this foundation for production financial data until those controls and tests are completed.
