@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.http import JsonResponse
 from django.urls import path
 from apps.organizations.api import my_context, organization_branches
+from apps.accounts.auth_api import csrf_token, current_user, session_login, session_logout
 
 
 def health_check(request):
@@ -15,6 +16,10 @@ def health_check(request):
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/health/", health_check, name="health-check"),
+    path("api/auth/csrf/", csrf_token, name="csrf-token"),
+    path("api/auth/login/", session_login, name="session-login"),
+    path("api/auth/me/", current_user, name="current-user"),
+    path("api/auth/logout/", session_logout, name="session-logout"),
     path("api/me/context/", my_context, name="my-context"),
     path(
         "api/organizations/<uuid:organization_id>/branches/",
