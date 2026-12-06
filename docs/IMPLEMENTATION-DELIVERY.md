@@ -122,3 +122,5 @@ The frontend now also includes connected create forms for customers, exchange ra
 The frontend now includes an organization-wide branch selector. Dashboard summaries, transaction lists, rate lists, cashbox lists/balances, accounting balances, and transaction summary reports can be narrowed to the selected branch; server-side membership and branch-access checks remain in force.
 
 The staff page now supports searching active existing accounts by username, email, first name, or last name and adding a selected account to the organization. New members are not automatically granted branch access or roles; an administrator must assign those separately. Self-service account invitations and password setup are still pending.
+
+The staff page also exposes a permission editor for assigning/removing organization roles and replacing a member's allowed branch list. The UI calls the existing role and branch-assignment APIs; the backend still enforces `roles.manage`, `staff.manage`, and branch ownership rules.
