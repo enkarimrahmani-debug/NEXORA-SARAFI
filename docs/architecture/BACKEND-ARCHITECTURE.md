@@ -1503,3 +1503,60 @@ NEXORA SARAFI will support a controlled sales-partner/referral program for indiv
 - Do not allow sales partners to approve exchange licenses, bypass organization verification, access customer financial records, or make financial promises beyond approved product terms.
 
 Commission rates, eligible revenue definitions, settlement methods, territory rules, partner classification, taxes, and contractual/legal requirements remain configurable business decisions to validate before launch.
+
+
+## NEXORA Internal Company Management — Product Decision
+
+NEXORA will have a dedicated internal company-management workspace for operating the NEXORA platform business itself. This workspace is distinct from every exchange customer's tenant application and from the central platform control plane's technical licensing and provisioning functions. It manages NEXORA's own corporate operations; it must not be used as an unrestricted backdoor into customer financial data.
+
+### Organizational structure and staff
+- Maintain NEXORA's own departments, teams, positions, reporting lines, work locations, and internal branches/offices where applicable.
+- Maintain employee profiles, employment status, contracts, role history, emergency contacts where lawfully necessary, leave balances, attendance, working schedules, and performance reviews.
+- Support recruitment/onboarding and offboarding checklists, equipment assignment, access provisioning/revocation, and return-of-property records.
+- Define internal roles and granular permissions independently from exchange-tenant roles; apply least privilege and separation of duties.
+- Restrict sensitive HR records (identity, salary, disciplinary matters, and performance reviews) to specifically authorized HR and management roles.
+
+### Payroll and employee administration
+- Support salary structures, allowances, deductions, bonuses, advances, reimbursements, overtime, leave adjustments, payroll periods, payslips, and payment status.
+- Use configurable payroll rules and effective-dated contracts; do not hard-code tax, labor, or statutory deductions without verified local legal review.
+- Require review and approval before payroll is finalized or posted; prevent an employee from approving their own payroll changes where separation of duties applies.
+- Integrate approved payroll batches with NEXORA's internal accounting ledger through traceable, idempotent posting; corrections use reversal/adjustment records.
+- Protect salary information with field-level access controls, encryption where appropriate, and audit logging.
+
+### Internal finance and accounting
+- Maintain NEXORA's own chart of accounts, general ledger, journal entries, accounts payable/receivable, bank/cash accounts, fixed assets, expenses, budgets, revenue, invoices, and financial periods.
+- Support double-entry accounting, multi-currency balances, documented exchange/rounding rules, period close, trial balance, profit and loss, balance sheet, and cash-flow reporting.
+- Distinguish NEXORA corporate books from customer exchange ledgers, partner commission liabilities, and any customer-held funds; never mix these books.
+- Require immutable posted entries, atomic balanced posting, idempotency, and linked reversals/adjustments for corrections.
+- Support financial approvals, payment evidence, bank reconciliation, and audit-ready exports.
+
+### Expenses, procurement, contracts, and assets
+- Manage recurring and one-time operating expenses, budgets, purchase requests, vendor quotations, purchase orders, supplier invoices, reimbursements, and approval workflows.
+- Track suppliers, service providers, invoices, due dates, payments, statements, and reconciliation.
+- Manage corporate contracts including employee, supplier, office lease, software, service, and partner agreements, with versioning, renewal reminders, obligations, and authorized signatures.
+- Track NEXORA-owned equipment and assets, serial numbers, purchase cost, warranty, assigned employee/location, maintenance, transfers, and disposal.
+- Link approved procurement and expense events to the internal accounting ledger without duplicate posting.
+
+### Tasks, projects, meetings, and internal workflow
+- Provide task assignment, owners, priorities, due dates, statuses, comments, attachments, checklists, dependencies, and escalation rules.
+- Support projects, milestones, team workspaces, meeting schedules, minutes, decisions, and action items.
+- Provide configurable approval workflows for leave, expenses, purchases, payroll, contracts, asset transfers, and other controlled internal requests.
+- Send role- and department-scoped notifications and reminders; maintain searchable history and audit records for material decisions.
+- Keep customer support tickets and exchange-tenant operational workflows distinct from NEXORA's internal employee tasks, while allowing approved cross-links by reference.
+
+### Internal dashboards and reporting
+- Provide executive, department, HR, finance, project, and operations dashboards based on each user's permissions.
+- Report on headcount, attendance, leave, payroll totals, recruitment/onboarding status, budget versus actuals, cash position, receivables/payables, expenses, revenue, project progress, and contract renewals.
+- Clearly identify reporting period, currency, data freshness, provisional versus posted values, and source records.
+- Apply the same authorization rules to exports and drill-downs as to on-screen data; audit sensitive exports.
+
+### Security, privacy, and separation of systems
+- Implement a separate internal-company data domain/schema and authorization boundary from exchange customer tenants; use distinct organization identifiers and service policies.
+- Keep the platform control plane, NEXORA corporate workspace, partner/referral program, and exchange tenant data logically separated, with explicit, audited integrations only.
+- Do not grant internal staff automatic access to customer transaction details, Tazkira/KYC files, or tenant databases. Any exceptional support access must be purpose-limited, approved, time-bound, logged, and visible under platform policy.
+- Apply MFA to privileged roles, secure sessions, device/session revocation, encryption in transit and at rest, backups, retention controls, and tamper-evident audit trails.
+- Define lawful HR data collection, employee privacy notices, retention, payroll, tax, labor, and accounting obligations with qualified local advisers before production.
+- Ensure offline or mobile access to internal records follows explicit device authorization, data minimization, and revocation rules; sensitive payroll and HR data should not be cached by default.
+
+### Product boundary
+The internal workspace is for NEXORA's own corporate administration. It does not replace the exchange-management product, does not make NEXORA an exchange/remittance operator, and must not blur corporate accounting with customer funds or tenant ledgers. Exact departments, approval limits, payroll rules, accounting policies, and legal requirements remain configurable decisions to validate before launch.
