@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     "apps.organizations.apps.OrganizationsConfig",
     "apps.branches.apps.BranchesConfig",
     "apps.accounts.apps.AccountsConfig",
+    "apps.finance.apps.FinanceConfig",
 ]
 
 MIDDLEWARE = [
