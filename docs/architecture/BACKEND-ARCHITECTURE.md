@@ -1888,3 +1888,47 @@ NEXORA will provide a controlled settlement subledger and periodic reconciliatio
 - Validate each correspondent arrangement, permitted settlement method/currency, cross-border payment restrictions, AML/CTF checks, sanctions screening where applicable, tax treatment, record retention, and reporting duties with qualified Afghan legal/compliance advisers and relevant authorities.
 - Define contract-specific settlement cycles, fees, exchange-rate basis, dispute windows, evidence standards, and responsibility for transfer costs before activation.
 - This module records and controls contractual settlement obligations; it does not confer licensing or regulatory permission to conduct a remittance or foreign-exchange service.
+
+
+## Wholesale Inter-Exchange FX Deals — Product Decision
+
+NEXORA will support negotiated wholesale foreign-exchange deals between an exchange organization and approved exchange-business counterparties. A wholesale deal is a separately tracked commercial agreement; it must remain distinct from retail customer transactions and from remittance settlement records, while linking to the relevant accounting and settlement entries.
+
+### Counterparties, quotes, and deal terms
+- Maintain an approved counterparty profile and relationship status, with due-diligence documents, authorized contacts, contractual limits, permitted currencies, and organization/branch access controls.
+- Record each deal with a unique reference, initiating and counterparty organizations, responsible staff, originating branch, deal date/time, currency pair, buy/sell direction, principal amount, agreed rate, quote source or negotiation reference, validity/expiry, and settlement terms.
+- Capture the base and quote currency explicitly, including which party delivers and receives each currency. Never infer direction from a display label alone.
+- Support negotiated rates that differ from ordinary retail rates, with configurable approval thresholds, rate validity, permitted spreads, and documented reasons for overrides.
+- Attach contracts, confirmations, invoices, and correspondence in private document storage with access controls, encryption, versioning, and audit history.
+- Support amendments before confirmation through versioned terms and approvals; after confirmation, changes require a linked amendment or cancellation/rebooking workflow with both parties' evidence where required.
+
+### Deal lifecycle and execution
+- Support states such as draft, quoted, awaiting internal approval, awaiting counterparty confirmation, confirmed, partially delivered, partially settled, settled, expired, cancelled, disputed, and closed.
+- Record confirmation by authorized representatives, including timestamp, confirmation channel/reference, and evidence. Do not treat an unconfirmed quote as an executed deal.
+- Support delivery and receipt in one or more installments when contractually agreed, tracking each currency leg separately with amount due, delivered, received, outstanding, due date, and evidence.
+- Support agreed settlement methods such as approved cashbox or bank-account movements, with payment references and receiving-party acknowledgement.
+- Prevent over-delivery, over-receipt, duplicate settlement, and completion while either currency leg remains outstanding, unless a documented contract rule and authorized adjustment explicitly resolve it.
+- Handle failed, late, short, excess, returned, and disputed deliveries through controlled exception workflows; never silently alter the confirmed principal or rate.
+- Cancellation after any partial delivery must calculate and document remaining obligations and require authorized reversal/compensation steps rather than deleting the original deal.
+
+### Accounting, exposure, and reconciliation
+- Snapshot the agreed rate, currencies, amounts, and applicable accounting policy on confirmation so later rate changes cannot rewrite the deal.
+- Calculate realized/unrealized FX gain or loss only under a documented accounting policy, with valuation date, source rate, and approval where required. Distinguish contractual deal margin from accounting FX revaluation.
+- Post each finalized delivery/settlement leg and related accounting effects atomically, with balanced double-entry entries, Decimal precision, currency-specific rounding, immutable posted records, and linked reversals/adjustments.
+- Track counterparty exposure and limits by currency, maturity, branch, and outstanding delivery leg. Warn on limit breaches, overdue obligations, concentration, and unusual rate deviations.
+- Reconcile deal confirmations and delivery evidence against cashboxes, bank accounts, counterparty statements, agent settlement ledgers where relevant, and the general ledger.
+- Provide deal registers, maturity schedules, outstanding exposure, realized margin, FX gain/loss, counterparty performance, and exception reports with clear reporting currency and valuation basis.
+
+### Approval, security, offline operation, and AI
+- Separate permissions for quote, create, negotiate, approve, confirm, amend, deliver, receive, settle, cancel, dispute, reconcile, and export.
+- Apply configurable maker-checker approval for high-value, unusual-rate, new-counterparty, limit-breaching, or otherwise sensitive deals; prohibit self-approval where separation of duties applies.
+- Keep all counterparty data and documents organization-scoped; log access, confirmations, approvals, term amendments, deliveries, receipts, settlements, and exports in the append-only audit trail.
+- Offline draft preparation may be allowed, but quotes must show their validity and confirmed execution or settlement must remain pending until authoritative validation. Prevent concurrent use of the same exposure/limit and duplicate currency delivery across branches.
+- Use unique deal and operation IDs, idempotent processing, ordered state transitions, and explicit conflict/reconciliation queues; never use last-write-wins for confirmed deals or financial legs.
+- AI may compare historical rates, flag unusual pricing, summarize exposure, and recommend human review. It must not negotiate binding terms, approve or confirm a deal, change a rate, initiate delivery, or settle either currency leg autonomously.
+
+### Legal and contractual validation
+- Verify that the exchange's license and approved operating model permit wholesale FX transactions with each proposed counterparty and currency.
+- Validate counterparty due diligence, AML/CTF and sanctions controls where applicable, reporting, tax, documentation, record retention, and cross-border restrictions with qualified Afghan advisers and relevant authorities.
+- Define contract templates, delivery deadlines, default/late-delivery remedies, dispute resolution, rate conventions, fees, and settlement evidence before production.
+- This module is an operational recordkeeping and control capability; it does not grant permission to conduct unlicensed FX or money-transfer activity.
