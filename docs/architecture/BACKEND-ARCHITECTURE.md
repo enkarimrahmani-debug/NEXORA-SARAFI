@@ -2844,3 +2844,33 @@ NEXORA will support recording recipient acknowledgement when a remittance is pai
 - AI may help classify or locate receipt records, but must not forge, infer, or declare a recipient's acknowledgement or identity verification.
 
 Offline capture may be stored as pending evidence with device/time metadata. The authoritative server must validate and reconcile the linked payout event during synchronization; conflicting or duplicate acknowledgement submissions require review and must not overwrite existing evidence.
+
+
+## Remittance Cancellation and Sender Refund — Product Decision
+
+NEXORA will support controlled cancellation of a remittance that has not been paid, with a linked refund/return workflow where funds have already been collected from the sender.
+
+### Eligibility and authorization
+- Cancellation is permitted only while the remittance remains unpaid and has not entered an irreversible payout/settlement state.
+- Require a mandatory cancellation reason, actor, timestamp, branch, and applicable supporting evidence.
+- Apply configurable approval rules and maker-checker separation for cancellation and refund; the initiator must not approve their own request where separation is required.
+- Re-check the remittance status and version at approval and posting time to prevent cancellation racing with a payout or settlement.
+- If payout is already completed, partially completed, or electronically initiated in a way that cannot safely be stopped, do not use ordinary cancellation. Route the case to a controlled recall, dispute, reversal, or recovery workflow appropriate to the payment rail.
+
+### Refund and accounting treatment
+- If sender funds were collected, record the refund as a separate linked event against the original remittance and collection, not as deletion or rewriting of the original transaction.
+- Refund through an authorized method (cashbox, bank, or supported payment provider) and record amount, currency, method, reference, responsible user, confirmation status, and receipt.
+- Support full or policy-authorized partial refund only with explicit calculation of any contractually and legally permitted non-refundable fee; never silently retain or deduct fees.
+- Preserve the original source amount, destination amount, rate snapshot, fee breakdown, collection, and any payout attempts. Record any refund conversion basis separately and transparently if currencies differ.
+- Post refund and accounting effects atomically, with balanced entries, stable references, and idempotency keys to prevent duplicate refunds.
+- Reconcile the refund with cashbox/bank/provider records and the general ledger. A refund request or unconfirmed provider response must remain pending, not completed.
+- If no funds were collected, cancellation must not create a cash refund or fictitious accounting movement; close or release any applicable reservation/hold through an explicit event.
+
+### Status, audit, receipt, and synchronization
+- Preserve lifecycle events and distinguish cancellation requested, awaiting approval, cancelled, refund pending, partially refunded, fully refunded, rejected, and recovery/dispute states as applicable.
+- Generate a cancellation/refund receipt linked to the original remittance and clearly identify whether funds were actually returned or are still pending.
+- Keep original remittance and receipt history immutable; mark copies as cancelled/reversed/refunded without erasing the source record.
+- Apply organization/branch permissions and audit request, decision, cancellation, refund initiation, confirmation, rejection, reversal, and receipt reprint.
+- Offline requests may be captured as pending only. Authoritative cancellation and refund posting require server-side status validation, approval, and idempotent synchronization; never use last-write-wins for payout/refund conflicts.
+
+AI may summarize a case or flag suspicious cancellation/refund patterns for human review, but must not cancel a remittance, approve a refund, retain fees, or move funds. Validate cancellation rights, refund timing, fee treatment, customer disclosure, and applicable Afghan legal, DAB, AML/CTF, tax, and provider rules before production use.
