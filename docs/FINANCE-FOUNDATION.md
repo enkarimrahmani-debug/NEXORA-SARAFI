@@ -47,3 +47,14 @@ The accounting balances endpoint derives debit, credit, and net debit totals fro
 - `GET /api/organizations/{organization_id}/cashboxes/balances/` derives cashbox balances from posted ledger entries. It does not store a mutable balance on the cashbox record.
 
 The current posting mapping uses a per-currency `FX_CLEARING` control account and cashbox-specific account codes. This is a foundational accounting mapping; production rollout still requires review against the exchange house's chart of accounts, buy/sell conventions, fees, and local accounting rules.
+
+
+## Audit trail and financial record protection
+
+Posting and reversal now append organization-scoped audit events. Events have a monotonically increasing per-organization sequence and a SHA-256 hash chain. The API verifies the complete organization chain and returns the first invalid event, if any:
+
+`GET /api/organizations/{organization_id}/audit-events/` (requires `reports.view`).
+
+Posted exchange transactions and posted journals reject ordinary model-level edits; financial transactions cannot be deleted. Django admin exposes posted transactions, journals, and audit events as read-only records. Reversal is recorded as a new opposite journal, leaving the original entries intact.
+
+Hash chaining is tamper-evident, not a substitute for database permissions, external backups, key management, or independently stored signed checkpoints. Database administrators with unrestricted write access could rewrite a chain; production hardening must protect the audit tables and periodically export signed checkpoints.
