@@ -657,3 +657,21 @@ Security, privacy, and human oversight:
 - Offline mode must clearly communicate model availability and data freshness; if local inference is unavailable, the assistant must not imply that cloud-only features work without connectivity.
 
 Exact model choices, local hardware requirements, languages' quality targets, provider integrations, forecast methods, evaluation benchmarks, retention periods, and AI governance procedures remain to be validated before implementation.
+
+## Local and Cloud AI Deployment Decisions
+
+NEXORA AI will support both local inference and optional cloud AI providers, with administrator-controlled selection and policy enforcement.
+
+- Local AI mode: run approved models on the organization's own server or designated branch/local infrastructure, without requiring internet access for supported tasks.
+- Cloud AI mode: optionally use approved external AI providers when connectivity is available and the organization administrator has enabled the provider and permitted the relevant data processing.
+- Hybrid mode: allow approved tasks to use local models by default and route only explicitly permitted tasks to an approved cloud provider; routing rules must be visible and configurable.
+- Provide a clear model/provider status indicator, including local availability, cloud connectivity, selected model, and limitations while offline.
+- Define per-feature routing policies so sensitive customer, identity, financial, and authentication data remain local unless a separately approved data-sharing policy explicitly allows otherwise.
+- Provide safe fallback behavior: when cloud connectivity fails, continue supported local functions; when local inference is unavailable, clearly mark AI functions as unavailable rather than implying they are working.
+- Enforce the same user, organization, branch, and record permissions regardless of model location; authorization and data filtering must occur in trusted application services before context is sent to any model.
+- Keep provider credentials in secure server-side secret storage; never expose API keys or credentials to browsers or ordinary users.
+- Allow administrators to disable cloud AI entirely, restrict providers, configure data minimization/retention, and review provider usage and costs.
+- Evaluate local and cloud models separately for Dari, Pashto, and English quality, latency, hardware requirements, privacy, and accuracy before production approval.
+- Model changes and routing-policy changes must be versioned, authorized, and auditable.
+
+Cloud use is optional and must never be required for core financial operations. AI remains advisory: neither local nor cloud models may independently execute or approve financial actions, alter rates, release funds, or modify accounting records.
