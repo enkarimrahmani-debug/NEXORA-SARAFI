@@ -6,7 +6,7 @@ from rest_framework.response import Response
 
 from apps.branches.models import Branch, UserBranchAccess
 from apps.organizations.models import OrganizationMembership
-from apps.accounts.permissions import active_membership, effective_permission_codes, PERMISSION_CATALOG, has_permission
+from apps.accounts.permissions import active_membership, effective_permission_codes, PERMISSION_CATALOG, has_permission, can_access_branch
 from apps.finance.services import record_audit_event
 
 
@@ -229,7 +229,7 @@ def organization_branch_detail(request, organization_id, branch_id):
     if membership is None or not has_permission(request.user, organization_id, "branches.manage"):
         return Response({"detail": "Branch management permission required."}, status=403)
     branch = Branch.objects.filter(id=branch_id, organization_id=organization_id).first()
-    if branch is None:
+    if branch is None or not can_access_branch(membership, branch):
         return Response({"detail": "Branch not found."}, status=404)
     data = request.data
     for field in ("name", "code", "address", "phone"):
