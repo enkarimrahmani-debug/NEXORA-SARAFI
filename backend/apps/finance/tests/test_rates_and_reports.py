@@ -1,7 +1,7 @@
 from decimal import Decimal
 from django.test import TestCase
 from rest_framework.test import APIClient
-from apps.organizations.models import Organization, OrganizationMembership
+from apps.organizations.models import Organization, OrganizationMembership, OrganizationMembership
 from apps.branches.models import Branch
 from apps.finance.models import Currency, LedgerEntry, LedgerJournal
 from django.contrib.auth import get_user_model
@@ -13,6 +13,9 @@ class FinanceRateAndReportTests(TestCase):
         self.org = Organization.objects.create(name="Rates Org", slug="rates-org", status="active")
         OrganizationMembership.objects.create(organization=self.org, user=self.user, status="active", is_primary_admin=True)
         self.branch = Branch.objects.create(organization=self.org, name="Main", code="MAIN")
+        OrganizationMembership.objects.create(
+            organization=self.org, user=self.user, status="active", is_primary_admin=True,
+        )
         self.usd = Currency.objects.create(code="USD", name="US Dollar")
         self.afn = Currency.objects.create(code="AFN", name="Afghan Afghani")
         self.client = APIClient()
