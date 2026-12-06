@@ -1,17 +1,15 @@
 from collections import defaultdict
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from django.db import transaction
 from django.utils import timezone
-from apps.finance.models import LedgerJournal, LedgerEntry
+from apps.finance.models import (
+    Cashbox, ExchangeTransaction, LedgerJournal, LedgerEntry,
+)
 
 
 @transaction.atomic
 def post_journal(*, organization, branch, reference, lines, description="", created_by=None, source_transaction=None):
-    """
-    Post balanced, append-only double-entry lines.
-    Each line: {account_code, currency, debit, credit, memo?}.
-    Debits and credits must balance separately for every currency.
-    """
+    """Create an immutable balanced journal; balance is checked per currency."""
     if branch.organization_id != organization.id:
         raise ValueError("Branch does not belong to this organization.")
     if not lines or len(lines) < 2:
@@ -23,8 +21,12 @@ def post_journal(*, organization, branch, reference, lines, description="", crea
         currency = line["currency"]
         debit = Decimal(str(line.get("debit", 0)))
         credit = Decimal(str(line.get("credit", 0)))
+        if not debit.is_finite() or not credit.is_finite():
+            raise ValueError("Journal amounts must be finite.")
         if debit < 0 or credit < 0 or (debit == 0) == (credit == 0):
             raise ValueError("Each entry must have exactly one positive debit or credit.")
+        if not line.get("account_code"):
+            raise ValueError("Every journal line requires an account code.")
         totals[currency.pk]["debit"] += debit
         totals[currency.pk]["credit"] += credit
         normalized.append((line, currency, debit, credit))
@@ -50,3 +52,103 @@ def post_journal(*, organization, branch, reference, lines, description="", crea
     journal.posted_at = timezone.now()
     journal.save(update_fields=["status", "posted_at"])
     return journal
+
+
+@transaction.atomic
+def post_exchange_transaction(*, transaction_id, organization, user):
+    txn = ExchangeTransaction.objects.select_for_update().select_related(
+        "branch", "from_currency", "to_currency", "from_cashbox", "to_cashbox"
+    ).get(id=transaction_id, organization=organization)
+    if txn.status != ExchangeTransaction.Status.DRAFT:
+        raise ValueError("Only draft transactions can be posted.")
+    if not txn.from_cashbox_id or not txn.to_cashbox_id:
+        raise ValueError("Both source and destination cashboxes are required before posting.")
+    if txn.from_cashbox_id == txn.to_cashbox_id:
+        raise ValueError("Source and destination cashboxes must be different.")
+    for box, currency in ((txn.from_cashbox, txn.from_currency), (txn.to_cashbox, txn.to_currency)):
+        if not box.is_active or box.organization_id != txn.organization_id or box.branch_id != txn.branch_id:
+            raise ValueError("Cashboxes must be active and belong to the transaction branch.")
+        if box.currency_id != currency.pk:
+            raise ValueError("Cashbox currency does not match transaction currency.")
+
+    journal = post_journal(
+        organization=organization,
+        branch=txn.branch,
+        reference=f"TX-{txn.reference}",
+        description=f"Exchange {txn.kind}: {txn.reference}",
+        created_by=user,
+        source_transaction=txn,
+        lines=[
+            {
+                "account_code": f"CASHBOX:{txn.from_cashbox_id}",
+                "currency": txn.from_currency,
+                "debit": txn.from_amount, "credit": 0,
+                "memo": "Currency received into source cashbox",
+            },
+            {
+                "account_code": "FX_CLEARING",
+                "currency": txn.from_currency,
+                "debit": 0, "credit": txn.from_amount,
+                "memo": "Exchange clearing - source currency",
+            },
+            {
+                "account_code": "FX_CLEARING",
+                "currency": txn.to_currency,
+                "debit": txn.to_amount, "credit": 0,
+                "memo": "Exchange clearing - destination currency",
+            },
+            {
+                "account_code": f"CASHBOX:{txn.to_cashbox_id}",
+                "currency": txn.to_currency,
+                "debit": 0, "credit": txn.to_amount,
+                "memo": "Currency paid from destination cashbox",
+            },
+        ],
+    )
+    txn.status = ExchangeTransaction.Status.POSTED
+    txn.posted_at = timezone.now()
+    txn.save(update_fields=["status", "posted_at"])
+    return txn, journal
+
+
+@transaction.atomic
+def reverse_exchange_transaction(*, transaction_id, organization, user, reason):
+    txn = ExchangeTransaction.objects.select_for_update().select_related("branch").get(
+        id=transaction_id, organization=organization
+    )
+    if txn.status != ExchangeTransaction.Status.POSTED:
+        raise ValueError("Only posted transactions can be reversed.")
+    original = LedgerJournal.objects.select_for_update().get(source_transaction=txn)
+    if original.status != LedgerJournal.Status.POSTED:
+        raise ValueError("Original journal is not posted.")
+    if not reason or not reason.strip():
+        raise ValueError("A reversal reason is required.")
+
+    reversal = LedgerJournal.objects.create(
+        organization=organization,
+        branch=txn.branch,
+        reference=f"REV-{txn.reference}",
+        description=f"Reversal of {txn.reference}: {reason.strip()}",
+        status=LedgerJournal.Status.DRAFT,
+        created_by=user,
+    )
+    original_lines = list(original.entries.select_related("currency").all())
+    LedgerEntry.objects.bulk_create([
+        LedgerEntry(
+            journal=reversal,
+            branch=txn.branch,
+            account_code=entry.account_code,
+            currency=entry.currency,
+            debit=entry.credit,
+            credit=entry.debit,
+            memo=f"Reversal: {entry.memo}"[:200],
+        )
+        for entry in original_lines
+    ])
+    reversal.status = LedgerJournal.Status.POSTED
+    reversal.posted_at = timezone.now()
+    reversal.save(update_fields=["status", "posted_at"])
+
+    txn.status = ExchangeTransaction.Status.REVERSED
+    txn.save(update_fields=["status"])
+    return txn, reversal
