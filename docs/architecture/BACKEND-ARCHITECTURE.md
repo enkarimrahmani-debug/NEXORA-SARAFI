@@ -2411,3 +2411,43 @@ NEXORA will include a configurable payroll module for managing employee compensa
 - Synchronize payroll using stable identifiers, idempotency, version checks, and explicit conflict handling; never resolve conflicting finalized payroll or payment records by last-write-wins.
 - AI may explain payroll variances, flag unusual changes, and help forecast payroll costs, but must not change compensation, approve payroll, post journals, or confirm payments.
 - Validate minimum wage, overtime, leave-related pay, tax and social contribution obligations, payslip requirements, payment timing, and employee privacy against current Afghan law and approved policy before production deployment.
+
+
+## Employee Loans and Financial Assistance — Product Decision
+
+NEXORA will support controlled employee loans and financial assistance, integrated with employee records and payroll deductions. This feature is an internal employer-employee obligation workflow; it must not be confused with customer lending or public financial services.
+
+### Loan and assistance records
+- Allow authorized HR or finance staff to create an employee loan or assistance request/record with employee, amount, currency, purpose/category, request date, proposed disbursement date, and supporting documents.
+- Distinguish repayable loans, salary advances, and non-repayable assistance/grants; each type must have its own accounting and repayment treatment.
+- Record principal, any legally permitted charges or fees, repayment frequency, installment count, first due date, and proposed schedule.
+- Support full or partial disbursement and record the actual disbursed amount, date, payment method, cashbox/bank reference, and evidence.
+- Maintain effective-dated terms and a complete history of amendments; never silently overwrite approved terms.
+
+### Review and approval workflow
+- Support statuses such as draft, submitted, under review, approved, rejected, awaiting disbursement, partially disbursed, active, repaid, overdue, restructured, cancelled, and written off where lawfully authorized.
+- Apply configurable approval limits based on amount, role, branch, and assistance type, with maker-checker separation.
+- Prevent employees from approving their own requests and require documented reasons for rejection, amendment, restructuring, or exceptional treatment.
+- Require a separate authorized approval for write-off, forgiveness, or changes to repayment terms.
+- Notify the employee and authorized reviewers about decisions, disbursements, installment due dates, and overdue amounts.
+
+### Repayment schedules and payroll integration
+- Generate a dated installment schedule with principal allocation, any permitted charges, amount due, amount paid, outstanding balance, and status.
+- Support payroll deduction only when supported by an approved employee agreement and applicable law; show the deduction clearly on the payslip.
+- Allow manual repayments through authorized cashbox/bank receipts and allocate each repayment to the relevant obligation.
+- Support partial payments, early settlement, approved rescheduling, pauses, and reconciliation without losing the original schedule or payment history.
+- Validate that deductions do not exceed configured limits or applicable legal protections; do not automatically create a negative net salary.
+- Prevent duplicate deductions and duplicate repayment postings using unique references and idempotent processing.
+
+### Accounting, reporting, and privacy
+- Map disbursements, repayments, outstanding receivables, approved assistance expenses, and any permitted charges to configured double-entry accounts.
+- Keep repayable loans distinct from non-repayable assistance and salary expense; do not classify a loan principal as salary expense.
+- Post approved disbursements and repayments atomically and reconcile them with cashboxes, bank accounts, and payroll.
+- Provide authorized reports by employee, branch, currency, status, due date, overdue amount, outstanding principal, and repayment performance.
+- Restrict access to personal purposes and supporting documents; audit viewing, changes, approvals, exports, disbursements, deductions, and repayments.
+
+### Offline, AI, and legal safeguards
+- Offline entry may be saved as pending synchronization, but authoritative approval, disbursement, payroll deduction, and accounting posting must follow the configured server-side controls.
+- Synchronize with stable identifiers, version checks, and idempotency; conflicting approved terms or repayments require explicit review, never last-write-wins.
+- AI may summarize repayment exposure or flag schedule inconsistencies, but must not approve, disburse, deduct, restructure, forgive, or write off an employee obligation.
+- Validate Afghan labor, lending, tax, wage-deduction, privacy, and employment rules before enabling the feature in production; do not assume that every fee or deduction is lawful.
