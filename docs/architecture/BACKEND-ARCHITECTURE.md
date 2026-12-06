@@ -522,3 +522,30 @@ Accounting and governance:
 - Validate supplier due diligence, contract requirements, tax treatment, retention, and any applicable regulatory obligations with qualified local professionals before production.
 
 Exact partner categories, required identifiers, credit limits, payment approval thresholds, statement formats, and local legal/tax requirements remain configurable decisions to validate before implementation.
+
+## Bank and Bank Account Management Decisions
+
+The system will include a bank-account management capability for tracking the organization's own bank accounts and reconciling bank activity with internal records. This is an internal treasury/accounting feature; it does not imply direct bank connectivity or payment initiation unless a separately approved integration is implemented.
+
+Planned capabilities:
+- Register multiple bank accounts per organization, including bank name, account holder, account identifier, branch/contact details, account currency, and account status.
+- Store sensitive account identifiers with restricted access and appropriate encryption/masking; never expose full account details to unauthorized roles or in routine notifications.
+- Track opening balances and account activity by currency, including deposits, withdrawals, bank fees, transfers, and adjustments supported by authorization and evidence.
+- Support transfers between the organization's own bank accounts with source/destination validation, approval rules, clear in-transit/completed/failed states where applicable, and audit history.
+- Attach deposit slips, withdrawal receipts, bank statements, and other evidence through the secure document-management capability.
+- Import bank statements using supported file formats and map bank transaction fields through configurable import profiles; do not assume a bank API is available.
+- Provide bank reconciliation workflows to match statement lines with internal transactions, identify unmatched items, duplicates, fees, timing differences, and discrepancies, and record authorized resolution.
+- Provide account statements and reports by bank account, currency, date range, transaction type, reconciliation status, and branch where relevant.
+- Enforce organization/branch/role permissions for viewing account details, recording activity, approving transfers, importing statements, and finalizing reconciliations.
+- Preserve audit trails for account creation and changes, statement imports, matching decisions, adjustments, approvals, and reconciliation close.
+
+Accounting and safety rules:
+- Bank activity must be recorded through balanced double-entry journal workflows and linked to its source documents and operational records.
+- Internal transfers must not be counted as income or expense; use appropriate clearing/in-transit treatment when settlement is not immediate.
+- Bank fees and other charges must be classified and posted according to approved accounting mappings, without duplicating expense records.
+- Prevent duplicate statement imports and duplicate transaction posting using stable identifiers, idempotency controls, and import-batch tracking.
+- Reconciliation must distinguish matched, unmatched, pending, and manually resolved items; closing a reconciliation period requires authorization and an audit record.
+- Store each account and transaction in its original currency and apply explicit exchange-rate/reporting policies; never add unlike currencies without a defined conversion basis.
+- Do not store online banking passwords, PINs, one-time codes, or other authentication secrets. Any future bank API integration requires a separate security, consent, provider, and regulatory assessment.
+
+Exact bank statement formats, supported currencies, approval thresholds, reconciliation policies, account identifier masking, and any future banking integrations remain configurable decisions to validate before implementation.
