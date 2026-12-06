@@ -832,3 +832,30 @@ Data integrity and access safeguards:
 - Dashboard data must be read-oriented; any action such as approval, reversal, rate activation, or settlement must open its normal separately authorized workflow with required confirmations and audit events.
 
 Exact KPI definitions, default widgets, refresh intervals, reporting currency rules, mobile widget selection, and dashboard export permissions remain to be validated with exchange operators before implementation.
+
+
+## Multilingual Experience and Per-User Language Preferences — Product Decision
+
+All NEXORA SARAFI clients (web, Android, and iOS) will support Dari, Pashto, and English. Each user may independently select a preferred interface language without changing other users' settings.
+
+Planned capabilities:
+- Provide complete localized navigation, forms, validation messages, notifications, help content, dashboards, and supported reports in Dari, Pashto, and English.
+- Store each user's language preference in their profile and apply it across their authenticated web and mobile sessions; allow an authorized user to change their own preference.
+- Provide an organization-level default language for new users and unauthenticated screens, while preserving individual user preferences.
+- Support right-to-left layout for Dari and Pashto and left-to-right layout for English, including correct mirroring of navigation, forms, tables, icons where appropriate, and mixed-direction text.
+- Use Unicode throughout the system and test fonts, search, sorting, input, PDF/Excel exports, and receipt printing for all supported scripts.
+- Keep stored domain codes, database identifiers, currency codes, and workflow states language-neutral; translate labels at the presentation layer rather than storing translated values as business data.
+- Localize dates, times, numbers, decimal separators, and calendar presentation consistently, while preserving unambiguous machine-readable timestamps and monetary precision in storage.
+- Preserve user-entered names, addresses, notes, and document contents as entered; do not silently translate legal names or source documents.
+- Allow reports and receipts to select an output language where permitted, independently of the user's interface language, while retaining stable identifiers and original record values.
+- Ensure AI text and voice interactions can accept and respond in Dari, Pashto, or English where the selected model/service has been evaluated for that language; disclose limitations and provide text fallback.
+- Make language selection available and understandable during onboarding and sign-in, including when no user profile preference exists.
+
+Quality and governance safeguards:
+- Maintain reviewed translation catalogs and a terminology glossary for financial, accounting, compliance, and operational terms; avoid machine-only translations for legally consequential wording without review.
+- Test RTL/LTR mixed content, identity numbers, phone numbers, currency amounts, punctuation, tables, long labels, accessibility, and screen-reader behavior across web and mobile.
+- Do not infer a user's language from sensitive attributes; use explicit user selection or approved organization defaults.
+- Keep authorization, calculations, accounting behavior, and business rules identical across languages; localization must not alter the meaning or outcome of an operation.
+- Version translations and retain a clear fallback for missing strings; do not expose raw translation keys to end users.
+
+Exact translation ownership/review process, default locale, supported calendar options, terminology glossary, and language-specific AI quality thresholds remain to be finalized before production.
