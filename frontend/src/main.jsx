@@ -428,7 +428,7 @@ function TransactionCreateModal({organization,onClose,onCreated}){
   const matches=exchangeRates.filter(r=>r.base_currency===fromCurrency&&r.quote_currency===toCurrency&&(!r.effective_at||new Date(r.effective_at).getTime()<=now)&&(r.branch_id===branchId||r.branch_id===null));
   matches.sort((a,b)=>(a.branch_id===branchId?-1:1)-(b.branch_id===branchId?-1:1)||new Date(b.effective_at)-new Date(a.effective_at));
   const selected=matches[0];
-  if(selected)setRate(kind==="sell"?selected.sell_rate:selected.buy_rate);
+  if(selected)setRate(kind==="sell"?selected.sell_rate:selected.buy_rate);else setRate("");
  },[exchangeRates,fromCurrency,toCurrency,branchId,kind]);
  async function submit(e){
   e.preventDefault();setBusy(true);setError("");
