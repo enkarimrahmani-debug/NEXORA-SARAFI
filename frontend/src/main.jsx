@@ -28,7 +28,7 @@ function App(){
   <main className="main">
    <header className="topbar"><div className="crumb"><span>صرافی نمونه</span><b>/</b><strong>{title}</strong></div><div className="top-actions"><span className="date">یک‌شنبه، ۱۵ قوس ۱۴۰۵</span><button className="icon-btn" onClick={()=>setDark(!dark)} title="تغییر پوسته">{dark?"☼":"☾"}</button><select value={lang} onChange={e=>setLang(e.target.value)} aria-label="زبان"><option>دری</option><option>پشتو</option><option>English</option></select><button className="icon-btn notice" onClick={()=>notify("اعلان تازه‌ای وجود ندارد")}>♧<i/></button></div></header>
    <div className="content">
-    <div className="page-heading"><div><div className="eyebrow">مرکز مدیریت مالی</div><h1>{title}</h1><p>خوش آمدید! وضعیت صرافی خود را در یک نگاه بررسی کنید.</p></div><div className="heading-actions"><button className="btn secondary" onClick={()=>notify("گزارش آماده چاپ نیست؛ این نسخه نمایشی است")}>⇩ <span>دریافت گزارش</span></button><button className="btn primary" onClick={()=>setShowDeal(true)}>＋ <span>ثبت معامله جدید</span></button></div></div>
+    <div className="page-heading"><div><div className="eyebrow">مرکز مدیریت مالی</div><h1>{title}</h1><p>خوش آمدید! وضعیت صرافی خود را در یک نگاه بررسی کنید.</p></div><div className="heading-actions"><button className="btn secondary" onClick={()=>notify("گزارش آماده چاپ نیست؛ این نسخه نمایشی است")}>⇩ <span>دریافت گزارش</span></button>{page==="dashboard"||page==="transactions"?<button className="btn primary" onClick={()=>setShowDeal(true)}>＋ <span>ثبت معامله جدید</span></button>:<button className="btn primary" onClick={()=>notify("این عملیات پس از اتصال به دیتابیس فعال می‌شود.")}>＋ <span>افزودن مورد</span></button> }</div></div>
     {page==="dashboard"?<>
      <div className="stats">
       <Stat icon="⇄" label="مجموع معاملات امروز" value="۱۲۸" suffix="معامله" trend="+۱۲.۸٪" sub="نسبت به روز گذشته" />
@@ -41,7 +41,7 @@ function App(){
       <section className="panel rates-panel"><div className="panel-head"><div><h3>نرخ ارزها</h3><p>نرخ‌های نمونه برای نمایش رابط</p></div><button className="text-btn" onClick={()=>setPage("rates")}>مشاهده همه ←</button></div><div className="rate-list">{rates.map(r=><div className="rate-row" key={r.c}><div className="currency-badge">{r.c.slice(0,1)}</div><div className="rate-name"><b>{r.c}</b><small>{r.n}</small></div><div className="rate-values"><b>{r.buy}</b><small>خرید / {r.sell} فروش</small></div><span className={r.change.includes("−")?"down":"up"}>{r.change}</span></div>)}</div><div className="rate-foot">نرخ‌ها نمایشی‌اند و به بازار زنده وصل نیستند.</div></section>
      </div>
      <section className="panel transactions-panel"><div className="panel-head"><div><h3>آخرین معاملات</h3><p>فعالیت‌های ثبت‌شده اخیر</p></div><div className="table-tools"><input placeholder="جست‌وجوی مشتری یا شماره..." value={query} onChange={e=>setQuery(e.target.value)}/><button className="text-btn" onClick={()=>setPage("transactions")}>تمام معاملات ←</button></div></div><Deals rows={filtered}/></section>
-    </>:<section className="panel module-panel"><div className="module-icon">{nav.flatMap(g=>g.items).find(i=>i[0]===page)?.[1]||"▦"}</div><h2>{title}</h2><p>ساختار این بخش در حال آماده‌سازی است. طراحی و اجزای آن به‌صورت یکپارچه با داشبورد تکمیل می‌شود.</p><button className="btn primary" onClick={()=>setPage("dashboard")}>بازگشت به داشبورد</button></section>}
+    </>:<ModulePage page={page} query={query} setQuery={setQuery} notify={notify} />}
     <footer>© ۱۴۰۵ NEXORA SARAFI <span>نسخه رابط کاربری · داده‌های نمایشی</span></footer>
    </div>
   </main>
@@ -49,6 +49,33 @@ function App(){
   {toast&&<div className="toast">✓ {toast}</div>}
  </div>
 }
+
+const moduleRows = {
+ transactions:{desc:"فهرست معاملات خرید، فروش و تبدیل ارز",search:"جست‌وجوی شماره معامله یا مشتری",headers:["شماره","مشتری","نوع معامله","مقدار","معادل AFN","زمان","وضعیت"],rows:deals.map(d=>[d.id,d.name,d.type,d.amount,d.afn+" AFN",d.time,d.state])},
+ customers:{desc:"مدیریت مشخصات و سوابق مشتریان صرافی",search:"جست‌وجوی نام یا شماره تماس",headers:["کد مشتری","نام مشتری","شماره تماس","نوع مشتری","آخرین مراجعه","وضعیت"],rows:[["CU-0012","احمد رحیمی","۰۷۰۰۱۲۳۴۵۶","عادی","امروز","فعال"],["CU-0011","فاطمه محمدی","۰۷۹۹۱۲۳۴۵۶","تجاری","دیروز","فعال"],["CU-0010","محمد نوری","۰۷۸۸۱۲۳۴۵۶","عادی","۲ روز قبل","فعال"],["CU-0009","عبدالله صافی","۰۷۷۷۱۲۳۴۵۶","VIP","۵ روز قبل","فعال"]]},
+ rates:{desc:"مدیریت نرخ خرید و فروش ارزها",search:"جست‌وجوی کد یا نام ارز",headers:["کد","نام ارز","نرخ خرید","نرخ فروش","تغییر","وضعیت"],rows:rates.map(r=>[r.c,r.n,r.buy,r.sell,r.change,"فعال"])},
+ cash:{desc:"نمای کلی صندوق‌ها و موجودی به تفکیک ارز",search:"جست‌وجوی صندوق یا شعبه",headers:["نام صندوق","شعبه","مسئول","ارز","موجودی","وضعیت"],rows:[["صندوق اصلی","مرکزی","احمدی","AFN","۱,۲۵۰,۰۰۰","فعال"],["صندوق دالر","مرکزی","رحمانی","USD","۸,۴۰۰","فعال"],["صندوق یورو","مرکزی","محمدی","EUR","۳,۲۰۰","فعال"],["صندوق فرعی","کارته نو","نوری","AFN","۴۸۰,۰۰۰","فعال"]]},
+ accounting:{desc:"نمای کلی اسناد و ثبت‌های حسابداری",search:"جست‌وجوی شماره سند",headers:["شماره سند","شرح","تاریخ","بدهکار","بستانکار","وضعیت"],rows:[["JV-00218","ثبت معاملات روز","امروز","۲۵۰,۰۰۰","۲۵۰,۰۰۰","متوازن"],["JV-00217","هزینه عملیاتی","دیروز","۱۲,۰۰۰","۱۲,۰۰۰","متوازن"],["JV-00216","انتقال بین صندوق‌ها","دیروز","۸۰,۰۰۰","۸۰,۰۰۰","متوازن"]]},
+ reports:{desc:"گزارش‌های مدیریتی و مالی صرافی",search:"جست‌وجوی گزارش",headers:["نام گزارش","دوره","آخرین به‌روزرسانی","فرمت","وضعیت"],rows:[["گزارش معاملات","روزانه","امروز · ۱۱:۰۰","PDF","آماده‌سازی نشده"],["گزارش موجودی صندوق","روزانه","امروز · ۱۱:۰۰","Excel","آماده‌سازی نشده"],["گزارش عملکرد شعبه","ماهانه","۱ قوس ۱۴۰۵","PDF","آماده‌سازی نشده"]]},
+ branches:{desc:"مدیریت شعب مستقل در هر سازمان صرافی",search:"جست‌وجوی نام یا کد شعبه",headers:["کد شعبه","نام شعبه","شهر","مدیر شعبه","کارمندان","وضعیت"],rows:[["BR-001","شعبه مرکزی","کابل","—","۸","فعال"],["BR-002","شعبه کارته نو","کابل","—","۴","فعال"],["BR-003","شعبه هرات","هرات","—","۶","فعال"]]},
+ staff:{desc:"مدیریت کاربران، نقش‌ها و سطح دسترسی",search:"جست‌وجوی نام کارمند",headers:["نام کارمند","نام کاربری","نقش","شعبه","آخرین ورود","وضعیت"],rows:[["احمد رحمانی","admin","مدیر اصلی","همه شعب","امروز","فعال"],["فرید احمدی","fahmadi","مدیر شعبه","مرکزی","امروز","فعال"],["مریم محمدی","mmohammadi","صندوق‌دار","کارته نو","دیروز","فعال"]]},
+ settings:{desc:"تنظیمات عمومی سازمان و ترجیحات سیستم",search:"",headers:["تنظیم","مقدار فعلی","توضیح"],rows:[["نام سازمان","صرافی نمونه","نام نمایشی سازمان"],["زبان پیش‌فرض","دری","زبان رابط کاربری"],["منطقه زمانی","Asia/Kabul","زمان محلی افغانستان"],["واحد پول پایه","AFN","واحد گزارش‌دهی"]]}
+};
+function ModulePage({page,query,setQuery,notify}){
+ const data=moduleRows[page]||moduleRows.transactions;
+ const [filter,setFilter]=useState("همه");
+ const rows=data.rows.filter(row=>row.join(" ").toLowerCase().includes(query.toLowerCase())).filter(row=>filter==="همه"||row[row.length-1]===filter);
+ const icon=nav.flatMap(g=>g.items).find(i=>i[0]===page)?.[1]||"▦";
+ return <div className="module-content">
+  <div className="module-intro"><div className="module-icon">{icon}</div><div><h2>{nav.flatMap(g=>g.items).find(i=>i[0]===page)?.[2]}</h2><p>{data.desc}</p></div></div>
+  <div className="stats module-stats"><Stat icon="▤" label="تعداد موارد نمایشی" value={String(data.rows.length).padStart(2,"0")} suffix="مورد" trend="نمونه" sub="اطلاعات آزمایشی رابط"/><Stat icon="◷" label="وضعیت داده‌ها" value="Demo" suffix="" trend="محلی" sub="هنوز به API وصل نیست"/><Stat icon="⌂" label="دامنه اطلاعات" value="سازمانی" suffix="" trend="چندشعبه‌ای" sub="با جداسازی شعبه‌ها در طراحی"/></div>
+  <section className="panel"><div className="panel-head"><div><h3>فهرست {nav.flatMap(g=>g.items).find(i=>i[0]===page)?.[2]}</h3><p>اطلاعات نمونه برای بررسی چیدمان و تجربه کاربری</p></div><div className="table-tools">{data.search&&<input placeholder={data.search} value={query} onChange={e=>setQuery(e.target.value)}/>}<select value={filter} onChange={e=>setFilter(e.target.value)}><option>همه</option><option>فعال</option><option>تکمیل‌شده</option><option>در انتظار</option></select></div></div>
+  <div className="table-wrap"><table><thead><tr>{data.headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((row,i)=><tr key={i}>{row.map((v,j)=><td key={j}>{j===row.length-1?<span className={["فعال","تکمیل‌شده","متوازن"].includes(v)?"pill done":"pill pending"}>{v}</span>:<b className={j===0?"mono":""}>{v}</b>}</td>)}</tr>)}</tbody></table>{!rows.length&&<div className="empty">موردی با این مشخصات پیدا نشد.</div>}</div>
+  <div className="module-note">این داده‌ها فقط برای نمایش چیدمان هستند؛ هیچ تغییر یا عملیات مالی در دیتابیس ثبت نمی‌شود.</div></section>
+  <div className="module-shortcuts"><button className="btn secondary" onClick={()=>notify("فیلترهای پیشرفته در مرحله بعد اضافه می‌شود.")}>تنظیم فیلترها</button><button className="btn secondary" onClick={()=>notify("خروجی فایل پس از اتصال API فعال می‌شود.")}>دریافت خروجی</button></div>
+ </div>
+}
+
 function Stat({icon,label,value,suffix,trend,sub}){return <div className="stat-card"><div className="stat-top"><span>{label}</span><i>{icon}</i></div><div className="stat-value">{value}<small>{suffix}</small></div><div className="stat-bottom"><b>{trend}</b><span>{sub}</span></div></div>}
 function Deals({rows}){return <div className="table-wrap"><table><thead><tr><th>شماره معامله</th><th>مشتری</th><th>نوع معامله</th><th>مقدار</th><th>معادل افغانی</th><th>زمان</th><th>وضعیت</th></tr></thead><tbody>{rows.map(d=><tr key={d.id}><td className="mono">{d.id}</td><td><b>{d.name}</b></td><td>{d.type}</td><td className="mono">{d.amount}</td><td className="mono">{d.afn} AFN</td><td>{d.time}</td><td><span className={d.state==="تکمیل‌شده"?"pill done":"pill pending"}>{d.state}</span></td></tr>)}</tbody></table>{!rows.length&&<div className="empty">موردی پیدا نشد.</div>}</div>}
 createRoot(document.getElementById("root")).render(<App/>);
