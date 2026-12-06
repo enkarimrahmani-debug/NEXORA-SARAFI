@@ -420,3 +420,29 @@ Rules and delivery:
 - Notification content must avoid exposing sensitive customer or identity-document data on lock screens or external channels.
 
 Delivery guarantees, retention periods, escalation policies, event catalog, and channel providers remain to be specified and validated before implementation.
+
+## Document and File Management Decisions
+
+The system will include a centralized document-management capability for organization-owned operational records, with branch-aware access control and secure attachment workflows.
+
+Planned capabilities:
+- Store and categorize customer identity documents, including front/back identity-card images and PDF files, subject to applicable KYC requirements and retention rules.
+- Store contracts, receipts, accounting evidence, remittance documents, employee documents, and other approved business files.
+- Attach documents to the relevant customer, transaction, remittance, cash operation, accounting record, branch, or employee profile without duplicating file content unnecessarily.
+- Search and filter by authorized metadata such as customer, document category, related record, date, branch, uploader, and status.
+- Apply server-side permissions for viewing, uploading, downloading, replacing, and deleting documents; access must be restricted by organization, branch, role, and record-level authorization.
+- Encrypt sensitive documents in transit and at rest, with managed keys and access controls appropriate to the deployment model. Local/offline storage must use protected storage and secure synchronization.
+- Record audit events for upload, view, download, replacement, deletion, permission changes, and other sensitive document actions. Audit logs must not expose document contents or secrets.
+- Validate file size and allowed formats; inspect uploads for malware where feasible, generate safe storage names, and prevent executable content from being served as trusted documents.
+- Keep document metadata separate from binary storage, support configurable retention and legal holds, and ensure backups include both metadata and file objects with integrity verification.
+- Use private storage by default; never expose identity documents through public or guessable URLs. Downloads must use authorized application checks and short-lived access mechanisms where appropriate.
+- Define versioning and replacement rules so that changes to important evidence remain traceable; legal/audit records must not be silently overwritten.
+
+Privacy and governance:
+- Collect only documents necessary for a defined business or regulatory purpose.
+- Define retention, archival, deletion, and customer-data access policies after local legal and regulatory review.
+- Limit identity-document access to explicitly authorized roles and log sensitive access.
+- Avoid sending identity documents or other sensitive files to external AI services by default. Any future AI extraction or classification must require an approved privacy/security design, purpose limitation, and human review.
+- Ensure document access and synchronization respect organization and branch boundaries, including offline deployments and conflict handling.
+
+Exact file-size limits, accepted formats, malware-scanning implementation, encryption/key-management approach, retention schedules, legal-hold workflows, and cloud-storage providers remain configurable decisions to validate before implementation.
