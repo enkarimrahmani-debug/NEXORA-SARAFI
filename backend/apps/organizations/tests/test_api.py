@@ -49,3 +49,20 @@ class OrganizationContextAPITests(TestCase):
     def test_anonymous_user_must_authenticate(self):
         response = self.client.get("/api/me/context/")
         self.assertEqual(response.status_code, 403)
+
+
+    def test_primary_admin_can_add_list_and_suspend_staff_member(self):
+        self.client.force_authenticate(self.admin)
+        members_url = f"/api/organizations/{self.org.id}/members/"
+        created = self.client.post(members_url, {"user_id": self.outsider.id}, format="json")
+        self.assertEqual(created.status_code, 201)
+        membership_id = created.data["membership_id"]
+        listed = self.client.get(members_url)
+        self.assertEqual(listed.status_code, 200)
+        self.assertTrue(any(item["membership_id"] == membership_id for item in listed.data["members"]))
+        suspended = self.client.patch(
+            f"/api/organizations/{self.org.id}/members/{membership_id}/status/",
+            {"status": "suspended"}, format="json",
+        )
+        self.assertEqual(suspended.status_code, 200)
+        self.assertEqual(suspended.data["status"], "suspended")
