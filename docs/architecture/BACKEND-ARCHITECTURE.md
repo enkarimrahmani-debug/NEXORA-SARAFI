@@ -2362,3 +2362,52 @@ NEXORA will provide a controlled employee leave-request workflow integrated with
 - Use stable request IDs, idempotent synchronization, versioning, and explicit conflict review; never use last-write-wins to overwrite approvals, rejections, or verified leave balances.
 - AI may summarize leave coverage, identify schedule conflicts, and help draft explanations for human review, but must not approve/reject requests or alter leave balances.
 - Validate leave entitlements, categories, documentation requirements, privacy of medical data, public-holiday treatment, carry-over, and approval obligations against current Afghan labor law and approved organizational policy before production use.
+
+
+## Employee Payroll and Salary Management — Product Decision
+
+NEXORA will include a configurable payroll module for managing employee compensation. Payroll calculations must be reviewable, period-based, permission-controlled, and kept separate from the approval of HR inputs and the final accounting posting.
+
+### Employee compensation profiles
+- Maintain an effective-dated compensation profile for each employee, including base salary, currency, pay frequency, start/end dates, branch or cost center, and approved compensation components.
+- Support monthly, weekly, daily, hourly, and other organization-configured pay schedules where legally appropriate.
+- Keep salary history and approved changes; do not overwrite prior-period compensation records.
+- Restrict access to salary details to the employee where policy allows, authorized HR/payroll staff, and designated approvers.
+
+### Earnings, deductions, and advances
+- Support configurable earning components such as base salary, overtime, bonuses, allowances, commissions, and other approved additions.
+- Support configurable deductions such as unpaid leave, approved advances/loans, absence adjustments, and legally required deductions.
+- Calculate overtime and attendance-related adjustments only from verified schedules, approved timesheets, and authorized HR inputs.
+- Record salary advances and employee loans with amount, currency, date, approval, repayment schedule, outstanding balance, and links to payroll deductions.
+- Prevent duplicate or overlapping earning/deduction entries and require reasons and evidence for manual adjustments.
+- Version payroll rules and component definitions so historical payroll can be reproduced accurately.
+
+### Payroll periods and processing workflow
+- Support configurable payroll periods and a controlled workflow: draft, calculated, under review, approved, posted, partially paid, paid, reversed, and closed.
+- Generate a payroll run from eligible employees and validated inputs for a defined organization/branch and period.
+- Show gross earnings, each deduction, net pay, currency, calculation details, and exceptions for every employee.
+- Validate missing attendance, unapproved leave, overlapping periods, inactive employees, duplicate runs, and unusual changes before approval.
+- Support maker-checker approval, separation of payroll preparation and approval, and configurable thresholds for additional review.
+- Permit controlled recalculation before posting; after posting, corrections must use linked adjustment or reversal records rather than editing finalized payroll.
+- Lock closed periods against unauthorized changes and preserve a complete processing and approval history.
+
+### Payslips and payments
+- Generate an individual payslip for each employee showing the pay period, earnings, deductions, advances/repayments, net amount, currency, payment status, and authorized employer details.
+- Provide secure employee access to their own payslips and controlled PDF/print/export options.
+- Record payment method, payment date, paying account or cashbox reference, transaction reference, amount, currency, and payment confirmation.
+- Support full and partial payments where policy permits; distinguish calculated, approved, posted, and actually paid amounts.
+- Reconcile payroll liabilities and payments; unpaid payroll remains a liability and must not be marked paid without verified settlement evidence.
+- Protect payslip and salary exports with role-based access and audit logging.
+
+### Accounting, reports, and controls
+- Integrate approved payroll with double-entry accounting through balanced, atomic journal entries using configured salary expense, deductions, advances, and payable accounts.
+- Prevent duplicate accounting postings through unique payroll-run and posting references and idempotent processing.
+- Provide reports by period, branch, employee, component, currency, payment status, outstanding liability, and payroll cost trends.
+- Apply organization and branch scope to reports, dashboards, search, and exports; mask or aggregate sensitive salary data where detailed access is not authorized.
+- Audit compensation changes, payroll calculations, manual adjustments, approvals, payslip access, exports, postings, and payment confirmations.
+
+### Offline, AI, and legal safeguards
+- Offline payroll preparation may use locally cached, authorized inputs, but final approval, authoritative posting, and payment confirmation require the configured authoritative server workflow.
+- Synchronize payroll using stable identifiers, idempotency, version checks, and explicit conflict handling; never resolve conflicting finalized payroll or payment records by last-write-wins.
+- AI may explain payroll variances, flag unusual changes, and help forecast payroll costs, but must not change compensation, approve payroll, post journals, or confirm payments.
+- Validate minimum wage, overtime, leave-related pay, tax and social contribution obligations, payslip requirements, payment timing, and employee privacy against current Afghan law and approved policy before production deployment.
