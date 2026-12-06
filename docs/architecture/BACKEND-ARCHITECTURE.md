@@ -778,3 +778,28 @@ Platform and operational safeguards:
 - Test duplicate-print behavior, interrupted jobs, paper exhaustion, network loss, and printer reconnection on both mobile platforms.
 
 Exact printer models, protocols/SDKs, paper sizes, receipt formats, QR/barcode requirements, and platform-specific implementation choices remain to be validated during mobile technical design.
+
+
+## QR Code and Barcode Scanning — Product Decision
+
+NEXORA mobile applications (Android and iOS) will support camera-based QR code and barcode scanning to help authorized staff quickly locate related records and perform approved lookup workflows.
+
+Planned capabilities:
+- Scan QR codes printed on NEXORA transaction and remittance receipts to open the matching record within the user's authorized organization and branch scope.
+- Support QR/barcode scanning for selected customer, document, cashbox, agent, asset, and inventory references where a clear business use case and permission policy are defined.
+- Allow manual entry of a human-readable reference when camera access is unavailable or scanning fails.
+- Provide flashlight/torch control where supported, camera permission prompts, scan guidance, and clear handling of damaged, unsupported, or unreadable codes.
+- Validate every scanned value server-side; treat scanned content as untrusted input and never execute embedded URLs, scripts, commands, or arbitrary payloads.
+- Encode opaque, non-sensitive identifiers or signed, short-lived references in QR codes; do not place customer identity numbers, account details, secrets, or full financial data directly in the code.
+- Require authentication and the same server-side organization, branch, record-level, and action permissions before showing any record or allowing an operation.
+- Show only the fields the current user is authorized to view. A valid QR code is a locator, not proof of identity, ownership, payment, approval, or transaction completion.
+- Support offline lookup only against locally cached, authorized records and clearly label cached/stale results; otherwise explain that a connection to the authoritative server is required.
+- Log sensitive record access and any action initiated from a scan according to the audit policy, including user, device, timestamp, and record reference.
+- Prevent duplicate processing and replay of any action launched from a scanned code through idempotency controls and explicit confirmation.
+- Support QR/barcode generation for approved receipts and selected records, with versioned formats and backward compatibility for previously issued receipts.
+
+Security and implementation safeguards:
+- QR contents must not authorize financial posting, remittance payout, cash movement, approval, or permission changes on their own.
+- Any consequential action reached through scanning must use the normal authenticated workflow, permission checks, approval requirements, and human confirmation.
+- Use platform camera APIs with explicit user consent; do not continuously scan or activate the camera without a clear user action and visible indication.
+- Define supported barcode symbologies, QR payload format, signing/expiry strategy, and compatibility tests before implementation.
