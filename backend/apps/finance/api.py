@@ -144,6 +144,12 @@ def cashboxes_api(request, organization_id):
         qs = Cashbox.objects.filter(organization_id=organization_id).select_related("branch", "currency")
         if not membership.is_primary_admin:
             qs = qs.filter(branch_id__in=membership.branch_access.values_list("branch_id", flat=True))
+        branch_id = request.query_params.get("branch_id")
+        if branch_id:
+            branch = _branch_for(membership, branch_id)
+            if branch is None:
+                return Response({"detail": "Branch access denied."}, status=403)
+            qs = qs.filter(branch=branch)
         return Response({"cashboxes": [{
             "id": str(c.id), "branch_id": str(c.branch_id), "code": c.code, "name": c.name,
             "currency": c.currency_id, "is_active": c.is_active,
@@ -391,6 +397,12 @@ def cashbox_balances_api(request, organization_id):
     cashboxes = Cashbox.objects.filter(organization_id=organization_id, is_active=True).select_related("currency", "branch")
     if not membership.is_primary_admin:
         cashboxes = cashboxes.filter(branch_id__in=membership.branch_access.values_list("branch_id", flat=True))
+    branch_id = request.query_params.get("branch_id")
+    if branch_id:
+        branch = _branch_for(membership, branch_id)
+        if branch is None:
+            return Response({"detail": "Branch access denied."}, status=403)
+        cashboxes = cashboxes.filter(branch=branch)
     result = []
     for box in cashboxes:
         entries = LedgerEntry.objects.filter(
