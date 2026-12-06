@@ -85,7 +85,7 @@ function DashboardApp({user,onLogout}){
       <section className="panel rates-panel"><div className="panel-head"><div><h3>نرخ ارزها</h3><p>آخرین نرخ‌های ثبت‌شده در سرور</p></div><button className="text-btn" onClick={()=>setPage("rates")}>مشاهده همه ←</button></div><div className="rate-list">{liveRates.map(r=><div className="rate-row" key={r.c}><div className="currency-badge">{r.c.slice(0,1)}</div><div className="rate-name"><b>{r.c}</b><small>{r.n}</small></div><div className="rate-values"><b>{r.buy}</b><small>خرید / {r.sell} فروش</small></div><span className={r.change.includes("−")?"down":"up"}>{r.change}</span></div>)}</div><div className="rate-foot">{liveRates.length?"نرخ‌ها از دیتابیس سازمان دریافت شده‌اند.":"هنوز نرخی برای این سازمان ثبت نشده است."}</div></section>
      </div>
      <section className="panel transactions-panel"><div className="panel-head"><div><h3>آخرین معاملات</h3><p>معاملات واقعی ثبت‌شده در سرور</p></div><div className="table-tools"><input placeholder="جست‌وجوی مشتری یا شماره..." value={query} onChange={e=>setQuery(e.target.value)}/><button className="text-btn" onClick={()=>setPage("transactions")}>تمام معاملات ←</button></div></div><Deals rows={filtered}/></section>
-    </>:<ModulePage page={page} query={query} setQuery={setQuery} notify={notify} organization={organization} />}
+    </>:<ModulePage page={page} query={query} setQuery={setQuery} notify={notify} organization={organization} refreshKey={refreshKey} />}
     <footer>© ۱۴۰۵ NEXORA SARAFI <span>{dashboardData?"اطلاعات داشبورد از API دریافت شده است":"در انتظار اتصال به اطلاعات سازمان"}</span></footer>
    </div>
   </main>
@@ -105,7 +105,7 @@ const moduleRows = {
  staff:{desc:"مدیریت کاربران، نقش‌ها و سطح دسترسی",search:"جست‌وجوی نام کارمند",headers:["نام کارمند","نام کاربری","نقش","شعبه","آخرین ورود","وضعیت"],rows:[["احمد رحمانی","admin","مدیر اصلی","همه شعب","امروز","فعال"],["فرید احمدی","fahmadi","مدیر شعبه","مرکزی","امروز","فعال"],["مریم محمدی","mmohammadi","صندوق‌دار","کارته نو","دیروز","فعال"]]},
  settings:{desc:"تنظیمات عمومی سازمان و ترجیحات سیستم",search:"",headers:["تنظیم","مقدار فعلی","توضیح"],rows:[["نام سازمان","صرافی نمونه","نام نمایشی سازمان"],["زبان پیش‌فرض","دری","زبان رابط کاربری"],["منطقه زمانی","Asia/Kabul","زمان محلی افغانستان"],["واحد پول پایه","AFN","واحد گزارش‌دهی"]]}
 };
-function ModulePage({page,query,setQuery,notify,organization}){
+function ModulePage({page,query,setQuery,notify,organization,refreshKey}){
  const data=moduleRows[page]||moduleRows.transactions;
  const [filter,setFilter]=useState("همه");
  const [remote,setRemote]=useState(null);
@@ -176,7 +176,7 @@ function ModulePage({page,query,setQuery,notify,organization}){
    finally{if(active)setLoading(false);}
   })();
   return ()=>{active=false;};
- },[page,organization?.id]);
+ },[page,organization?.id,refreshKey]);
  const activeRows=remote?.rows??data.rows;
  const headers=remote?.headers??data.headers;
  const rows=activeRows.filter(row=>row.join(" ").toLowerCase().includes(query.toLowerCase())).filter(row=>filter==="همه"||row[row.length-1]===filter);
