@@ -859,3 +859,25 @@ Quality and governance safeguards:
 - Version translations and retain a clear fallback for missing strings; do not expose raw translation keys to end users.
 
 Exact translation ownership/review process, default locale, supported calendar options, terminology glossary, and language-specific AI quality thresholds remain to be finalized before production.
+
+
+## User Interface Appearance Preferences — Product Decision
+
+NEXORA SARAFI will provide three interface appearance modes across supported web, Android, and iOS clients:
+
+- **Light:** a light color scheme for users who prefer a bright interface.
+- **Dark:** a dark color scheme for low-light environments and user preference.
+- **System/Automatic:** follow the operating system or browser appearance preference and update when that preference changes, where the platform supports it.
+
+Preference and behavior:
+- Each authenticated user can independently choose Light, Dark, or System/Automatic; one user's selection must not change another user's interface.
+- Store the selected appearance preference in the user's profile and synchronize it across that user's supported devices when online.
+- Use the organization default only as an initial/default preference for users who have not selected their own; define a safe default for unauthenticated screens.
+- Apply the selected theme consistently to navigation, dashboards, forms, tables, dialogs, notifications, charts, and supported mobile screens.
+- Ensure all themes preserve readable contrast, visible focus states, accessible controls, status distinctions, and legibility of financial figures.
+- Do not communicate transaction, approval, risk, or synchronization status through color alone; retain text labels and accessible indicators.
+- Respect platform accessibility settings such as reduced motion where relevant; theme changes must not alter business behavior, permissions, calculations, or financial data.
+- Provide a consistent theme behavior for generated PDFs and printed receipts: output appearance is selected by document/print templates and must remain legible in monochrome; a user's dark-screen preference must not cause dark ink-heavy receipts by default.
+- Test Light, Dark, and System/Automatic on web, Android, and iOS, including RTL Dari/Pashto layouts, charts, dialogs, and mixed-language content.
+
+Exact color tokens, branding rules, chart palettes, contrast targets, and whether organization administrators may set a recommended default remain design-system decisions for the UI design phase.
