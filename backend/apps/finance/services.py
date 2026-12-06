@@ -182,6 +182,24 @@ def reverse_exchange_transaction(*, transaction_id, organization, user, reason):
     original = LedgerJournal.objects.select_for_update().get(source_transaction=txn)
     if original.status != LedgerJournal.Status.POSTED:
         raise ValueError("Original journal is not posted.")
+    locked_boxes = {
+        box.pk: box
+        for box in Cashbox.objects.select_for_update().filter(
+            pk__in=[txn.from_cashbox_id, txn.to_cashbox_id]
+        ).order_by("pk")
+    }
+    source_box = locked_boxes.get(txn.from_cashbox_id)
+    if source_box is None:
+        raise ValueError("Original source cashbox no longer exists.")
+    source_totals = LedgerEntry.objects.filter(
+        journal__organization=organization,
+        journal__status=LedgerJournal.Status.POSTED,
+        account_code=f"CASHBOX:{source_box.id}",
+        currency=txn.from_currency,
+    ).aggregate(debit=Sum("debit"), credit=Sum("credit"))
+    source_available = (source_totals["debit"] or Decimal("0")) - (source_totals["credit"] or Decimal("0"))
+    if source_available < txn.from_amount:
+        raise ValueError("Insufficient source cashbox balance to safely reverse this transaction.")
     if not reason or not reason.strip():
         raise ValueError("A reversal reason is required.")
     if len(reason.strip()) > 180:
