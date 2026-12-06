@@ -1,10 +1,37 @@
 from collections import defaultdict
+import hashlib
+import json
 from decimal import Decimal, InvalidOperation
 from django.db import transaction
 from django.utils import timezone
 from apps.finance.models import (
-    Cashbox, ExchangeTransaction, LedgerJournal, LedgerEntry,
+    Cashbox, ExchangeTransaction, LedgerJournal, LedgerEntry, AuditEvent,
 )
+
+
+@transaction.atomic
+def record_audit_event(*, organization, branch, actor, action, entity_type, entity_id, payload):
+    """Append a tenant-scoped SHA-256 hash-chained audit event."""
+    from apps.organizations.models import Organization
+    locked_org = Organization.objects.select_for_update().get(pk=organization.pk)
+    previous = AuditEvent.objects.filter(organization=locked_org).order_by("-created_at", "-id").first()
+    previous_hash = previous.event_hash if previous else ""
+    canonical = json.dumps({
+        "organization_id": str(locked_org.pk),
+        "branch_id": str(branch.pk) if branch else None,
+        "actor_id": str(actor.pk) if actor else None,
+        "action": action,
+        "entity_type": entity_type,
+        "entity_id": str(entity_id),
+        "payload": payload,
+        "previous_hash": previous_hash,
+    }, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
+    event_hash = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    return AuditEvent.objects.create(
+        organization=locked_org, branch=branch, actor=actor,
+        action=action, entity_type=entity_type, entity_id=str(entity_id),
+        payload=payload, previous_hash=previous_hash, event_hash=event_hash,
+    )
 
 
 @transaction.atomic
@@ -108,6 +135,11 @@ def post_exchange_transaction(*, transaction_id, organization, user):
     txn.status = ExchangeTransaction.Status.POSTED
     txn.posted_at = timezone.now()
     txn.save(update_fields=["status", "posted_at"])
+    record_audit_event(
+        organization=organization, branch=txn.branch, actor=user,
+        action="exchange_transaction.posted", entity_type="exchange_transaction",
+        entity_id=txn.id, payload={"reference": txn.reference, "journal_id": str(journal.id), "from_amount": str(txn.from_amount), "from_currency": txn.from_currency_id, "to_amount": str(txn.to_amount), "to_currency": txn.to_currency_id},
+    )
     return txn, journal
 
 
@@ -151,4 +183,9 @@ def reverse_exchange_transaction(*, transaction_id, organization, user, reason):
 
     txn.status = ExchangeTransaction.Status.REVERSED
     txn.save(update_fields=["status"])
+    record_audit_event(
+        organization=organization, branch=txn.branch, actor=user,
+        action="exchange_transaction.reversed", entity_type="exchange_transaction",
+        entity_id=txn.id, payload={"reference": txn.reference, "reversal_journal_id": str(reversal.id), "reason": reason.strip()},
+    )
     return txn, reversal
