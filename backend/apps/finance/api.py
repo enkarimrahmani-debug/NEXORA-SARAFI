@@ -7,7 +7,7 @@ from rest_framework.response import Response
 
 from apps.accounts.permissions import active_membership, can_access_branch, has_permission
 from apps.branches.models import Branch
-from apps.finance.models import Currency, ExchangeRate, Customer, Cashbox, ExchangeTransaction
+from apps.finance.models import Currency, ExchangeRate, Customer, Cashbox, ExchangeTransaction, LedgerEntry, LedgerJournal\nfrom apps.finance.services import post_exchange_transaction, reverse_exchange_transaction
 
 
 def _membership(request, organization_id, permission):
@@ -165,7 +165,7 @@ def exchange_transactions_api(request, organization_id):
             "id": str(t.id), "reference": t.reference, "kind": t.kind, "status": t.status,
             "branch_id": str(t.branch_id), "customer_id": str(t.customer_id) if t.customer_id else None,
             "from_currency": t.from_currency_id, "to_currency": t.to_currency_id,
-            "from_amount": str(t.from_amount), "rate": str(t.rate), "to_amount": str(t.to_amount),
+            "from_amount": str(t.from_amount), "rate": str(t.rate), "to_amount": str(t.to_amount),\n            "from_cashbox_id": str(t.from_cashbox_id) if t.from_cashbox_id else None,\n            "to_cashbox_id": str(t.to_cashbox_id) if t.to_cashbox_id else None,
             "created_at": t.created_at,
         } for t in qs[:250]]})
     data = request.data
@@ -182,7 +182,7 @@ def exchange_transactions_api(request, organization_id):
         customer = Customer.objects.filter(id=data["customer_id"], organization_id=organization_id, status=Customer.Status.ACTIVE).first()
         if customer is None:
             return Response({"detail": "Customer not found in this organization."}, status=404)
-    reference = str(data.get("reference", "")).strip()
+    from_cashbox = Cashbox.objects.filter(id=data.get("from_cashbox_id"), organization_id=organization_id, branch=branch, currency=from_currency, is_active=True).first()\n    to_cashbox = Cashbox.objects.filter(id=data.get("to_cashbox_id"), organization_id=organization_id, branch=branch, currency=to_currency, is_active=True).first()\n    if from_cashbox is None or to_cashbox is None or from_cashbox.pk == to_cashbox.pk:\n        return Response({"detail": "Different active source and destination cashboxes matching the currencies are required."}, status=400)\n    reference = str(data.get("reference", "")).strip()
     if not reference:
         return Response({"detail": "reference is required."}, status=400)
     if ExchangeTransaction.objects.filter(organization_id=organization_id, reference=reference).exists():
@@ -235,3 +235,65 @@ def accounting_balances_api(request, organization_id):
         "credit": str(item["credit_total"] or 0),
         "net_debit": str((item["debit_total"] or 0) - (item["credit_total"] or 0)),
     } for item in grouped]})
+
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def exchange_transaction_action(request, organization_id, transaction_id):
+    action = str(request.data.get("action", "")).lower()
+    permission = "accounting.post" if action == "post" else "transactions.reverse" if action == "reverse" else None
+    if permission is None:
+        return Response({"detail": "action must be post or reverse."}, status=400)
+    membership = _membership(request, organization_id, permission)
+    if membership is None:
+        return Response({"detail": "Transaction action denied."}, status=403)
+    from apps.finance.models import ExchangeTransaction
+    txn = ExchangeTransaction.objects.filter(id=transaction_id, organization_id=organization_id).select_related("branch").first()
+    if txn is None or not can_access_branch(membership, txn.branch):
+        return Response({"detail": "Transaction not found."}, status=404)
+    try:
+        if action == "post":
+            updated, journal = post_exchange_transaction(
+                transaction_id=transaction_id, organization=membership.organization, user=request.user
+            )
+        else:
+            updated, journal = reverse_exchange_transaction(
+                transaction_id=transaction_id, organization=membership.organization,
+                user=request.user, reason=str(request.data.get("reason", "")).strip(),
+            )
+    except (ValueError, ExchangeTransaction.DoesNotExist, LedgerJournal.DoesNotExist) as exc:
+        return Response({"detail": str(exc)}, status=400)
+    return Response({
+        "transaction_id": str(updated.id), "status": updated.status,
+        "journal_id": str(journal.id), "journal_reference": journal.reference,
+    })
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def cashbox_balances_api(request, organization_id):
+    membership = _membership(request, organization_id, "cashboxes.view")
+    if membership is None:
+        return Response({"detail": "Cashbox access denied."}, status=403)
+    cashboxes = Cashbox.objects.filter(organization_id=organization_id, is_active=True).select_related("currency", "branch")
+    if not membership.is_primary_admin:
+        cashboxes = cashboxes.filter(branch_id__in=membership.branch_access.values_list("branch_id", flat=True))
+    result = []
+    for box in cashboxes:
+        entries = LedgerEntry.objects.filter(
+            journal__organization_id=organization_id,
+            journal__status=LedgerJournal.Status.POSTED,
+            account_code=f"CASHBOX:{box.id}",
+            currency_id=box.currency_id,
+        )
+        totals = entries.aggregate(debit=__import__("django.db.models", fromlist=["Sum"]).Sum("debit"),
+                                   credit=__import__("django.db.models", fromlist=["Sum"]).Sum("credit"))
+        debit = totals["debit"] or Decimal("0")
+        credit = totals["credit"] or Decimal("0")
+        result.append({
+            "cashbox_id": str(box.id), "code": box.code, "name": box.name,
+            "branch_id": str(box.branch_id), "currency": box.currency_id,
+            "debit": str(debit), "credit": str(credit), "balance": str(debit - credit),
+        })
+    return Response({"cashboxes": result})
