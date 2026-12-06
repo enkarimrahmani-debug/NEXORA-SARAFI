@@ -11,6 +11,8 @@ The first backend foundation is now in the repository:
 - Organization-scoped roles, permissions, role permissions, and membership role assignments.
 - Django admin registrations for the foundation models.
 - Tenant membership lookup and organization queryset filtering helpers.
+- CSRF-protected Django session authentication endpoints (CSRF token, login, current user, logout).
+- REST framework configured to accept browser session authentication only; Basic Authentication is not enabled.
 - Authenticated read-only API for the signed-in user's organization/branch context.
 - Organization branch-list API that checks active membership and limits non-admin users to explicitly assigned branches.
 - Initial API tests for primary-admin scope, branch-user scope, outsider denial, and anonymous access.
@@ -33,6 +35,15 @@ The first backend foundation is now in the repository:
 - `backend/apps/accounts/admin.py`
 - `backend/apps/accounts/migrations/__init__.py`
 
+## Browser session authentication
+
+- `GET /api/auth/csrf/` — sets the CSRF cookie and returns a CSRF token.
+- `POST /api/auth/login/` — accepts JSON `{\"username\": \"...\", \"password\": \"...\"}` and creates a session. Send the CSRF token in `X-CSRFToken` and keep cookies enabled.
+- `GET /api/auth/me/` — returns the authenticated user's basic profile; returns HTTP 401 when signed out.
+- `POST /api/auth/logout/` — ends the current session; requires the CSRF token.
+
+The API uses Django session cookies and CSRF protection. Configure HTTPS and secure cookie settings before any public production deployment. Password reset, MFA, login throttling, and account recovery are not implemented yet.
+
 ## Organization context API (read-only)
 
 - `GET /api/me/context/` — returns active organization memberships for the authenticated user. Primary administrators receive all active branches in their organization; other members receive only branches explicitly assigned to them.
@@ -42,7 +53,7 @@ The first backend foundation is now in the repository:
 Run the initial API tests with:
 
 ```powershell
-python manage.py test apps.organizations.tests
+python manage.py test apps.organizations.tests apps.accounts.tests
 ```
 
 ## Local migration commands
