@@ -36,3 +36,14 @@ List endpoints are bounded to 250 records per request. Search customers with `?q
 | GET | `/api/organizations/{organization_id}/accounting/balances/` | `accounting.view` |
 
 The accounting balances endpoint derives debit, credit, and net debit totals from posted ledger entries, scoped to the member's permitted branches. It does not read or maintain mutable cached balances.
+
+
+## Transaction lifecycle and cashbox balances
+
+- Transaction drafts now require two different active cashboxes in the same organization and branch, each matching its transaction currency.
+- `POST /api/organizations/{organization_id}/transactions/{transaction_id}/action/` with `{"action":"post"}` posts a draft transaction, requiring `accounting.post`.
+- The posting operation creates a balanced journal in each currency and updates the transaction to POSTED atomically.
+- The same endpoint with `{"action":"reverse","reason":"..."}` requires `transactions.reverse` and creates an opposite journal. The original journal and entries remain unchanged.
+- `GET /api/organizations/{organization_id}/cashboxes/balances/` derives cashbox balances from posted ledger entries. It does not store a mutable balance on the cashbox record.
+
+The current posting mapping uses a per-currency `FX_CLEARING` control account and cashbox-specific account codes. This is a foundational accounting mapping; production rollout still requires review against the exchange house's chart of accounts, buy/sell conventions, fees, and local accounting rules.
