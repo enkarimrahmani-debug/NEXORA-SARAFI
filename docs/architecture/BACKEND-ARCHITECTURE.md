@@ -675,3 +675,24 @@ NEXORA AI will support both local inference and optional cloud AI providers, wit
 - Model changes and routing-policy changes must be versioned, authorized, and auditable.
 
 Cloud use is optional and must never be required for core financial operations. AI remains advisory: neither local nor cloud models may independently execute or approve financial actions, alter rates, release funds, or modify accounting records.
+
+
+## Voice Interaction for NEXORA AI — Product Decision
+
+NEXORA AI will support voice interaction in Dari, Pashto, and English, in addition to text chat. Voice is an optional interface layer and must follow the same security, offline-first, provider-selection, and human-approval rules as text interaction.
+
+Planned capabilities:
+- Allow authorized users to speak requests and receive spoken responses in Dari, Pashto, and English.
+- Provide speech-to-text transcription and text-to-speech playback, with language selection and configurable voice settings where supported.
+- Display the recognized transcript before any consequential workflow is submitted, so the user can correct recognition errors.
+- Provide text fallback whenever microphone, speech recognition, audio output, or a suitable language model is unavailable.
+- Support local speech recognition and synthesis where technically feasible, so approved voice features can work offline; clearly identify which languages and functions are available locally.
+- Permit cloud speech services only when an administrator explicitly enables the provider and the applicable data-sharing policy allows it.
+- Apply per-feature routing and data-minimization rules to audio, transcripts, and generated speech. Raw audio must not be retained by default; any retention must have a documented purpose, explicit policy, access controls, and a defined retention period.
+- Treat transcripts and spoken content as untrusted user input. Voice commands must never bypass authentication, permissions, approval workflows, confirmation screens, or audit requirements.
+- Require explicit on-screen confirmation for consequential actions. Voice alone cannot approve transactions, release remittances, change rates, move funds, alter accounting records, or modify permissions.
+- Apply the same server-side organization, branch, role, and record-level authorization checks to voice requests as to text requests.
+- Provide clear indicators for microphone activity, recording/transcription state, selected language, local/cloud processing mode, and service availability. Do not activate the microphone without a clear user action and visible indication.
+- Protect audio streams and transcripts in transit and at rest where retained; avoid exposing sensitive spoken content in notifications or logs.
+
+Before implementation, evaluate speech recognition and synthesis quality separately for Dari, Pashto, and English, including regional accents, noisy exchange-office environments, latency, local hardware needs, accessibility, and privacy. Do not claim reliable offline support for a language or feature until it has passed documented tests.
