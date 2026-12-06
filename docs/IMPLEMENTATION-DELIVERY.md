@@ -84,3 +84,8 @@ The finance domain models are now registered: currency catalog, organization/bra
 ## Finance API increment
 
 Added tenant-scoped customer, exchange-rate, cashbox, and draft exchange-transaction endpoints, plus a branch-scoped accounting balance report derived from posted ledger entries. Added initial tests for tenant isolation, draft-only transaction creation, exchange-rate creation, and accounting report aggregation. These tests have been committed but have not been run. Finance database migrations still need to be generated and applied in the local environment.
+
+
+## Transaction lifecycle and audit increment
+
+Added cashbox-linked draft transactions, atomic posting to balanced multi-currency journals, opposite-journal reversal, ledger-derived cashbox balances, and append-only per-organization hash-chained audit events with an integrity-check endpoint. Added initial automated tests for posting/reversal, balances, tenant scoping, and audit integrity. Tests remain unexecuted; migration generation and local runtime validation are outstanding.
