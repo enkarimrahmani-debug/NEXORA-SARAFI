@@ -3,7 +3,8 @@ from django.http import JsonResponse
 from django.urls import path
 from apps.organizations.api import my_context, organization_branches
 from apps.accounts.auth_api import csrf_token, current_user, session_login, session_logout
-from apps.organizations.api import my_permissions\nfrom apps.accounts.role_api import organization_roles, assign_member_role
+from apps.organizations.api import my_permissions
+from apps.accounts.role_api import organization_roles, assign_member_role
 
 
 def health_check(request):
@@ -22,7 +23,9 @@ urlpatterns = [
     path("api/auth/me/", current_user, name="current-user"),
     path("api/auth/logout/", session_logout, name="session-logout"),
     path("api/me/context/", my_context, name="my-context"),
-    path("api/me/permissions/", my_permissions, name="my-permissions"),\n    path("api/organizations/<uuid:organization_id>/roles/", organization_roles, name="organization-roles"),\n    path("api/organizations/<uuid:organization_id>/members/<uuid:membership_id>/roles/", assign_member_role, name="assign-member-role"),
+    path("api/me/permissions/", my_permissions, name="my-permissions"),
+    path("api/organizations/<uuid:organization_id>/roles/", organization_roles, name="organization-roles"),
+    path("api/organizations/<uuid:organization_id>/members/<uuid:membership_id>/roles/", assign_member_role, name="assign-member-role"),
     path(
         "api/organizations/<uuid:organization_id>/branches/",
         organization_branches,
