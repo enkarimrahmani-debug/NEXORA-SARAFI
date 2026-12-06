@@ -189,3 +189,25 @@ def reverse_exchange_transaction(*, transaction_id, organization, user, reason):
         entity_id=txn.id, payload={"reference": txn.reference, "reversal_journal_id": str(reversal.id), "reason": reason.strip()},
     )
     return txn, reversal
+
+
+def verify_audit_chain(organization):
+    """Return (is_valid, first_invalid_event_id) for the organization's full chain."""
+    from apps.finance.models import AuditEvent
+    expected_previous = ""
+    for event in AuditEvent.objects.filter(organization=organization).select_related("branch", "actor").order_by("created_at", "id"):
+        canonical = json.dumps({
+            "organization_id": str(organization.pk),
+            "branch_id": str(event.branch_id) if event.branch_id else None,
+            "actor_id": str(event.actor_id) if event.actor_id else None,
+            "action": event.action,
+            "entity_type": event.entity_type,
+            "entity_id": str(event.entity_id),
+            "payload": event.payload,
+            "previous_hash": expected_previous,
+        }, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
+        calculated = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+        if event.previous_hash != expected_previous or event.event_hash != calculated:
+            return False, str(event.id)
+        expected_previous = event.event_hash
+    return True, None
