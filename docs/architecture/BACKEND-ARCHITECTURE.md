@@ -2138,3 +2138,39 @@ NEXORA will provide a structured, traceable workflow for receiving, investigatin
 - Define service standards and escalation ownership before launch; configurable internal targets must not be represented as statutory deadlines unless verified.
 - This module provides internal complaint tracking and resolution evidence; it does not replace required legal or regulatory complaint-handling obligations.
 
+## Customer Segmentation and VIP Relationship Management — Product Decision
+
+NEXORA will support configurable customer segments and service profiles, such as standard, business, wholesale, and VIP. Segmentation is an operational relationship-management feature; it must not replace KYC, AML/CTF risk classification, legal customer categories, or transaction approval rules.
+
+### Customer segments and profiles
+- Allow authorized organization administrators to define, rename, activate, and retire customer segments, with descriptions, eligibility criteria, and effective dates.
+- Provide configurable default segments such as standard, business, wholesale, and VIP, while allowing each exchange to adapt labels and criteria to its operating policy.
+- Store a customer's current segment and dated segment history, including who assigned or changed it, the effective date, reason, and any required approval.
+- Support customer-specific service notes and preferences, with privacy-aware access and no storage of unnecessary sensitive personal details.
+- Keep relationship segment, KYC status, AML/CTF risk rating, sanctions results, credit eligibility, and transaction limits as distinct fields and decision processes. VIP status must never bypass identity checks, due diligence, limits, approvals, or monitoring.
+
+### Eligibility, review, and service handling
+- Allow configurable, explainable criteria for segment recommendations, such as verified relationship duration, historical transaction volume, frequency, and approved commercial agreements.
+- Show the calculation period, currencies, data sources, exclusions, and effective date for any volume-based metric; do not combine currencies without an explicitly defined valuation basis.
+- Permit authorized staff to propose a segment change, with approval for configurable sensitive changes and maker-checker separation where required.
+- Support periodic review, expiry, downgrade, suspension, and reassignment with a recorded reason and customer communication where appropriate.
+- Define optional service handling such as assigned relationship contact, appointment preference, service queue priority, or tailored reporting, subject to branch capacity and fair-treatment policy.
+- Do not promise preferential rates, waive fees, extend credit, increase transaction limits, or bypass controls merely because a customer is VIP. Any such commercial term must use its separate approved workflow and contract.
+
+### Reporting and customer privacy
+- Provide segment-based reports for customer counts, transaction activity, volume by currency, relationship history, service usage, complaints, and retention trends.
+- Apply organization, branch, role, and field-level authorization to customer segment data and all reports/exports.
+- Avoid exposing VIP status or sensitive customer classifications to unauthorized employees or in public-facing receipts.
+- Record segment creation, assignment, review, override, access to restricted notes, and exports in the append-only audit trail.
+
+### Offline and AI safeguards
+- Cache only the segment and service information needed by an authorized branch, with encryption and revocation-aware synchronization.
+- Synchronize segment changes with versioning and explicit conflict handling; preserve approval history and do not use last-write-wins for approved changes.
+- AI may summarize relationship history and suggest a segment for human review, with the evidence period and calculation basis displayed.
+- AI must not independently assign VIP status, change commercial terms, approve credit, waive compliance checks, or alter transaction limits.
+
+### Legal and policy validation
+- Validate customer classification, fair-treatment expectations, privacy notices, profiling rules, retention, and any commercial benefits under applicable Afghan law and the exchange's approved policies.
+- Ensure segment criteria are documented, consistently applied, periodically reviewed, and do not serve as a proxy for protected or sensitive personal characteristics.
+- This feature organizes customer relationships and service levels; it does not confer regulatory status or exemption from compliance obligations.
+
