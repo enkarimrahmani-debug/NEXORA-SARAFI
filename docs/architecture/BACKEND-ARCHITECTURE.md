@@ -179,3 +179,17 @@ The system will support optional and policy-enforced two-factor authentication (
 - Protect TOTP secrets at rest using appropriate encryption and restrict access to them.
 - Record security events such as successful and failed sign-ins, 2FA enrollment, recovery-code use, and security-setting changes.
 - Apply rate limits, secure session handling, and server-side verification to authentication endpoints.
+
+## Backup and Disaster Recovery Decisions
+
+The system will provide automated, verifiable backup and restore capabilities.
+
+- Support configurable daily, weekly, and monthly backup schedules, plus authorized manual backups.
+- Support local backups on the exchange's local infrastructure and optional encrypted off-site/cloud copies when connectivity is available.
+- Protect backup files and credentials with encryption and strict access controls.
+- Maintain backup history, timestamps, integrity checks, and operational audit records.
+- Provide a controlled restore workflow restricted to authorized administrators, with validation before restored data is put into service.
+- Define retention policies and support recovery procedures for server or device failure and accidental data loss.
+- Critical financial operations must use database-consistent backup procedures; a backup must not capture a partially committed financial transaction.
+- Cloud backup is optional and must not prevent normal offline operation.
+- Recovery objectives (RPO/RTO), retention periods, encryption key custody, and backup frequency defaults remain to be validated with exchange operators.
