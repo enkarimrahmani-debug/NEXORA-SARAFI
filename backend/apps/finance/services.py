@@ -178,6 +178,8 @@ def reverse_exchange_transaction(*, transaction_id, organization, user, reason):
         raise ValueError("Original journal is not posted.")
     if not reason or not reason.strip():
         raise ValueError("A reversal reason is required.")
+    if len(reason.strip()) > 180:
+        raise ValueError("Reversal reason must be 180 characters or fewer.")
 
     reversal = LedgerJournal.objects.create(
         organization=organization,
