@@ -213,3 +213,19 @@ class FinanceAPITests(TestCase):
         payload["to_amount"] = "70"
         accepted = self.client.post(url, payload, format="json")
         self.assertEqual(accepted.status_code, 201)
+
+
+    def test_dashboard_includes_cashbox_balances_in_each_currency(self):
+        self.client.force_authenticate(self.admin)
+        base = f"/api/organizations/{self.org.id}"
+        opening = self.client.post(
+            f"{base}/cashboxes/{self.usd_cashbox.id}/opening-balance/",
+            {"amount": "125.50"}, format="json",
+        )
+        self.assertEqual(opening.status_code, 201)
+        response = self.client.get(f"{base}/dashboard/")
+        self.assertEqual(response.status_code, 200)
+        balances = {item["cashbox_id"]: item for item in response.data["cashbox_balances"]}
+        self.assertEqual(balances[str(self.usd_cashbox.id)]["balance"], "125.50000000")
+        self.assertEqual(balances[str(self.usd_cashbox.id)]["currency"], "USD")
+        self.assertEqual(balances[str(self.afn_cashbox.id)]["balance"], "1000.00000000")
