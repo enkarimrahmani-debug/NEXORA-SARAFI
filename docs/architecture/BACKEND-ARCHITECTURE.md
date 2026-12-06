@@ -2616,3 +2616,39 @@ NEXORA will extend bank account and cheque management with controlled chequebook
 - Use stable identifiers, version checks, and idempotency; conflicts involving cheque numbers, approvals, custody, or settlement require explicit review, never last-write-wins.
 - AI may detect duplicate references or unusual issuance patterns for human review, but must not approve, sign, issue, cancel, or confirm settlement.
 - Validate cheque formats, negotiability, authorized signatories, bank-specific requirements, and applicable Afghan law with the relevant bank and legal advisers before production use.
+
+
+## Customer Valuables and Document Safekeeping — Product Decision
+
+NEXORA will support controlled records for temporary safekeeping of customer-owned documents and valuables that an exchange is lawfully authorized to accept. This is a custody-record workflow, not a general safe-deposit or banking service, and it must not be enabled until the exchange's legal authority, insurance, premises, and operating procedures have been reviewed.
+
+### Customer, item, and custody record
+- Link each safekeeping case to a verified customer profile and assign a unique, non-sensitive reference number.
+- Record the owner's identity, authorized depositor and recipient (if different), item category, clear description, declared value only where appropriate, quantity, condition at intake, purpose, received date/time, expected return date, and any agreed conditions.
+- Support documents and items as distinct categories, including document envelopes, sealed packages, and other specifically approved property; do not assume every item type is acceptable.
+- Capture intake evidence such as item photographs, document scans, seal numbers, and customer declarations where lawful and necessary. Keep evidence private and encrypted.
+- Record the precise internal storage location using restricted location codes; do not expose sensitive storage details on ordinary receipts or customer-facing screens.
+- Identify the receiving employee, witness, current custodian, and any subsequent authorized handler.
+
+### Receipt, handover, and return lifecycle
+- Generate a multilingual receipt showing the case reference, customer, item description at an appropriate level, quantity, intake date, expected return date, conditions, and signatures/acknowledgements where required.
+- Support lifecycle states such as draft, awaiting approval, accepted into custody, stored, handover pending, returned partially, returned fully, disputed, overdue, lost/damaged under investigation, and closed.
+- Require dual-person verification for intake, movement between storage locations, opening of sealed packages where authorized, and return, according to configurable policy.
+- At return, verify the recipient's identity and authority, record the condition and quantity, obtain acknowledgement, and preserve the complete chain of custody.
+- Support authorized representative collection only with documented customer authorization and verification.
+- Record extensions, partial returns, customer disputes, damage/loss reports, investigations, and final resolution as linked events; never erase the original intake or handover history.
+- Send reminders for approaching return dates and overdue items without revealing sensitive item details in notifications.
+
+### Permissions, security, and audit
+- Enforce organization and branch scope plus granular permissions for intake, approval, viewing, storage-location access, handover, return, dispute handling, and export.
+- Restrict access to item descriptions, photographs, identity documents, and storage locations to specifically authorized staff.
+- Encrypt stored documents and evidence, validate uploads, scan for malware, and use private storage; do not place evidence in public media directories.
+- Audit every view or download of sensitive evidence, every custody movement, approval, receipt reprint, return, dispute, and export.
+- Provide inventory and aging reports by branch, status, category, custodian, and expected return date while minimizing customer-identifying information.
+
+### Offline, AI, and legal safeguards
+- Offline intake may be captured as pending only; acceptance into authoritative custody, approval, custody transfer, and release must be validated by the designated authoritative server and applicable dual-control rules.
+- Use stable case and event IDs, version checks, and idempotent synchronization. Conflicting custody events must be explicitly reconciled; never use last-write-wins.
+- AI may help classify a description or flag overdue cases for human review, but must not decide ownership, approve acceptance, open sealed property, or authorize release.
+- Do not accept prohibited, hazardous, illegal, or inadequately documented property. Define prohibited-item screening and escalation procedures.
+- Before production, obtain Afghan legal review of the exchange's authority to hold customer property, contract terms, liability, insurance, customer consent, AML/CTF implications, privacy, retention, and dispute procedures. The feature must not imply that customer property is insured or guaranteed unless this is contractually and legally confirmed.
