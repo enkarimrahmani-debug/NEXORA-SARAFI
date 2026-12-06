@@ -3,8 +3,8 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from apps.organizations.models import Organization
 from apps.branches.models import Branch
-from apps.finance.models import Currency, LedgerEntry, LedgerJournal
-from apps.finance.services import post_journal
+from apps.finance.models import Currency, LedgerEntry, LedgerJournal, Cashbox, ExchangeTransaction
+from apps.finance.services import post_journal, post_exchange_transaction, reverse_exchange_transaction
 
 
 class JournalPostingTests(TestCase):
@@ -64,3 +64,40 @@ class JournalPostingTests(TestCase):
             entry.save()
         with self.assertRaises(ValueError):
             entry.delete()
+
+
+    def test_exchange_posting_and_reversal_create_opposite_journals(self):
+        afn = Currency.objects.create(code="AFN", name="Afghan Afghani")
+        usd_box = Cashbox.objects.create(
+            organization=self.organization, branch=self.branch,
+            code="USD-BOX", name="USD Box", currency=self.usd,
+        )
+        afn_box = Cashbox.objects.create(
+            organization=self.organization, branch=self.branch,
+            code="AFN-BOX", name="AFN Box", currency=afn,
+        )
+        txn = ExchangeTransaction.objects.create(
+            organization=self.organization, branch=self.branch,
+            reference="TX-POST-1", kind=ExchangeTransaction.Kind.BUY,
+            from_currency=self.usd, to_currency=afn,
+            from_cashbox=usd_box, to_cashbox=afn_box,
+            from_amount="10", rate="70", to_amount="700",
+            created_by=self.user,
+        )
+        posted, journal = post_exchange_transaction(
+            transaction_id=txn.id, organization=self.organization, user=self.user,
+        )
+        self.assertEqual(posted.status, ExchangeTransaction.Status.POSTED)
+        self.assertEqual(journal.entries.count(), 4)
+        reversed_txn, reversal = reverse_exchange_transaction(
+            transaction_id=txn.id, organization=self.organization,
+            user=self.user, reason="Test correction",
+        )
+        self.assertEqual(reversed_txn.status, ExchangeTransaction.Status.REVERSED)
+        self.assertEqual(reversal.entries.count(), 4)
+        original_totals = list(journal.entries.values_list("currency_id", "debit", "credit"))
+        reversal_totals = list(reversal.entries.values_list("currency_id", "debit", "credit"))
+        self.assertEqual(
+            sorted((c, d, cr) for c, d, cr in original_totals),
+            sorted((c, cr, d) for c, d, cr in reversal_totals),
+        )
