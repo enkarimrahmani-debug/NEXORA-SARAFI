@@ -2014,3 +2014,42 @@ NEXORA will provide a controlled exception register for funds whose ownership, p
 - Validate accounting treatment and authority for any suspense account, write-off, return, or unclaimed-funds process with qualified local accounting, legal, and compliance advisers before production.
 - This feature provides internal exception tracking and reconciliation controls; it does not authorize the exchange to retain, confiscate, or use funds whose ownership is unresolved.
 
+## Erroneous Transaction Correction, Reversal, and Refund Workflow — Product Decision
+
+NEXORA will provide a controlled workflow for correcting incorrectly recorded or executed exchange transactions, including wrong amounts, currencies, customer/counterparty allocation, rates, fees, and mistaken cash delivery or receipt. Posted financial records remain immutable: correction is performed through linked reversal, refund, or adjustment entries, never by silently editing or deleting the original transaction.
+
+### Error reporting and case review
+- Allow authorized staff to raise a correction case linked to the original transaction, receipt, customer, branch, cashbox, and related accounting entries.
+- Capture the error category, reported facts, discovery time, responsible staff, explanation, requested remedy, and supporting evidence.
+- Distinguish data-entry errors discovered before posting from errors discovered after posting or after funds have physically changed hands.
+- Show the original transaction and its current state clearly; prevent a correction request from being mistaken for an already approved refund or reversal.
+- Support review, request-for-information, approved, rejected, partially corrected, reversed/refunded, and closed states with a full decision timeline.
+
+### Authorization and execution
+- Enforce role- and branch-scoped permissions for requesting, reviewing, approving, executing, and reconciling corrections.
+- Apply configurable maker-checker thresholds and prohibit self-approval where separation of duties is required.
+- Before approval, validate the original transaction state, available balances, cashbox/bank position, customer or counterparty identity, and whether funds were actually delivered or received.
+- A refund or return of physical funds must record the recipient, identity/authority verification, amount, currency, delivery method, date/time, and acknowledgement evidence.
+- Support full and partial reversals/refunds only under explicit policy; calculate the remaining obligation and prevent over-refund or duplicate payment.
+- If the error can be safely corrected before posting, preserve the draft/change history and require the normal posting approval. If already posted, create linked reversal/adjustment entries and, where needed, a new corrected transaction.
+- Generate a new correction/refund receipt that references the original receipt and clearly labels the action; never replace or erase the original receipt or transaction history.
+
+### Accounting integrity and reconciliation
+- Execute each approved correction and its accounting effects atomically using balanced double-entry postings, Decimal amounts, currency-specific precision, and immutable ledger entries.
+- Preserve the original rate, fees, currency, amounts, and accounting snapshot; record the exact reversal/adjustment calculation and any separately approved replacement terms.
+- Do not assume a ledger reversal automatically returns physical cash. Reconcile the accounting correction with the actual cashbox, bank, customer account, remittance, or counterparty movement.
+- Use unique correction IDs, idempotency keys, and source links to prevent duplicate reversals, refunds, or replacement postings during retries and synchronization.
+- Require explicit handling of fees, FX differences, customer balances, and partial settlement under a documented accounting policy; never silently net different currencies.
+- Provide reports for correction reasons, frequency, values, staff/branch patterns, approval delays, refunds, and unresolved reconciliation differences.
+
+### Offline, audit, and AI safeguards
+- Offline staff may prepare a correction request and attach evidence, but approval, ledger reversal, customer balance change, and payout/refund must remain pending until authoritative validation according to the organization's offline authority policy.
+- Prevent concurrent branches/devices from correcting or refunding the same transaction; use version checks, idempotency, and an explicit conflict queue, never last-write-wins.
+- Audit the request, evidence access, review, approval/rejection, reversal, refund delivery, replacement transaction, receipt generation, and reconciliation, including actor, timestamp, branch, device, and correlation ID.
+- AI may classify the error, summarize evidence, and suggest checks. It must not approve a correction, alter posted records, initiate a refund, or release funds autonomously.
+
+### Legal and operational validation
+- Define customer notification, complaint handling, refund deadlines, evidence standards, staff accountability, and record-retention procedures under applicable Afghan law and the exchange's approved policies.
+- Validate the accounting and legal treatment of reversals, refunds, customer compensation, and foreign-currency differences with qualified local advisers before production.
+- This workflow is a controlled correction mechanism; it does not authorize unauthorized deductions, confiscation, or movement of customer funds.
+
