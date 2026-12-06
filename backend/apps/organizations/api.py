@@ -52,8 +52,9 @@ def my_context(request):
     return Response({"organizations": organizations})
 
 
-@api_view(["GET"])
+@api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])
+@transaction.atomic
 def organization_branches(request, organization_id):
     """List active branches only after checking the user's organization membership."""
     membership = (
@@ -68,6 +69,33 @@ def organization_branches(request, organization_id):
     )
     if membership is None:
         return Response({"detail": "Organization access denied."}, status=403)
+
+    if request.method == "GET":
+        if not has_permission(request.user, organization_id, "branches.view"):
+            return Response({"detail": "Branch view permission required."}, status=403)
+    else:
+        if not has_permission(request.user, organization_id, "branches.manage"):
+            return Response({"detail": "Branch management permission required."}, status=403)
+        name = request.data.get("name")
+        code = request.data.get("code")
+        if not isinstance(name, str) or not name.strip() or not isinstance(code, str) or not code.strip():
+            return Response({"detail": "Non-empty branch name and code are required."}, status=400)
+        if Branch.objects.filter(organization_id=organization_id, code=code.strip()).exists():
+            return Response({"detail": "Branch code already exists in this organization."}, status=409)
+        branch = Branch.objects.create(
+            organization_id=organization_id, name=name.strip(), code=code.strip(),
+            address=str(request.data.get("address", "")).strip(),
+            phone=str(request.data.get("phone", "")).strip(),
+        )
+        record_audit_event(
+            organization=membership.organization, branch=branch, actor=request.user,
+            action="branch.created", entity_type="branch", entity_id=branch.id,
+            payload={"name": branch.name, "code": branch.code},
+        )
+        return Response({
+            "id": str(branch.id), "name": branch.name, "code": branch.code,
+            "address": branch.address, "phone": branch.phone, "is_active": branch.is_active,
+        }, status=201)
 
     branches = Branch.objects.filter(
         organization_id=organization_id,
@@ -191,3 +219,38 @@ def organization_member_status(request, organization_id, membership_id):
         payload={"user_id": str(target.user_id), "from_status": old_status, "to_status": new_status},
     )
     return Response({"membership_id": str(target.id), "status": target.status})
+
+
+@api_view(["PATCH"])
+@permission_classes([IsAuthenticated])
+@transaction.atomic
+def organization_branch_detail(request, organization_id, branch_id):
+    membership = active_membership(request.user, organization_id)
+    if membership is None or not has_permission(request.user, organization_id, "branches.manage"):
+        return Response({"detail": "Branch management permission required."}, status=403)
+    branch = Branch.objects.filter(id=branch_id, organization_id=organization_id).first()
+    if branch is None:
+        return Response({"detail": "Branch not found."}, status=404)
+    data = request.data
+    for field in ("name", "code", "address", "phone"):
+        if field in data:
+            value = data[field]
+            if not isinstance(value, str) or (field in ("name", "code") and not value.strip()):
+                return Response({"detail": f"Invalid {field}."}, status=400)
+            setattr(branch, field, value.strip())
+    if "is_active" in data:
+        if not isinstance(data["is_active"], bool):
+            return Response({"detail": "is_active must be boolean."}, status=400)
+        branch.is_active = data["is_active"]
+    if Branch.objects.filter(organization_id=organization_id, code=branch.code).exclude(pk=branch.pk).exists():
+        return Response({"detail": "Branch code already exists in this organization."}, status=409)
+    branch.save()
+    record_audit_event(
+        organization=membership.organization, branch=branch, actor=request.user,
+        action="branch.updated", entity_type="branch", entity_id=branch.id,
+        payload={"name": branch.name, "code": branch.code, "is_active": branch.is_active},
+    )
+    return Response({
+        "id": str(branch.id), "name": branch.name, "code": branch.code,
+        "address": branch.address, "phone": branch.phone, "is_active": branch.is_active,
+    })
