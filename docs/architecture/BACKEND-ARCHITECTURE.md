@@ -2760,3 +2760,29 @@ NEXORA will provide a customer balance and settlement view for amounts lawfully 
 - AI may summarize aging trends and identify unusual balances for human review, but must not collect funds, approve credit, waive debt, determine liability, or post adjustments.
 - Validate Afghan legal, DAB, AML/CTF, consumer-protection, tax, privacy, and contractual requirements before enabling customer debt/credit collection workflows in production.
 - Do not describe customer balances as bank deposits or guaranteed stored-value accounts unless separately authorized by law.
+
+
+## Remittance FX Conversion, Fees, and Payout Calculation — Product Decision
+
+Every remittance must preserve a transparent, reproducible breakdown of the currency conversion and payout calculation. The remittance record and customer receipt must separately identify:
+
+- The source amount and source currency supplied by the sender.
+- The destination currency and the amount payable to the recipient.
+- The exact exchange rate applied, its direction/pair, source, effective timestamp, and validity context.
+- Any remittance fee or other explicitly agreed charge, including its currency and calculation basis.
+- Any separately applicable rate difference, spread, or conversion component, with a clear explanation of how it was calculated; do not label an amount as profit unless the accounting policy supports that classification.
+- The final net amount payable, rounding applied, and any partial payout or remaining balance where permitted.
+
+Calculation and record controls:
+- Use decimal arithmetic and currency-specific precision/rounding rules; never use binary floating-point for money or rates.
+- Snapshot the approved rate and all calculation inputs on the remittance when it is accepted/posted. Later rate changes must never rewrite an existing remittance or receipt.
+- Validate that the selected rate is approved, applicable to the currency pair and direction, and within its validity window. If offline operation uses a cached approved rate, clearly record its age and authority status and apply the organization's configured validity policy.
+- Show the complete breakdown to authorized staff before confirmation and on the customer receipt, in the selected language (Dari, Pashto, or English).
+- Keep sender amount, fee, conversion result, recipient payable amount, and any settlement adjustment as distinct values. Do not silently deduct a fee twice or mix currencies without an explicit conversion basis.
+- Reconcile collection, payout, agent/counterparty settlement, cashbox/bank movements, and accounting entries using stable references and idempotent posting.
+- Any correction after posting must use a linked reversal or adjustment workflow; preserve the original rate, inputs, receipt, and audit history.
+- Apply organization/branch permissions and audit rate selection, calculation, confirmation, approval, payout, adjustment, and receipt reprint.
+- AI may explain calculations or flag unusual rate/fee combinations for human review, but must not set the applied rate, change the fee, approve the remittance, or release funds.
+- Validate fee disclosure, exchange-rate presentation, receipt requirements, and all applicable Afghan legal, DAB, AML/CTF, tax, and consumer-protection requirements before production use.
+
+The precise fee policy, whether fees are paid by the sender or recipient, supported cross-currency payout patterns, and rounding conventions remain configurable product decisions to confirm with exchange operators and qualified local advisers.
