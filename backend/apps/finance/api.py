@@ -41,6 +41,7 @@ def _branch_for(membership, branch_id):
 
 @api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])
+@transaction.atomic
 def customers_api(request, organization_id):
     permission = "customers.view" if request.method == "GET" else "customers.manage"
     membership = _membership(request, organization_id, permission)
@@ -68,11 +69,17 @@ def customers_api(request, organization_id):
         full_name=data["full_name"].strip(), phone=str(data.get("phone", "")).strip(),
         national_id=str(data.get("national_id", "")).strip(), address=str(data.get("address", "")).strip(),
     )
+    record_audit_event(
+        organization=membership.organization, branch=None, actor=request.user,
+        action="customer.created", entity_type="customer", entity_id=customer.id,
+        payload={"customer_no": customer.customer_no, "status": customer.status},
+    )
     return Response({"id": str(customer.id), "customer_no": customer.customer_no, "full_name": customer.full_name}, status=201)
 
 
 @api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])
+@transaction.atomic
 def exchange_rates_api(request, organization_id):
     permission = "rates.view" if request.method == "GET" else "rates.manage"
     membership = _membership(request, organization_id, permission)
@@ -117,11 +124,17 @@ def exchange_rates_api(request, organization_id):
         organization_id=organization_id, branch=branch, base_currency=base, quote_currency=quote,
         buy_rate=buy, sell_rate=sell, effective_at=effective_at, created_by=request.user,
     )
+    record_audit_event(
+        organization=membership.organization, branch=branch, actor=request.user,
+        action="exchange_rate.created", entity_type="exchange_rate", entity_id=rate.id,
+        payload={"base_currency": base.pk, "quote_currency": quote.pk, "buy_rate": str(buy), "sell_rate": str(sell)},
+    )
     return Response({"id": str(rate.id), "buy_rate": str(rate.buy_rate), "sell_rate": str(rate.sell_rate)}, status=201)
 
 
 @api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])
+@transaction.atomic
 def cashboxes_api(request, organization_id):
     permission = "cashboxes.view" if request.method == "GET" else "cashboxes.manage"
     membership = _membership(request, organization_id, permission)
@@ -144,11 +157,17 @@ def cashboxes_api(request, organization_id):
     if Cashbox.objects.filter(organization_id=organization_id, code=code.strip()).exists():
         return Response({"detail": "Cashbox code already exists."}, status=409)
     cashbox = Cashbox.objects.create(organization_id=organization_id, branch=branch, currency=currency, code=code.strip(), name=name.strip())
+    record_audit_event(
+        organization=membership.organization, branch=branch, actor=request.user,
+        action="cashbox.created", entity_type="cashbox", entity_id=cashbox.id,
+        payload={"code": cashbox.code, "currency": currency.pk},
+    )
     return Response({"id": str(cashbox.id), "code": cashbox.code, "name": cashbox.name}, status=201)
 
 
 @api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])
+@transaction.atomic
 def exchange_transactions_api(request, organization_id):
     permission = "transactions.view" if request.method == "GET" else "transactions.create"
     membership = _membership(request, organization_id, permission)
@@ -395,6 +414,7 @@ def currencies_api(request):
 
 @api_view(["GET", "PATCH"])
 @permission_classes([IsAuthenticated])
+@transaction.atomic
 def customer_detail_api(request, organization_id, customer_id):
     permission = "customers.view" if request.method == "GET" else "customers.manage"
     membership = _membership(request, organization_id, permission)
