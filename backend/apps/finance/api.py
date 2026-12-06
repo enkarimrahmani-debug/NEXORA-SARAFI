@@ -290,9 +290,21 @@ def exchange_transactions_api(request, organization_id):
         return Response({"detail": f"to_amount must equal the source amount multiplied by rate and rounded to {to_currency.decimal_places} decimal places."}, status=400)
     txn = ExchangeTransaction.objects.create(
         organization_id=organization_id, branch=branch, reference=reference, kind=kind,
-        customer=customer, from_currency=from_currency, to_currency=to_currency,
+        customer=customer, from_cashbox=from_cashbox, to_cashbox=to_cashbox,
+        from_currency=from_currency, to_currency=to_currency,
         from_amount=from_amount, rate=rate, to_amount=to_amount,
         created_by=request.user, status=ExchangeTransaction.Status.DRAFT,
+    )
+    record_audit_event(
+        organization=membership.organization, branch=branch, actor=request.user,
+        action="exchange_transaction.created", entity_type="exchange_transaction",
+        entity_id=txn.id,
+        payload={
+            "reference": txn.reference, "kind": txn.kind,
+            "from_amount": str(txn.from_amount), "from_currency": txn.from_currency_id,
+            "to_amount": str(txn.to_amount), "to_currency": txn.to_currency_id,
+            "rate": str(txn.rate), "status": txn.status,
+        },
     )
     return Response({"id": str(txn.id), "reference": txn.reference, "status": txn.status}, status=201)
 
