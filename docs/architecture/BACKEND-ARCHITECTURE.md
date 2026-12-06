@@ -2490,3 +2490,46 @@ NEXORA will support controlled records for employee-related guarantees and secur
 - Use stable identifiers, version checks, and idempotent synchronization; conflicting approvals or custody records require explicit review, never last-write-wins.
 - AI may summarize records or flag missing/expiring documents for human review, but must not determine liability, enforce a guarantee, withhold wages, or release property.
 - Before production use, obtain Afghan legal review of enforceability, employee consent, guarantor rights, data protection, document retention, wage-deduction restrictions, and lawful handling or return of any deposited property.
+
+
+## Employee Performance Evaluation and Reviews — Product Decision
+
+NEXORA will provide a structured employee performance review module for operational coaching and management decisions. Performance indicators must be transparent, role-relevant, evidence-based, and reviewed by humans; automated scores must never be treated as a complete or infallible judgment of an employee.
+
+### Review cycles and evaluation criteria
+- Support configurable review cycles, including monthly, quarterly, semiannual, and annual reviews, plus probation or role-change reviews where policy permits.
+- Define role-specific evaluation templates for cashiers, accountants, branch managers, customer-service staff, remittance staff, and other organization-defined roles.
+- Support configurable criteria such as transaction accuracy, reconciliation quality, compliance with approved procedures, attendance and punctuality, customer service, teamwork, task completion, and manager feedback.
+- Use measurable targets only where the employee has meaningful control over the outcome; document the definition, source, period, and weighting of each metric.
+- Allow organizations to configure weights, rating scales, minimum evidence requirements, and review questions, with version history for templates and scoring rules.
+- Do not compare employees across materially different roles, branches, workloads, or operating conditions without appropriate normalization and context.
+
+### Evidence and review workflow
+- Build review summaries from permission-authorized operational records, such as attributable transaction counts, correction/error records, reconciliation outcomes, approved attendance records, customer complaint outcomes, and completed tasks.
+- Distinguish verified system metrics from manager-entered observations and employee self-assessments.
+- Allow employees to submit self-assessments, comments, and relevant supporting evidence.
+- Support manager assessment, optional second-level/HR review, calibration, and finalization with recorded reasons and timestamps.
+- Allow employees to acknowledge receipt and submit comments or an appeal; acknowledgement must not imply agreement with the evaluation.
+- Preserve finalized reviews and corrections through linked amendment records rather than silent edits.
+
+### Fairness, privacy, and safeguards
+- Exclude protected or sensitive personal characteristics and unrelated private information from scoring.
+- Do not use raw transaction volume or revenue alone as a measure of employee quality; consider accuracy, risk controls, customer impact, assignment, workload, and context.
+- Treat customer complaints as evidence requiring review, not automatic proof of employee misconduct.
+- Provide clear explanations of each rating and its underlying evidence; allow correction of inaccurate source records through their authorized workflows.
+- Restrict individual evaluations to the employee and authorized managers/HR; aggregate reports must avoid unnecessary exposure of personal details.
+- Prohibit hidden employee surveillance and avoid collecting unnecessary location, device, audio, or behavioral data for performance scoring.
+- Keep performance evaluations separate from disciplinary decisions, salary changes, promotion, or termination; consequential decisions require separate human review and documented policy.
+
+### Reports, permissions, and audit
+- Provide employee, manager, HR, and organization-level views with strict role and branch scopes.
+- Generate monthly, quarterly, and annual summaries showing criteria, targets, results, evidence coverage, trends, and reviewer comments.
+- Support export and print only for authorized users, with sensitive fields minimized and all exports audited.
+- Audit template changes, metric definitions, source-data access, review submissions, score changes, approvals, employee comments, appeals, and exports.
+
+### Offline and AI safeguards
+- Offline review drafts may be created from clearly labeled cached data; finalization requires synchronization and validation against authoritative records.
+- Use stable review IDs, version checks, and explicit conflict handling; never overwrite finalized reviews or appeals through last-write-wins synchronization.
+- AI may summarize verified evidence, identify missing data, and suggest coaching topics, but must not autonomously assign final ratings, determine misconduct, recommend termination, or change pay.
+- Clearly label AI-generated suggestions and allow reviewers and employees to inspect the underlying evidence and correct errors.
+- Validate employment-law, privacy, record-retention, and non-discrimination requirements in Afghanistan before production use.
