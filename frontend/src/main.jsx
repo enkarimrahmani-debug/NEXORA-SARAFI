@@ -138,7 +138,7 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
     if(page==="transactions"){
      const data=await get(base+"/transactions/"+branchQuery);
      result={headers:["شماره","مشتری","نوع معامله","مقدار","مقدار دریافتی","تاریخ","وضعیت","عملیات"],rows:(data.transactions||[]).map(t=>{
-      const row=[t.reference,t.customer_id||"—",t.kind==="buy"?"خرید":t.kind==="sell"?"فروش":"تبدیل",
+      const row=[t.reference,t.customer_name||"مشتری بدون ثبت",t.kind==="buy"?"خرید":t.kind==="sell"?"فروش":"تبدیل",
        t.from_amount+" "+t.from_currency,t.to_amount+" "+t.to_currency,date(t.created_at),status(t.status)];
       row._id=t.id;row._status=t.status;return row;
      })};
@@ -156,7 +156,7 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
      const [boxes,balanceData]=await Promise.all([get(base+"/cashboxes/"+branchQuery),get(base+"/cashboxes/balances/"+branchQuery)]);
      const balances=new Map((balanceData.cashboxes||[]).map(b=>[b.cashbox_id,b.balance]));
      result={headers:["نام صندوق","شعبه","مسئول","ارز","موجودی","وضعیت"],rows:(boxes.cashboxes||[]).map(b=>[
-      b.name,b.branch_id,"—",b.currency,balances.get(b.id)||"0",b.is_active?"فعال":"غیرفعال"
+      b.name,b.branch_name||b.branch_id,"—",b.currency,balances.get(b.id)||"0",b.is_active?"فعال":"غیرفعال"
      ])};
     }else if(page==="accounting"){
      const data=await get(base+"/accounting/balances/"+branchQuery);
