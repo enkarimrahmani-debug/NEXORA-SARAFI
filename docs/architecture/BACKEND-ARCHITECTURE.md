@@ -283,3 +283,23 @@ Planned capabilities:
 - AI may summarize cases and flag anomalies for human review but must not approve, send, release, or pay a remittance autonomously.
 
 Supported corridors, payout methods, mandatory fields, limits, fees, settlement rules, retention, and AML/sanctions controls must be validated against the exchange's licenses, counterparties, applicable Afghan and foreign requirements, and qualified compliance advice before production.
+
+
+## Cashbox and Cash Management Decisions
+
+The cash-management module will support multiple cashboxes per organization and branch, with balances tracked separately for each currency.
+
+Planned capabilities:
+- Create and configure branch cashboxes, assign authorized custodians, and define opening balances by currency.
+- Record cash receipts, payments, deposits, withdrawals, transfers between cashboxes, and approved cash adjustments with reason codes and supporting references.
+- Track cashbox balances by currency without silently netting different currencies together.
+- Support opening and closing cash counts, denomination-level counts where configured, expected-versus-actual comparisons, and discrepancy workflows.
+- Require approval for configurable cash movements, adjustments, transfers, and threshold-exceeding operations.
+- Restrict each cashier to assigned cashboxes and enforce branch/organization scope server-side.
+- Produce printable cash receipts, vouchers, daily cash summaries, and reconciliation reports.
+- Record every movement as an immutable, auditable event; corrections must use linked reversal/adjustment entries.
+- Ensure each cash movement and its accounting ledger effects commit atomically and are protected against duplicate submission.
+- Support offline operation with durable operation IDs and explicit pending/synchronized/conflict states. Conflicting financial movements must be reconciled, never resolved by last-write-wins.
+- Include cashbox balances and counts in authorized branch and organization reports.
+
+Cashbox handover, dual control, denomination catalogs, permitted negative-balance policy, approval thresholds, and end-of-day closing rules remain to be confirmed with exchange operators and applicable requirements.
