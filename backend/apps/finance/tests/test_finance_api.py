@@ -1,0 +1,56 @@
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from rest_framework.test import APIClient
+from apps.organizations.models import Organization, OrganizationMembership
+from apps.branches.models import Branch, UserBranchAccess
+from apps.finance.models import Currency, Customer
+
+
+class FinanceAPITests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.admin = User.objects.create_user(username="finance-admin", password="test-pass-123")
+        self.other = User.objects.create_user(username="finance-outsider", password="test-pass-123")
+        self.org = Organization.objects.create(name="Finance Org", slug="finance-org", status="active")
+        self.other_org = Organization.objects.create(name="Other Finance Org", slug="other-finance-org", status="active")
+        OrganizationMembership.objects.create(organization=self.org, user=self.admin, status="active", is_primary_admin=True)
+        self.branch = Branch.objects.create(organization=self.org, name="Main", code="MAIN")
+        self.other_branch = Branch.objects.create(organization=self.other_org, name="Other", code="OTHER")
+        self.usd = Currency.objects.create(code="USD", name="US Dollar")
+        self.afn = Currency.objects.create(code="AFN", name="Afghan Afghani")
+        self.client = APIClient()
+
+    def test_primary_admin_can_create_and_list_customer(self):
+        self.client.force_authenticate(self.admin)
+        url = f"/api/organizations/{self.org.id}/customers/"
+        created = self.client.post(url, {"customer_no": "C-001", "full_name": "Test Customer"}, format="json")
+        self.assertEqual(created.status_code, 201)
+        listed = self.client.get(url)
+        self.assertEqual(listed.status_code, 200)
+        self.assertEqual(len(listed.data["customers"]), 1)
+
+    def test_customer_records_are_tenant_isolated(self):
+        Customer.objects.create(organization=self.other_org, customer_no="X-001", full_name="Other Customer")
+        self.client.force_authenticate(self.admin)
+        response = self.client.get(f"/api/organizations/{self.org.id}/customers/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["customers"], [])
+
+    def test_transaction_is_created_as_draft_only(self):
+        self.client.force_authenticate(self.admin)
+        url = f"/api/organizations/{self.org.id}/transactions/"
+        response = self.client.post(url, {
+            "branch_id": str(self.branch.id), "reference": "TX-001", "kind": "buy",
+            "from_currency": "USD", "to_currency": "AFN",
+            "from_amount": "10", "rate": "70", "to_amount": "700",
+        }, format="json")
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["status"], "draft")
+
+    def test_foreign_branch_cannot_be_used_for_cashbox(self):
+        self.client.force_authenticate(self.admin)
+        response = self.client.post(f"/api/organizations/{self.org.id}/cashboxes/", {
+            "branch_id": str(self.other_branch.id), "code": "CASH-1",
+            "name": "Foreign Cashbox", "currency": "USD",
+        }, format="json")
+        self.assertEqual(response.status_code, 400)
