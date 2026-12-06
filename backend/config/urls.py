@@ -6,7 +6,7 @@ from apps.accounts.auth_api import csrf_token, current_user, session_login, sess
 from apps.organizations.api import my_permissions
 from apps.accounts.role_api import organization_roles, assign_member_role
 from apps.branches.access_api import member_branch_assignments
-from apps.finance.api import customers_api, customer_detail_api, exchange_rates_api, cashboxes_api, exchange_transactions_api, accounting_balances_api, exchange_transaction_action, cashbox_balances_api, audit_events_api, cashbox_opening_balance_api, currencies_api
+from apps.finance.api import customers_api, customer_detail_api, exchange_rates_api, cashboxes_api, exchange_transactions_api, accounting_balances_api, exchange_transaction_action, cashbox_balances_api, audit_events_api, cashbox_opening_balance_api, currencies_api, transaction_summary_api
 
 
 def health_check(request):
@@ -36,6 +36,7 @@ urlpatterns = [
     path("api/organizations/<uuid:organization_id>/cashboxes/", cashboxes_api, name="organization-cashboxes"),
     path("api/organizations/<uuid:organization_id>/transactions/", exchange_transactions_api, name="organization-transactions"),
     path("api/organizations/<uuid:organization_id>/accounting/balances/", accounting_balances_api, name="accounting-balances"),
+    path("api/organizations/<uuid:organization_id>/reports/transactions/summary/", transaction_summary_api, name="transaction-summary-report"),
     path("api/organizations/<uuid:organization_id>/cashboxes/balances/", cashbox_balances_api, name="cashbox-balances"),
     path("api/organizations/<uuid:organization_id>/cashboxes/<uuid:cashbox_id>/opening-balance/", cashbox_opening_balance_api, name="cashbox-opening-balance"),
     path("api/organizations/<uuid:organization_id>/audit-events/", audit_events_api, name="organization-audit-events"),
