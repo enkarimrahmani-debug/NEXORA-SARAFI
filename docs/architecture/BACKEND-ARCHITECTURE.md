@@ -261,3 +261,25 @@ Identity document security requirements:
 - AI must not make final KYC, sanctions, or customer-risk decisions autonomously; any automated extraction or assistance must be reviewable by an authorized human.
 
 The exact identity fields, accepted document types, retention periods, access roles, and applicable KYC/AML obligations must be validated with qualified local counsel and relevant authorities before production.
+
+
+## Remittance Management Decisions
+
+The remittances module will manage domestic and international remittance workflows end to end, subject to the exchange's legal permissions, approved counterparties, and applicable requirements.
+
+Planned capabilities:
+- Create remittance orders with unique reference numbers and clear sender, recipient, originating branch, destination, currency, principal amount, fees, payout amount, and exchange-rate details.
+- Capture sender and recipient identity/KYC references with strict access controls; avoid duplicating sensitive identity data unnecessarily.
+- Support configurable domestic and cross-border routes, approved agents/counterparties, and settlement arrangements.
+- Track explicit lifecycle states such as draft, pending approval, approved, available for payout, partially paid where policy allows, paid, rejected, cancelled, expired, and under investigation.
+- Require configured approval workflows for high-value, unusual, or risk-flagged remittances. The initiator must not approve their own order where separation of duties applies.
+- Record payout/collection confirmation, recipient verification, payment receipt, operator, branch, timestamps, and supporting documents.
+- Support printable/downloadable receipts with unique reference, amount, currency, fees, rate, parties as permitted, date, and status.
+- Reconcile agent balances, settlements, outstanding obligations, fees, and exceptions.
+- Prevent duplicate creation or payout through idempotency keys, unique references, concurrency-safe state transitions, and verification before final posting.
+- Posted financial effects must be atomic with the accounting ledger; corrections must use reversal/adjustment records rather than destructive edits.
+- Offline-created orders must remain visibly pending synchronization/confirmation until accepted by the authoritative service. A branch must not treat an unconfirmed cross-branch or cross-border payout as final.
+- Provide searchable operational reports, audit history, and permission-scoped access for each remittance.
+- AI may summarize cases and flag anomalies for human review but must not approve, send, release, or pay a remittance autonomously.
+
+Supported corridors, payout methods, mandatory fields, limits, fees, settlement rules, retention, and AML/sanctions controls must be validated against the exchange's licenses, counterparties, applicable Afghan and foreign requirements, and qualified compliance advice before production.
