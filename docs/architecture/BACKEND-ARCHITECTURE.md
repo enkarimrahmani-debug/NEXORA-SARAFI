@@ -2533,3 +2533,44 @@ NEXORA will provide a structured employee performance review module for operatio
 - AI may summarize verified evidence, identify missing data, and suggest coaching topics, but must not autonomously assign final ratings, determine misconduct, recommend termination, or change pay.
 - Clearly label AI-generated suggestions and allow reviewers and employees to inspect the underlying evidence and correct errors.
 - Validate employment-law, privacy, record-retention, and non-discrimination requirements in Afghanistan before production use.
+
+
+## Cash Denomination Counting and Cashbox Reconciliation — Product Decision
+
+NEXORA will support denomination-level cash counting when opening, closing, transferring, and auditing cashboxes. The feature calculates physical cash totals and compares them with the system's expected balances, while preserving currency separation and a complete reconciliation trail.
+
+### Denomination configuration and count entry
+- Maintain configurable denomination lists per currency, distinguishing banknotes and coins where applicable; do not hard-code one country's denominations as universal.
+- Allow authorized users to enable or retire denominations with effective dates while preserving historical count records.
+- During a count, record denomination, unit value, quantity, calculated subtotal, currency, cashbox, branch, count type, timestamp, and responsible employee.
+- Support zero quantities, multiple count sessions, recounts, and optional notes or evidence for unusual counts.
+- Calculate each denomination subtotal and the total per currency automatically using exact decimal/integer-safe monetary arithmetic; prevent floating-point rounding errors.
+- Keep currencies separate and never add unlike currencies into one unconverted physical-cash total.
+
+### Opening, closing, handover, and reconciliation
+- Support opening counts, closing counts, interim counts, surprise counts, and two-person handover counts.
+- Compare physical counted totals against expected system balances for the same cashbox, currency, and cutoff time.
+- Show overage, shortage, and matched balances clearly, with a breakdown by denomination and transaction activity since the previous count.
+- Require the cashier to confirm the count and allow an authorized second person to witness or verify counts according to policy.
+- For handovers, preserve outgoing and incoming cashier acknowledgements, count time, cashbox identity, and any discrepancy statement.
+- Recounts must create a new linked count version; never silently replace a previously confirmed count.
+
+### Discrepancy handling and accounting
+- Create an exception case for any overage or shortage beyond configured tolerance, with reason, investigation status, evidence, responsible reviewers, and resolution.
+- Do not automatically change ledger balances to make them match a physical count.
+- Any approved adjustment must use the established cash discrepancy/suspense and accounting workflows, with maker-checker approval, balanced journal posting, and links to the original count.
+- Distinguish physical cash counted, expected ledger balance, pending transactions, and unresolved discrepancies in all screens and reports.
+- Prevent duplicate count submissions and duplicate adjustment postings using stable IDs and idempotent processing.
+
+### Permissions, reports, and audit
+- Cashiers may enter counts for assigned cashboxes; branch managers and authorized auditors may review counts within their permitted scope.
+- Restrict approval of discrepancy adjustments separately from count entry where dual control is required.
+- Provide reports by branch, cashbox, currency, denomination, cashier, count type, date, and discrepancy status.
+- Audit count creation, edits before confirmation, confirmation, witness verification, recounts, discrepancy investigations, approvals, and accounting adjustments.
+- Protect exported count sheets and discrepancy evidence with role-based access and export audit.
+
+### Offline and AI safeguards
+- Permit offline count capture for assigned cashboxes, clearly marked as locally recorded and pending synchronization until accepted by the authoritative server.
+- Use stable identifiers, version checks, and idempotent sync; conflicting confirmed counts or adjustments require explicit review, never last-write-wins.
+- AI may highlight unusual denomination patterns or repeated discrepancies for human investigation, but must not alter counts, assign blame, or post adjustments.
+- Preserve a clear distinction between a physically counted amount and a reconciled, authoritative cashbox balance.
