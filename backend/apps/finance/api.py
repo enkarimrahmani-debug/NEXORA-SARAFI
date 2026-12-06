@@ -380,3 +380,13 @@ def cashbox_opening_balance_api(request, organization_id, cashbox_id):
             entity_id=box.id, payload={"journal_id": str(journal.id), "amount": str(amount), "currency": box.currency_id},
         )
     return Response({"cashbox_id": str(box.id), "journal_id": str(journal.id), "opening_balance": str(amount)}, status=201)
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def currencies_api(request):
+    currencies = Currency.objects.filter(is_active=True).order_by("code")
+    return Response({"currencies": [{
+        "code": currency.code, "name": currency.name,
+        "symbol": currency.symbol, "decimal_places": currency.decimal_places,
+    } for currency in currencies]})
