@@ -1,0 +1,181 @@
+import uuid
+from django.conf import settings
+from django.core.validators import MinValueValidator
+from django.db import models
+from django.db.models import Q
+
+
+class Currency(models.Model):
+    code = models.CharField(max_length=8, primary_key=True)
+    name = models.CharField(max_length=80)
+    symbol = models.CharField(max_length=12, blank=True)
+    decimal_places = models.PositiveSmallIntegerField(default=2)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["code"]
+
+    def __str__(self):
+        return f"{self.code} - {self.name}"
+
+
+class ExchangeRate(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey("organizations.Organization", on_delete=models.PROTECT, related_name="exchange_rates")
+    branch = models.ForeignKey("branches.Branch", null=True, blank=True, on_delete=models.PROTECT, related_name="exchange_rates")
+    base_currency = models.ForeignKey(Currency, on_delete=models.PROTECT, related_name="base_rates")
+    quote_currency = models.ForeignKey(Currency, on_delete=models.PROTECT, related_name="quote_rates")
+    buy_rate = models.DecimalField(max_digits=24, decimal_places=10, validators=[MinValueValidator(0)])
+    sell_rate = models.DecimalField(max_digits=24, decimal_places=10, validators=[MinValueValidator(0)])
+    effective_at = models.DateTimeField()
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["-effective_at", "-created_at"]
+        indexes = [models.Index(fields=["organization", "branch", "effective_at"])]
+        constraints = [
+            models.CheckConstraint(condition=~Q(base_currency=models.F("quote_currency")), name="rate_currencies_differ"),
+            models.CheckConstraint(condition=Q(buy_rate__gt=0) & Q(sell_rate__gt=0), name="rate_values_positive"),
+        ]
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.branch_id and self.organization_id and self.branch.organization_id != self.organization_id:
+            raise ValidationError("Rate branch must belong to its organization.")
+
+
+class Customer(models.Model):
+    class Status(models.TextChoices):
+        ACTIVE = "active", "Active"
+        BLOCKED = "blocked", "Blocked"
+        ARCHIVED = "archived", "Archived"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey("organizations.Organization", on_delete=models.PROTECT, related_name="customers")
+    customer_no = models.CharField(max_length=40)
+    full_name = models.CharField(max_length=180)
+    phone = models.CharField(max_length=40, blank=True)
+    national_id = models.CharField(max_length=80, blank=True)
+    address = models.TextField(blank=True)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.ACTIVE)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["full_name"]
+        constraints = [models.UniqueConstraint(fields=["organization", "customer_no"], name="uniq_customer_no_per_org")]
+        indexes = [models.Index(fields=["organization", "full_name"]), models.Index(fields=["organization", "phone"])]
+
+
+class Cashbox(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey("organizations.Organization", on_delete=models.PROTECT, related_name="cashboxes")
+    branch = models.ForeignKey("branches.Branch", on_delete=models.PROTECT, related_name="cashboxes")
+    code = models.CharField(max_length=30)
+    name = models.CharField(max_length=100)
+    currency = models.ForeignKey(Currency, on_delete=models.PROTECT)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [models.UniqueConstraint(fields=["organization", "code"], name="uniq_cashbox_code_per_org")]
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.branch_id and self.organization_id and self.branch.organization_id != self.organization_id:
+            raise ValidationError("Cashbox branch must belong to its organization.")
+
+
+class ExchangeTransaction(models.Model):
+    class Kind(models.TextChoices):
+        BUY = "buy", "Buy"
+        SELL = "sell", "Sell"
+        EXCHANGE = "exchange", "Exchange"
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        POSTED = "posted", "Posted"
+        REVERSED = "reversed", "Reversed"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey("organizations.Organization", on_delete=models.PROTECT, related_name="exchange_transactions")
+    branch = models.ForeignKey("branches.Branch", on_delete=models.PROTECT, related_name="exchange_transactions")
+    reference = models.CharField(max_length=50)
+    kind = models.CharField(max_length=12, choices=Kind.choices)
+    customer = models.ForeignKey(Customer, null=True, blank=True, on_delete=models.PROTECT, related_name="transactions")
+    from_currency = models.ForeignKey(Currency, on_delete=models.PROTECT, related_name="outgoing_transactions")
+    to_currency = models.ForeignKey(Currency, on_delete=models.PROTECT, related_name="incoming_transactions")
+    from_amount = models.DecimalField(max_digits=24, decimal_places=8, validators=[MinValueValidator(0)])
+    rate = models.DecimalField(max_digits=24, decimal_places=10, validators=[MinValueValidator(0)])
+    to_amount = models.DecimalField(max_digits=24, decimal_places=8, validators=[MinValueValidator(0)])
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="created_exchange_transactions")
+    created_at = models.DateTimeField(auto_now_add=True)
+    posted_at = models.DateTimeField(null=True, blank=True)
+    reversed_transaction = models.OneToOneField("self", null=True, blank=True, on_delete=models.PROTECT, related_name="reversal")
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["organization", "reference"], name="uniq_exchange_reference_per_org"),
+            models.CheckConstraint(condition=Q(from_amount__gt=0) & Q(to_amount__gt=0) & Q(rate__gt=0), name="exchange_amounts_positive"),
+            models.CheckConstraint(condition=~Q(from_currency=models.F("to_currency")), name="exchange_currencies_differ"),
+        ]
+        indexes = [models.Index(fields=["organization", "branch", "created_at"]), models.Index(fields=["organization", "status"])]
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.branch_id and self.organization_id and self.branch.organization_id != self.organization_id:
+            raise ValidationError("Transaction branch must belong to its organization.")
+        if self.customer_id and self.organization_id and self.customer.organization_id != self.organization_id:
+            raise ValidationError("Customer must belong to the transaction organization.")
+
+
+class LedgerJournal(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        POSTED = "posted", "Posted"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey("organizations.Organization", on_delete=models.PROTECT, related_name="ledger_journals")
+    branch = models.ForeignKey("branches.Branch", on_delete=models.PROTECT, related_name="ledger_journals")
+    reference = models.CharField(max_length=60)
+    description = models.CharField(max_length=250, blank=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
+    source_transaction = models.OneToOneField(ExchangeTransaction, null=True, blank=True, on_delete=models.PROTECT, related_name="ledger_journal")
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+    posted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["organization", "reference"], name="uniq_journal_reference_per_org")]
+
+
+class LedgerEntry(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    journal = models.ForeignKey(LedgerJournal, on_delete=models.PROTECT, related_name="entries")
+    branch = models.ForeignKey("branches.Branch", on_delete=models.PROTECT, related_name="ledger_entries")
+    account_code = models.CharField(max_length=40)
+    currency = models.ForeignKey(Currency, on_delete=models.PROTECT)
+    debit = models.DecimalField(max_digits=24, decimal_places=8, default=0, validators=[MinValueValidator(0)])
+    credit = models.DecimalField(max_digits=24, decimal_places=8, default=0, validators=[MinValueValidator(0)])
+    memo = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=(Q(debit__gt=0, credit=0) | Q(credit__gt=0, debit=0)), name="ledger_entry_one_side_only"),
+        ]
+        indexes = [models.Index(fields=["branch", "currency", "created_at"]), models.Index(fields=["account_code", "currency"])]
+
+    def save(self, *args, **kwargs):
+        if self.pk and LedgerEntry.objects.filter(pk=self.pk).exists():
+            raise ValueError("Posted ledger entries are immutable; use a reversal journal.")
+        if self.journal_id and self.journal.status == LedgerJournal.Status.POSTED:
+            raise ValueError("Cannot add entries to a posted journal.")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValueError("Ledger entries cannot be deleted; use a reversal journal.")
