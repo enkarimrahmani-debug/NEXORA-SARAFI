@@ -76,6 +76,14 @@ class JournalPostingTests(TestCase):
             organization=self.organization, branch=self.branch,
             code="AFN-BOX", name="AFN Box", currency=afn,
         )
+        post_journal(
+            organization=self.organization, branch=self.branch,
+            reference="OPEN-AFN-1",
+            lines=[
+                {"account_code": f"CASHBOX:{afn_box.id}", "currency": afn, "debit": "1000", "credit": "0"},
+                {"account_code": "OPENING_BALANCE", "currency": afn, "debit": "0", "credit": "1000"},
+            ],
+        )
         txn = ExchangeTransaction.objects.create(
             organization=self.organization, branch=self.branch,
             reference="TX-POST-1", kind=ExchangeTransaction.Kind.BUY,
