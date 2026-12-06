@@ -105,6 +105,8 @@ class ExchangeTransaction(models.Model):
     reference = models.CharField(max_length=50)
     kind = models.CharField(max_length=12, choices=Kind.choices)
     customer = models.ForeignKey(Customer, null=True, blank=True, on_delete=models.PROTECT, related_name="transactions")
+    from_cashbox = models.ForeignKey("Cashbox", null=True, blank=True, on_delete=models.PROTECT, related_name="outgoing_transactions")
+    to_cashbox = models.ForeignKey("Cashbox", null=True, blank=True, on_delete=models.PROTECT, related_name="incoming_transactions")
     from_currency = models.ForeignKey(Currency, on_delete=models.PROTECT, related_name="outgoing_transactions")
     to_currency = models.ForeignKey(Currency, on_delete=models.PROTECT, related_name="incoming_transactions")
     from_amount = models.DecimalField(max_digits=24, decimal_places=8, validators=[MinValueValidator(0)])
@@ -131,6 +133,13 @@ class ExchangeTransaction(models.Model):
             raise ValidationError("Transaction branch must belong to its organization.")
         if self.customer_id and self.organization_id and self.customer.organization_id != self.organization_id:
             raise ValidationError("Customer must belong to the transaction organization.")
+        for cashbox in (self.from_cashbox, self.to_cashbox):
+            if cashbox and (cashbox.organization_id != self.organization_id or cashbox.branch_id != self.branch_id):
+                raise ValidationError("Transaction cashboxes must belong to its organization and branch.")
+        if self.from_cashbox_id and self.from_cashbox.currency_id != self.from_currency_id:
+            raise ValidationError("Source cashbox currency must match source currency.")
+        if self.to_cashbox_id and self.to_cashbox.currency_id != self.to_currency_id:
+            raise ValidationError("Destination cashbox currency must match destination currency.")
 
 
 class LedgerJournal(models.Model):
