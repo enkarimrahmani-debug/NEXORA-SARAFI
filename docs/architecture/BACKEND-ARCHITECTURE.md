@@ -908,3 +908,20 @@ Security and operational safeguards:
 - 2FA enrollment, reset, recovery-code use, and disabling must require appropriate re-authentication and policy checks.
 - Organization branding and tenant selection must be resolved safely and must not permit cross-organization account discovery.
 - Exact password policy, recovery channels, session lifetime, lockout thresholds, organization discovery method, and trusted-device policy remain security decisions to validate before implementation.
+
+
+## Role-Based Dashboard Experience — Product Decision
+
+The main NEXORA SARAFI dashboard will adapt its widgets, summaries, shortcuts, and alerts to the authenticated user's role, branch assignments, and granular permissions.
+
+- The primary organization administrator may see consolidated information for all branches belonging to their organization, including organization-level financial and operational summaries, branch comparisons, approvals, and system alerts, subject to explicit permissions.
+- A branch administrator sees only the branch or branches assigned to them and the operational information and management actions permitted within that scope.
+- Accountants, cashiers, employees, and custom-role users see dashboards tailored to their granted permissions and assigned responsibilities; no role receives data merely because a widget exists.
+- Dashboard cards, charts, search results, quick actions, drill-down pages, and exports must all enforce the same server-side organization, branch, record, and action authorization.
+- Users with access to multiple branches may select among their authorized branches; consolidated views are available only when explicitly granted.
+- Dashboard layouts may offer configurable widgets and saved personal views, but customization cannot broaden data access or reveal hidden records.
+- Show clear freshness and financial status labels, distinguishing posted/authoritative, pending approval, pending synchronization, cached/offline, and unreconciled information.
+- Sensitive actions launched from a dashboard must open their normal workflow and require the same permissions, confirmations, approval separation, and audit logging as elsewhere in the application.
+- Role or permission changes must take effect on subsequent authorized requests and must not leave sensitive data available through stale client-side dashboard caches.
+
+Dashboard acceptance tests must verify organization isolation, branch isolation, custom-role permissions, multi-branch assignments, exports, cached/offline behavior, and access revocation. Exact widgets and KPI visibility remain configurable by role and organization policy.
