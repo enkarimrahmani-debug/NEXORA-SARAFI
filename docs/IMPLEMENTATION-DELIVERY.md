@@ -11,6 +11,9 @@ The first backend foundation is now in the repository:
 - Organization-scoped roles, permissions, role permissions, and membership role assignments.
 - Django admin registrations for the foundation models.
 - Tenant membership lookup and organization queryset filtering helpers.
+- Authenticated read-only API for the signed-in user's organization/branch context.
+- Organization branch-list API that checks active membership and limits non-admin users to explicitly assigned branches.
+- Initial API tests for primary-admin scope, branch-user scope, outsider denial, and anonymous access.
 - Core applications registered in Django settings.
 
 ## Files added or updated
@@ -29,6 +32,18 @@ The first backend foundation is now in the repository:
 - `backend/apps/accounts/models.py`
 - `backend/apps/accounts/admin.py`
 - `backend/apps/accounts/migrations/__init__.py`
+
+## Organization context API (read-only)
+
+- `GET /api/me/context/` — returns active organization memberships for the authenticated user. Primary administrators receive all active branches in their organization; other members receive only branches explicitly assigned to them.
+- `GET /api/organizations/<organization_uuid>/branches/` — returns active branches after validating the authenticated user's active membership. Non-primary administrators are restricted to their assigned branches.
+- Both endpoints require authentication. These endpoints are read-only; organization/branch creation and role assignment are not exposed yet.
+
+Run the initial API tests with:
+
+```powershell
+python manage.py test apps.organizations.tests
+```
 
 ## Local migration commands
 
