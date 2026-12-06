@@ -84,7 +84,7 @@ function DashboardApp({user,onLogout}){
       <section className="panel rates-panel"><div className="panel-head"><div><h3>نرخ ارزها</h3><p>آخرین نرخ‌های ثبت‌شده در سرور</p></div><button className="text-btn" onClick={()=>setPage("rates")}>مشاهده همه ←</button></div><div className="rate-list">{liveRates.map(r=><div className="rate-row" key={r.c}><div className="currency-badge">{r.c.slice(0,1)}</div><div className="rate-name"><b>{r.c}</b><small>{r.n}</small></div><div className="rate-values"><b>{r.buy}</b><small>خرید / {r.sell} فروش</small></div><span className={r.change.includes("−")?"down":"up"}>{r.change}</span></div>)}</div><div className="rate-foot">{liveRates.length?"نرخ‌ها از دیتابیس سازمان دریافت شده‌اند.":"هنوز نرخی برای این سازمان ثبت نشده است."}</div></section>
      </div>
      <section className="panel transactions-panel"><div className="panel-head"><div><h3>آخرین معاملات</h3><p>معاملات واقعی ثبت‌شده در سرور</p></div><div className="table-tools"><input placeholder="جست‌وجوی مشتری یا شماره..." value={query} onChange={e=>setQuery(e.target.value)}/><button className="text-btn" onClick={()=>setPage("transactions")}>تمام معاملات ←</button></div></div><Deals rows={filtered}/></section>
-    </>:<ModulePage page={page} query={query} setQuery={setQuery} notify={notify} />}
+    </>:<ModulePage page={page} query={query} setQuery={setQuery} notify={notify} organization={organization} />}
     <footer>© ۱۴۰۵ NEXORA SARAFI <span>{dashboardData?"اطلاعات داشبورد از API دریافت شده است":"در انتظار اتصال به اطلاعات سازمان"}</span></footer>
    </div>
   </main>
@@ -104,22 +104,91 @@ const moduleRows = {
  staff:{desc:"مدیریت کاربران، نقش‌ها و سطح دسترسی",search:"جست‌وجوی نام کارمند",headers:["نام کارمند","نام کاربری","نقش","شعبه","آخرین ورود","وضعیت"],rows:[["احمد رحمانی","admin","مدیر اصلی","همه شعب","امروز","فعال"],["فرید احمدی","fahmadi","مدیر شعبه","مرکزی","امروز","فعال"],["مریم محمدی","mmohammadi","صندوق‌دار","کارته نو","دیروز","فعال"]]},
  settings:{desc:"تنظیمات عمومی سازمان و ترجیحات سیستم",search:"",headers:["تنظیم","مقدار فعلی","توضیح"],rows:[["نام سازمان","صرافی نمونه","نام نمایشی سازمان"],["زبان پیش‌فرض","دری","زبان رابط کاربری"],["منطقه زمانی","Asia/Kabul","زمان محلی افغانستان"],["واحد پول پایه","AFN","واحد گزارش‌دهی"]]}
 };
-function ModulePage({page,query,setQuery,notify}){
+function ModulePage({page,query,setQuery,notify,organization}){
  const data=moduleRows[page]||moduleRows.transactions;
  const [filter,setFilter]=useState("همه");
- const rows=data.rows.filter(row=>row.join(" ").toLowerCase().includes(query.toLowerCase())).filter(row=>filter==="همه"||row[row.length-1]===filter);
+ const [remote,setRemote]=useState(null);
+ const [loading,setLoading]=useState(false);
+ const [error,setError]=useState("");
+ React.useEffect(()=>{
+  if(!organization?.id||page==="settings"){setRemote(null);return;}
+  let active=true;
+  setLoading(true);setError("");
+  const base=`/api/organizations/${organization.id}`;
+  const get=async(path)=>{
+   const response=await fetch(path,{credentials:"same-origin"});
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(result.detail||"دریافت اطلاعات ناموفق بود.");
+   return result;
+  };
+  const date=(value)=>value?new Date(value).toLocaleDateString("fa-AF"):"—";
+  const status=(value)=>value==="active"?"فعال":value==="posted"?"ثبت‌شده":value==="reversed"?"برگشت‌شده":value==="draft"?"پیش‌نویس":value==="suspended"?"تعلیق‌شده":value;
+  (async()=>{
+   try{
+    let result;
+    if(page==="transactions"){
+     const data=await get(base+"/transactions/");
+     result={headers:["شماره","مشتری","نوع معامله","مقدار","مقدار دریافتی","تاریخ","وضعیت"],rows:(data.transactions||[]).map(t=>[
+      t.reference,t.customer_id||"—",t.kind==="buy"?"خرید":t.kind==="sell"?"فروش":"تبدیل",
+      t.from_amount+" "+t.from_currency,t.to_amount+" "+t.to_currency,date(t.created_at),status(t.status)
+     ])};
+    }else if(page==="customers"){
+     const data=await get(base+"/customers/");
+     result={headers:["کد مشتری","نام مشتری","شماره تماس","شناسه","تاریخ ثبت","وضعیت"],rows:(data.customers||[]).map(c=>[
+      c.customer_no,c.full_name,c.phone||"—",c.national_id||"—",date(c.created_at),status(c.status)
+     ])};
+    }else if(page==="rates"){
+     const data=await get(base+"/rates/");
+     result={headers:["جفت ارز","نام","نرخ خرید","نرخ فروش","زمان اعتبار","وضعیت"],rows:(data.rates||[]).map(r=>[
+      r.base_currency+" / "+r.quote_currency,"—",r.buy_rate,r.sell_rate,date(r.effective_at),"فعال"
+     ])};
+    }else if(page==="cash"){
+     const [boxes,balanceData]=await Promise.all([get(base+"/cashboxes/"),get(base+"/cashboxes/balances/")]);
+     const balances=new Map((balanceData.cashboxes||[]).map(b=>[b.cashbox_id,b.balance]));
+     result={headers:["نام صندوق","شعبه","مسئول","ارز","موجودی","وضعیت"],rows:(boxes.cashboxes||[]).map(b=>[
+      b.name,b.branch_id,"—",b.currency,balances.get(b.id)||"0",b.is_active?"فعال":"غیرفعال"
+     ])};
+    }else if(page==="accounting"){
+     const data=await get(base+"/accounting/balances/");
+     result={headers:["کد حساب","ارز","بدهکار","بستانکار","مانده بدهکار","وضعیت"],rows:(data.balances||[]).map(b=>[
+      b.account_code,b.currency,b.debit,b.credit,b.net_debit,"ثبت‌شده"
+     ])};
+    }else if(page==="branches"){
+     const data=await get(base+"/branches/");
+     result={headers:["کد شعبه","نام شعبه","نشانی","تلفن","—","وضعیت"],rows:(data.branches||[]).map(b=>[
+      b.code,b.name,b.address||"—",b.phone||"—","—",b.is_active?"فعال":"غیرفعال"
+     ])};
+    }else if(page==="staff"){
+     const data=await get(base+"/members/");
+     result={headers:["نام کارمند","نام کاربری","نقش‌ها","تعداد شعب","تاریخ عضویت","وضعیت"],rows:(data.members||[]).map(m=>[
+      m.full_name||m.username,m.username,(m.role_ids||[]).join(", ")||"بدون نقش",
+      String((m.branch_ids||[]).length),date(m.created_at),status(m.status)
+     ])};
+    }else if(page==="reports"){
+     const data=await get(base+"/reports/transactions/summary/");
+     result={headers:["نوع","وضعیت","جفت ارز","تعداد","مجموع خروجی","مجموع دریافتی"],rows:(data.summary||[]).map(r=>[
+      r.kind,status(r.status),r.from_currency+" / "+r.to_currency,String(r.count),r.total_from,r.total_to
+     ])};
+    }
+    if(active&&result)setRemote(result);
+   }catch(err){if(active){setRemote({headers:data.headers,rows:[]});setError(err.message||"خطا در دریافت اطلاعات.");}}
+   finally{if(active)setLoading(false);}
+  })();
+  return ()=>{active=false;};
+ },[page,organization?.id]);
+ const activeRows=remote?.rows??data.rows;
+ const headers=remote?.headers??data.headers;
+ const rows=activeRows.filter(row=>row.join(" ").toLowerCase().includes(query.toLowerCase())).filter(row=>filter==="همه"||row[row.length-1]===filter);
  const icon=nav.flatMap(g=>g.items).find(i=>i[0]===page)?.[1]||"▦";
  return <div className="module-content">
   <div className="module-intro"><div className="module-icon">{icon}</div><div><h2>{nav.flatMap(g=>g.items).find(i=>i[0]===page)?.[2]}</h2><p>{data.desc}</p></div></div>
-  <div className="stats module-stats"><Stat icon="▤" label="تعداد موارد نمایشی" value={String(data.rows.length).padStart(2,"0")} suffix="مورد" trend="نمونه" sub="اطلاعات آزمایشی رابط"/><Stat icon="◷" label="وضعیت داده‌ها" value="Demo" suffix="" trend="محلی" sub="هنوز به API وصل نیست"/><Stat icon="⌂" label="دامنه اطلاعات" value="سازمانی" suffix="" trend="چندشعبه‌ای" sub="با جداسازی شعبه‌ها در طراحی"/></div>
-  <section className="panel"><div className="panel-head"><div><h3>فهرست {nav.flatMap(g=>g.items).find(i=>i[0]===page)?.[2]}</h3><p>اطلاعات نمونه برای بررسی چیدمان و تجربه کاربری</p></div><div className="table-tools">{data.search&&<input placeholder={data.search} value={query} onChange={e=>setQuery(e.target.value)}/>}<select value={filter} onChange={e=>setFilter(e.target.value)}><option>همه</option><option>فعال</option><option>تکمیل‌شده</option><option>در انتظار</option></select></div></div>
-  <div className="table-wrap"><table><thead><tr>{data.headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((row,i)=><tr key={i}>{row.map((v,j)=><td key={j}>{j===row.length-1?<span className={["فعال","تکمیل‌شده","متوازن"].includes(v)?"pill done":"pill pending"}>{v}</span>:<b className={j===0?"mono":""}>{v}</b>}</td>)}</tr>)}</tbody></table>{!rows.length&&<div className="empty">موردی با این مشخصات پیدا نشد.</div>}</div>
-  <div className="module-note">این داده‌ها فقط برای نمایش چیدمان هستند؛ هیچ تغییر یا عملیات مالی در دیتابیس ثبت نمی‌شود.</div></section>
-  <div className="module-shortcuts"><button className="btn secondary" onClick={()=>notify("فیلترهای پیشرفته در مرحله بعد اضافه می‌شود.")}>تنظیم فیلترها</button><button className="btn secondary" onClick={()=>notify("خروجی فایل پس از اتصال API فعال می‌شود.")}>دریافت خروجی</button></div>
+  <div className="stats module-stats"><Stat icon="▤" label="تعداد موارد" value={String(activeRows.length).padStart(2,"0")} suffix="مورد" trend={loading?"در حال دریافت":remote?"زنده":"نمونه"} sub={remote?"دریافت‌شده از API":"این بخش هنوز به API وصل نشده"}/><Stat icon="◷" label="وضعیت اتصال" value={loading?"…":remote?"API":"Demo"} suffix="" trend={error?"خطا":"سازمان"} sub={error||"داده‌های محدود به دسترسی کاربر"}/><Stat icon="⌂" label="دامنه اطلاعات" value="سازمانی" suffix="" trend="چندشعبه‌ای" sub="با جداسازی دسترسی شعبه‌ها"/></div>
+  <section className="panel"><div className="panel-head"><div><h3>فهرست {nav.flatMap(g=>g.items).find(i=>i[0]===page)?.[2]}</h3><p>{loading?"در حال دریافت اطلاعات از سرور…":error|| (remote?"اطلاعات واقعی از پایگاه داده سازمان":"اطلاعات نمونه برای بخش‌های در حال توسعه")}</p></div><div className="table-tools">{data.search&&<input placeholder={data.search} value={query} onChange={e=>setQuery(e.target.value)}/>}<select value={filter} onChange={e=>setFilter(e.target.value)}><option>همه</option><option>فعال</option><option>ثبت‌شده</option><option>پیش‌نویس</option><option>تعلیق‌شده</option><option>برگشت‌شده</option></select></div></div>
+  <div className="table-wrap"><table><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((row,i)=><tr key={i}>{row.map((v,j)=><td key={j}>{j===row.length-1?<span className={["فعال","ثبت‌شده","متوازن"].includes(v)?"pill done":"pill pending"}>{v}</span>:<b className={j===0?"mono":""}>{v}</b>}</td>)}</tr>)}</tbody></table>{!rows.length&&<div className="empty">{loading?"در حال دریافت…":"موردی با این مشخصات پیدا نشد."}</div>}</div>
+  <div className="module-note">{remote?"این اطلاعات از API دریافت شده و بر اساس دسترسی سازمان و شعبه محدود شده است.":"این بخش هنوز به API کامل متصل نشده است."}</div></section>
+  <div className="module-shortcuts"><button className="btn secondary" onClick={()=>notify("فیلترهای پیشرفته در مرحله بعد اضافه می‌شود.")}>تنظیم فیلترها</button><button className="btn secondary" onClick={()=>notify("خروجی فایل پس از تکمیل گزارش‌گیری فعال می‌شود.")}>دریافت خروجی</button></div>
  </div>
 }
-
-
 
 function OrganizationSetup({onCreated}){
  const [name,setName]=useState("");
