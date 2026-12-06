@@ -1195,3 +1195,63 @@ Security and privacy:
 - Support workflows must not provide a bypass for financial approvals, access controls, or transaction authorization.
 
 The distinction between platform support for NEXORA itself and each exchange organization's internal IT/helpdesk support must remain explicit in permissions, data ownership, and operational design.
+
+## Subscription, Licensing, and Entitlement Management — Critical Product Decision
+
+NEXORA SARAFI will include a secure subscription and license-management platform for exchange organizations. Each organization receives its own license and subscription entitlement profile. Licensing must support both centrally managed cloud deployments and customer-operated local/offline deployments.
+
+### Subscription plans and entitlements
+- Define configurable plans/packages (for example Basic, Professional, Enterprise, or custom plans) without hard-coding commercial names or prices into application logic.
+- Each plan may define allowed modules/features, maximum active users, branch limits if commercially configured, registered device limits if configured, storage/backup quotas, AI capabilities, support level, and other product entitlements.
+- Allow organization-specific custom entitlements, trial periods, promotional periods, grace periods, add-ons, and negotiated contracts, all with effective dates and audit history.
+- Support monthly, quarterly, annual, and custom billing periods; configurable currencies, prices, discounts, taxes/fees where applicable, and renewal dates.
+- Maintain immutable subscription history: plan changes, upgrades/downgrades, renewals, suspensions, cancellations, payment records, invoices/receipts, and administrative adjustments.
+- Clearly distinguish subscription status from payment status and license-validation status; examples include trial, active, past due, grace period, suspended, expired, cancelled, and pending verification.
+- Provide authorized organization administrators with a portal showing current plan, enabled features, user/device usage, billing period, renewal/expiry date, invoices, and renewal instructions.
+- Provide platform administrators with tools to create organizations, issue/revoke licenses, assign plans, adjust entitlements, record payments, apply approved discounts, and review subscription history.
+
+### Secure license issuance and validation
+- Issue a unique organization license identifier and a cryptographically signed license entitlement document/token.
+- Use asymmetric digital signatures: the issuing service retains the private signing key in protected server-side key management; deployed clients/local servers contain only the public verification key.
+- License claims should include organization/license identifiers, plan and entitlement limits, issue/activation/expiry times, deployment binding where appropriate, token version, and key identifier.
+- Support secure activation, renewal, entitlement updates, key rotation, revocation lists, and recovery/re-issuance procedures.
+- Bind licenses to the organization and authorized deployment instance using carefully designed enrollment; do not rely solely on easily changed hardware fingerprints as identity proof.
+- Never embed private signing keys, shared master secrets, or payment-provider secrets in web/mobile application bundles or customer-distributed clients.
+- Validate entitlement-sensitive actions on the authoritative backend/local license service, not merely by hiding user-interface controls.
+- Provide an auditable administrative override process with reason, scope, expiry, and approval for exceptional cases.
+
+### Offline-first licensing and continuity
+- Support signed offline license files or cached signed entitlements that can be verified locally without internet access.
+- Define configurable offline validation/lease periods and renewal check intervals; show administrators the last successful validation and next required check.
+- Provide a configurable grace period for temporary internet outages or delayed renewal processing, with clear warnings before expiry.
+- During an outage, preserve access to existing organizational records and essential operational/read-only functions according to the organization's configured continuity policy.
+- Do not abruptly lock users out of financial records, block data export needed for recovery, or delete/alter customer data because a subscription expires.
+- Expired or suspended entitlements may restrict new premium operations/modules according to policy, but must preserve safe access to historical records, audit trails, invoices, and data export/backup needed for continuity and legal obligations.
+- Define safe behavior for devices and branch servers that remain offline beyond the permitted lease; do not trust client clock alone, and detect suspicious clock rollback using signed server time checkpoints and tamper-evident records.
+- Synchronize license changes idempotently and resolve conflicting entitlement versions through authoritative signed versioning, never last-write-wins.
+
+### Usage limits and enforcement
+- Track active users, registered devices, branches, enabled modules, and other plan-defined quotas with clear usage dashboards.
+- Define what counts toward each limit (for example active versus invited users) and how deactivation, temporary suspension, and reassignment work.
+- Warn before reaching limits; support authorized upgrade requests and controlled grace behavior rather than surprising users with abrupt failures.
+- Enforce limits consistently across web, Android, iOS, APIs, local servers, and offline workflows.
+- Never allow a quota or subscription restriction to corrupt a posted transaction, break ledger integrity, or prevent authorized backup/restore and access to historical financial data.
+
+### Billing, payments, and administration
+- Support manual/offline payment recording with reference, date, amount, currency, payer, receiving method, evidence/receipt, recorder, and approval where required.
+- Keep payment gateway integrations optional and provider-abstracted; do not assume any specific Afghan banking or payment API is available.
+- Reconcile payments with invoices and subscriptions; detect duplicate references and prevent duplicate renewal application.
+- Provide invoices, receipts, renewal reminders, overdue notices, and downloadable statements in supported languages.
+- Separate platform-level subscription administration from each exchange organization's internal financial accounting; subscription revenue accounting must be handled by the platform operator's own authorized process.
+- Apply role-based access, dual approval for sensitive license/payment adjustments, and append-only audit events for issue, renewal, suspension, revocation, plan changes, payment updates, and overrides.
+
+### Security, privacy, and resilience
+- Protect license tokens against forgery, replay, downgrade, and unauthorized transfer; use versioning, key identifiers, signature verification, and revocation/update mechanisms.
+- Minimize personal/device data collected for activation; publish transparent device-binding and telemetry policies.
+- Encrypt license/payment records in transit and at rest; never store card security codes, banking passwords, PINs, or OTPs.
+- Rate-limit activation and renewal endpoints and monitor anomalous activation attempts without exposing secrets in logs.
+- Test key compromise response, signing-key rotation, server outage, long offline periods, clock rollback, restore to a new server, and organization migration.
+- Document the distinction between license expiry, subscription expiry, payment delinquency, and security revocation; each must have a defined, user-visible operational effect.
+- Define commercial prices, plan names, limits, local tax treatment, payment methods, contractual terms, and applicable legal requirements separately before launch.
+
+This licensing design is critical: subscription enforcement must never compromise customer data ownership, financial ledger correctness, auditability, or safe business continuity.
