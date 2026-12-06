@@ -2901,3 +2901,32 @@ Offline and performance:
 - Use indexed normalized fields and carefully designed search indexes for reference numbers, names, dates, amounts, branches, and statuses; apply rate limits and query validation to prevent abuse.
 - Newly created or changed remittances remain marked pending synchronization until accepted by the authoritative server. Search results must distinguish pending, posted, and reconciled states.
 - AI may assist with natural-language search only by translating the request into the same permission-filtered query; it must not bypass access controls or disclose restricted records.
+
+
+## Remittance Customer Status Notifications — Product Decision
+
+NEXORA will support optional, consent-based notifications to senders and recipients about relevant remittance lifecycle events, subject to available channels, provider support, and applicable law.
+
+### Events and channels
+- Configurable notifications may be sent for remittance registration/acceptance, dispatch or transfer to the destination branch/agent, readiness for payout, successful payout, partial payout where applicable, cancellation/refund status, and material delays or exceptions.
+- Support SMS and WhatsApp through approved providers/integrations where available. In-app notifications may also be used for authenticated users.
+- Channel availability, delivery receipts, provider limits, and costs must be explicit; do not claim delivery merely because a message was queued or submitted.
+- Allow organization-level templates and language selection (Dari, Pashto, English), with recipient contact preferences and opt-out handling where legally required.
+
+### Consent, privacy, and message content
+- Record the recipient's/sender's communication preference, consent or other lawful basis, channel, timestamp, and source; provide a way to update preferences.
+- Verify contact details and avoid sending to an unverified or reassigned number without appropriate safeguards.
+- Use minimal, non-sensitive message content: a generic status update and a non-sensitive reference or secure instruction to check through an authorized channel.
+- Do not include Tazkira/identity numbers, full account details, authentication codes, sensitive financial breakdowns, or unnecessary personal information in SMS/WhatsApp messages.
+- Do not treat a delivered/read notification as proof of recipient identity, payment, payout, or legal acknowledgement.
+
+### Reliability, audit, and security
+- Use an asynchronous transactional outbox so notifications are queued only after the relevant business event is committed; retries must be idempotent and must not duplicate financial actions.
+- Track queued, submitted, provider-accepted, delivered (when provider confirms), failed, and suppressed/opted-out states separately.
+- Record template/version, channel, destination in masked form, provider reference, timestamps, delivery outcome, and triggering remittance event in the audit/notification history, while minimizing retained personal data.
+- Protect provider credentials in a secrets manager/environment configuration; never store credentials, OTPs, or provider secrets in remittance records or logs.
+- Apply organization/branch permissions to notification history and contact data. Prevent unauthorized staff from changing recipient contact details or communication preferences.
+- Offline operations may queue notification intents locally, but dispatch should occur only after the authoritative remittance event is accepted; stale or rejected events must not trigger misleading status messages.
+- Provide retry/backoff, provider outage handling, rate limits, template review, and safeguards against message abuse or enumeration.
+
+AI may help draft or translate templates for human approval, but must not independently change recipient contact details, consent, or communication preferences, nor send messages that bypass the approved notification workflow. Validate Afghan telecom, privacy, consumer-protection, and provider terms before production activation.
