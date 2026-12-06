@@ -528,7 +528,7 @@ def dashboard_api(request, organization_id):
         cashboxes = cashboxes.filter(branch=branch)
         rates = rates.filter(Q(branch__isnull=True) | Q(branch=branch))
         customers = customers  # Customers are organization-wide.
-    recent = transactions.select_related("from_currency", "to_currency", "branch").order_by("-created_at")[:10]
+    recent = transactions.select_related("from_currency", "to_currency", "branch", "customer").order_by("-created_at")[:10]
     summary = transactions.aggregate(
         total=Count("id"),
         posted=Count("id", filter=Q(status=ExchangeTransaction.Status.POSTED)),
@@ -548,6 +548,7 @@ def dashboard_api(request, organization_id):
         "recent_transactions": [{
             "id": str(item.id), "reference": item.reference, "kind": item.kind,
             "status": item.status, "branch": item.branch.name,
+            "customer_name": item.customer.full_name if item.customer else "",
             "from_amount": str(item.from_amount), "from_currency": item.from_currency_id,
             "to_amount": str(item.to_amount), "to_currency": item.to_currency_id,
             "created_at": item.created_at,
