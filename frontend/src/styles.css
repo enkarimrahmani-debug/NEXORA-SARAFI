@@ -22,3 +22,8 @@
 .table-action{border:1px solid var(--gold);background:#d9ad621a;color:var(--gold);border-radius:7px;padding:6px 9px;font:10px Vazirmatn;cursor:pointer;white-space:nowrap}
 .table-action.danger{border-color:#b65b62;background:#b65b6218;color:#e58c92}
 .table-action:hover{filter:brightness(1.12)}
+
+.staff-search-results{display:grid;gap:7px;max-height:220px;overflow:auto;margin:12px 0}
+.staff-result{display:grid;text-align:right;gap:3px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface2);color:var(--text);cursor:pointer}
+.staff-result small{color:var(--muted);font-size:10px}
+.staff-result.selected{border-color:var(--gold);background:#d9ad6218}
