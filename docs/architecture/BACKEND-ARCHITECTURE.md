@@ -2574,3 +2574,45 @@ NEXORA will support denomination-level cash counting when opening, closing, tran
 - Use stable identifiers, version checks, and idempotent sync; conflicting confirmed counts or adjustments require explicit review, never last-write-wins.
 - AI may highlight unusual denomination patterns or repeated discrepancies for human investigation, but must not alter counts, assign blame, or post adjustments.
 - Preserve a clear distinction between a physically counted amount and a reconciled, authoritative cashbox balance.
+
+
+## Bank Chequebook Inventory, Cheque Leaf Issuance, and Printing — Product Decision
+
+NEXORA will extend bank account and cheque management with controlled chequebook inventory, cheque-leaf assignment, and printable cheque preparation. This supplements the existing incoming/outgoing cheque lifecycle; it does not replace bank authorization, signature requirements, or bank-side clearing.
+
+### Chequebook and cheque-leaf inventory
+- Register each chequebook against a specific bank account, including bank and branch, masked account reference, book reference, serial-number range, receipt date, and custody status.
+- Track each cheque leaf by unique cheque number and book, with statuses such as unused, reserved, prepared, issued, presented, cleared, voided, cancelled, lost, or blocked.
+- Enforce cheque-number uniqueness per bank account and prevent duplicate assignment or reuse.
+- Record who receives, holds, prepares, approves, prints, issues, or voids each leaf, with timestamps and handover evidence.
+- Support stock counts and reconciliation of unused, issued, voided, and missing cheque leaves.
+- Provide lost/stolen cheque workflows and record bank notification and confirmation. Internal blocking must not be represented as a bank-side stop-payment unless confirmed by the bank.
+
+### Cheque preparation and printing
+- Prepare cheques using approved templates configured for the bank/account and cheque format, including payee, amount in digits and words, currency where supported, issue date, and permitted reference fields.
+- Support localized amount-in-words rendering where the bank's format permits; require preview and human verification before printing.
+- Allow alignment calibration and test printing without consuming a live cheque number.
+- Restrict template changes to authorized administrators; version templates and retain the version used for each issued cheque.
+- Support print, reprint, and void workflows. Control and audit every print attempt to prevent accidental duplicate presentation.
+- Do not store or reproduce handwritten signatures, bank credentials, PINs, OTPs, or bank security features in ordinary templates. Any signature integration requires separate bank and legal approval.
+
+### Approval, issuance, and accounting controls
+- Require maker-checker approval based on configurable amount, account, branch, and risk thresholds before issuance.
+- Separate preparation, approval, physical custody, and issuance where policy requires dual control.
+- Link each cheque to its underlying payable, expense, transfer, payroll, or other approved obligation and prevent duplicate settlement.
+- Preserve lifecycle statuses including presented, cleared, returned, and bounced.
+- A printed or signed cheque is not proof of payment; recognize settlement only after authoritative bank confirmation and reconciliation.
+- Record voids, cancellations, replacements, and stop-payment requests as linked events; never delete or recycle a cheque number.
+- Reconcile cleared cheques with bank statements and the accounting ledger using unique references and idempotent processing.
+
+### Permissions, privacy, and audit
+- Apply role- and branch-scoped permissions to chequebook registration, leaf custody, preparation, approval, printing, issuance, voiding, and reconciliation.
+- Mask bank account details by default and restrict cheque images and payee/payment data to authorized roles.
+- Audit inventory movements, custody handovers, template changes, previews, print attempts, approvals, issuance, voiding, lost-cheque reports, and reconciliation.
+- Provide reports for chequebook stock, unused leaves, issued/outstanding/cleared/returned cheques, voided leaves, and missing inventory.
+
+### Offline and legal safeguards
+- Offline preparation may create a clearly marked pending record, but final approval and authoritative issuance must follow server-side controls; prevent two devices from assigning the same cheque leaf.
+- Use stable identifiers, version checks, and idempotency; conflicts involving cheque numbers, approvals, custody, or settlement require explicit review, never last-write-wins.
+- AI may detect duplicate references or unusual issuance patterns for human review, but must not approve, sign, issue, cancel, or confirm settlement.
+- Validate cheque formats, negotiability, authorized signatories, bank-specific requirements, and applicable Afghan law with the relevant bank and legal advisers before production use.
