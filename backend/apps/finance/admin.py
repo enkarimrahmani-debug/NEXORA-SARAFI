@@ -77,6 +77,15 @@ class LedgerEntryAdmin(admin.ModelAdmin):
     list_display = ("journal", "branch", "account_code", "currency", "debit", "credit")
     readonly_fields = ("id", "created_at")
 
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
 
 @admin.register(AuditEvent)
 class AuditEventAdmin(admin.ModelAdmin):
