@@ -40,6 +40,14 @@ class ExchangeRate(models.Model):
             models.CheckConstraint(condition=Q(buy_rate__gt=0) & Q(sell_rate__gt=0), name="rate_values_positive"),
         ]
 
+    def save(self, *args, **kwargs):
+        if self.pk and ExchangeRate.objects.filter(pk=self.pk).exists():
+            raise ValueError("Exchange rates are historical records; create a new rate instead.")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValueError("Exchange rates cannot be deleted; deactivate them instead.")
+
     def clean(self):
         from django.core.exceptions import ValidationError
         if self.branch_id and self.organization_id and self.branch.organization_id != self.organization_id:
