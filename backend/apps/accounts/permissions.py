@@ -11,7 +11,7 @@ PERMISSION_CATALOG = {
     "customers.view": "View customer records",
     "customers.manage": "Create and update customer records",
     "rates.view": "View exchange rates",
-    "rates.manage": "Create and update exchange rates",
+    "rates.manage": "Create and deactivate exchange rates",
     "cashboxes.view": "View cashboxes and balances",
     "cashboxes.manage": "Manage cashboxes",
     "accounting.view": "View accounting records",
@@ -20,7 +20,7 @@ PERMISSION_CATALOG = {
     "branches.view": "View permitted branches",
     "branches.manage": "Create and manage organization branches",
     "staff.view": "View organization staff",
-    "staff.manage": "Invite staff and manage memberships",
+    "staff.manage": "Add existing users and manage staff memberships",
     "roles.manage": "Create roles and assign permissions",
     "settings.manage": "Manage organization settings",
 }
