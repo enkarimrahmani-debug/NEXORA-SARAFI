@@ -881,3 +881,30 @@ Preference and behavior:
 - Test Light, Dark, and System/Automatic on web, Android, and iOS, including RTL Dari/Pashto layouts, charts, dialogs, and mixed-language content.
 
 Exact color tokens, branding rules, chart palettes, contrast targets, and whether organization administrators may set a recommended default remain design-system decisions for the UI design phase.
+
+
+## Sign-In Screen and Authentication Experience — Product Decision
+
+The NEXORA SARAFI sign-in experience will provide a secure, multilingual entry point for authorized organization users across supported clients.
+
+Planned capabilities:
+- Allow sign-in using the user's configured username or email address together with their password.
+- Provide an accessible show/hide password control; keep password input masked by default.
+- Support the configured two-factor authentication flow, including TOTP verification for accounts where 2FA is enabled or required by organization policy.
+- Provide language selection for Dari, Pashto, and English before authentication, with correct RTL/LTR layout.
+- Provide Light, Dark, and System/Automatic appearance selection on the sign-in screen, respecting platform support.
+- Provide a password-recovery workflow that verifies control of an approved recovery channel and does not disclose whether an account exists; recovery must not bypass 2FA or privileged-account safeguards.
+- Display the exchange organization's approved name and logo when the sign-in endpoint is associated with a known organization/tenant. Do not expose private organization data before authentication.
+- Support a safe organization-identification step where a deployment serves multiple organizations; do not rely on an untrusted logo/name value as proof of tenant identity.
+- Provide clear validation and security messages in all supported languages without revealing sensitive authentication details.
+- Include appropriate session/device security, rate limiting, brute-force protections, audit events, and secure handling of authentication errors.
+- Ensure sign-in remains usable on supported web and mobile clients, including constrained/offline deployments; clearly explain when authentication requires access to the authoritative local server.
+- Do not store passwords in plaintext, log passwords or TOTP codes, or send credentials through insecure channels.
+
+Security and operational safeguards:
+- Enforce authentication and authorization on the backend; frontend controls are never a security boundary.
+- Use generic failure responses where needed to reduce account enumeration and apply configurable throttling/lockout protections that avoid easy denial-of-service abuse.
+- Password reset tokens must be random, short-lived, single-use, and securely stored; recovery actions must be audited.
+- 2FA enrollment, reset, recovery-code use, and disabling must require appropriate re-authentication and policy checks.
+- Organization branding and tenant selection must be resolved safely and must not permit cross-organization account discovery.
+- Exact password policy, recovery channels, session lifetime, lockout thresholds, organization discovery method, and trusted-device policy remain security decisions to validate before implementation.
