@@ -113,7 +113,7 @@ function ModulePage({page,query,setQuery,notify,organization}){
  React.useEffect(()=>{
   if(!organization?.id||page==="settings"){setRemote(null);return;}
   let active=true;
-  setLoading(true);setError("");
+  setRemote(null);setLoading(true);setError("");
   const base=`/api/organizations/${organization.id}`;
   const get=async(path)=>{
    const response=await fetch(path,{credentials:"same-origin"});
