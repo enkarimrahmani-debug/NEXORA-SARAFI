@@ -94,3 +94,8 @@ Added cashbox-linked draft transactions, atomic posting to balanced multi-curren
 ## Finance hardening increment
 
 Added shared currency catalog API and seed command, customer detail/update API, transaction summary reporting, one-time cashbox opening balances, currency precision/rate amount checks, timezone-aware rate timestamps, cashbox locking and insufficient-funds checks during posting, model/admin protections for posted financial records, and audit-chain verification/tamper-detection coverage. All additions are committed but remain unexecuted and untested in the local environment.
+
+
+## Organization staff management increment
+
+Added tenant-scoped staff listing, linking an existing user account to an organization as a member, and activating/suspending non-primary memberships. Staff listing returns assigned roles and branch IDs; the existing role and branch-assignment endpoints complete the initial access-management flow. New membership and status changes are audited. Invitation emails and self-service invitation acceptance are not yet implemented.
