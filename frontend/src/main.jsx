@@ -71,7 +71,7 @@ function DashboardApp({user,onLogout}){
   <main className="main">
    <header className="topbar"><div className="crumb"><span>{organization?.name||"NEXORA"}</span><b>/</b><strong>{title}</strong></div><div className="top-actions"><span className="date">یک‌شنبه، ۱۵ قوس ۱۴۰۵</span><button className="icon-btn" onClick={()=>setDark(!dark)} title="تغییر پوسته">{dark?"☼":"☾"}</button><select value={lang} onChange={e=>setLang(e.target.value)} aria-label="زبان"><option>دری</option><option>پشتو</option><option>English</option></select><button className="icon-btn notice" onClick={()=>notify("اعلان تازه‌ای وجود ندارد")}>♧<i/></button></div></header>
    <div className="content">
-    <div className="page-heading"><div><div className="eyebrow">مرکز مدیریت مالی</div><h1>{title}</h1><p>{organization?`خوش آمدید؛ اطلاعات ${organization.name} از سرور دریافت می‌شود.`:"برای این حساب هنوز سازمان فعالی ثبت نشده است."}</p>{dataLoading&&<small>در حال دریافت اطلاعات زنده…</small>}{dataError&&<small className="auth-error">{dataError}</small>}</div><div className="heading-actions"><button className="btn secondary" onClick={()=>notify("گزارش آماده چاپ نیست؛ این نسخه نمایشی است")}>⇩ <span>دریافت گزارش</span></button>{page==="dashboard"||page==="transactions"?<button className="btn primary" onClick={()=>setShowDeal(true)}>＋ <span>ثبت معامله جدید</span></button>:page==="customers"?<button className="btn primary" onClick={()=>setShowCustomer(true)}>＋ <span>ثبت مشتری</span></button>:<button className="btn primary" onClick={()=>notify("فرم این بخش در مرحله بعد تکمیل می‌شود.")}>＋ <span>افزودن مورد</span></button> }</div></div>
+    <div className="page-heading"><div><div className="eyebrow">مرکز مدیریت مالی</div><h1>{title}</h1><p>{organization?`خوش آمدید؛ اطلاعات ${organization.name} از سرور دریافت می‌شود.`:"برای این حساب هنوز سازمان فعالی ثبت نشده است."}</p>{dataLoading&&<small>در حال دریافت اطلاعات زنده…</small>}{dataError&&<small className="auth-error">{dataError}</small>}</div><div className="heading-actions"><button className="btn secondary" onClick={()=>notify("گزارش آماده چاپ نیست؛ این نسخه نمایشی است")}>⇩ <span>دریافت گزارش</span></button>{page==="dashboard"||page==="transactions"?<button className="btn primary" onClick={()=>setShowDeal(true)}>＋ <span>ثبت معامله جدید</span></button>:page==="customers"?<button className="btn primary" onClick={()=>setShowCustomer(true)}>＋ <span>ثبت مشتری</span></button>:page==="rates"?<button className="btn primary" onClick={()=>setShowRate(true)}>＋ <span>ثبت نرخ ارز</span></button>:<button className="btn primary" onClick={()=>notify("فرم این بخش در مرحله بعد تکمیل می‌شود.")}>＋ <span>افزودن مورد</span></button> }</div></div>
     {!organization&&!dataLoading?<OrganizationSetup onCreated={async()=>{const response=await fetch("/api/me/context/",{credentials:"same-origin"});const context=await response.json();setOrganizations(context.organizations||[]);setOrganization(context.organizations?.[0]||null);}}/>:page==="dashboard"?<>
      <div className="stats">
       <Stat icon="⇄" label="معاملات امروز" value={number(dashboardData?.summary?.transactions_today)} suffix="معامله" trend="زنده" sub="بر اساس ثبت سرور" />
@@ -88,6 +88,7 @@ function DashboardApp({user,onLogout}){
     <footer>© ۱۴۰۵ NEXORA SARAFI <span>{dashboardData?"اطلاعات داشبورد از API دریافت شده است":"در انتظار اتصال به اطلاعات سازمان"}</span></footer>
    </div>
   </main>
+  {showRate&&<RateCreateModal organization={organization} onClose={()=>setShowRate(false)} onCreated={()=>{setShowRate(false);setRefreshKey(v=>v+1);notify("نرخ ارز ثبت شد.");}}/>}
   {showCustomer&&<CustomerCreateModal organization={organization} onClose={()=>setShowCustomer(false)} onCreated={()=>{setShowCustomer(false);setRefreshKey(v=>v+1);notify("مشتری با موفقیت ثبت شد.");}}/>}
   {showDeal&&<TransactionCreateModal organization={organization} onClose={()=>setShowDeal(false)} onCreated={()=>{setShowDeal(false);setRefreshKey(v=>v+1);notify("معامله به‌صورت پیش‌نویس در دیتابیس ثبت شد.");}}/>}
   {toast&&<div className="toast">✓ {toast}</div>}
@@ -212,6 +213,68 @@ function ModulePage({page,query,setQuery,notify,organization,refreshKey,onRefres
 
 
 
+
+
+
+function RateCreateModal({organization,onClose,onCreated}){
+ const [branches,setBranches]=useState([]);
+ const [currencies,setCurrencies]=useState([]);
+ const [branchId,setBranchId]=useState("");
+ const [base,setBase]=useState("USD");
+ const [quote,setQuote]=useState("AFN");
+ const [buy,setBuy]=useState("");
+ const [sell,setSell]=useState("");
+ const [busy,setBusy]=useState(false);
+ const [loading,setLoading]=useState(true);
+ const [error,setError]=useState("");
+ React.useEffect(()=>{
+  let active=true;
+  (async()=>{
+   try{
+    const baseUrl=`/api/organizations/${organization.id}`;
+    const [br,cu]=await Promise.all([
+     fetch(baseUrl+"/branches/",{credentials:"same-origin"}).then(r=>r.json()),
+     fetch("/api/currencies/",{credentials:"same-origin"}).then(r=>r.json())
+    ]);
+    if(!active)return;
+    setBranches(br.branches||[]);setCurrencies(cu.currencies||[]);
+    if(!(cu.currencies||[]).some(c=>c.code==="USD"))setBase(cu.currencies?.[0]?.code||"");
+    if(!(cu.currencies||[]).some(c=>c.code==="AFN"))setQuote(cu.currencies?.[1]?.code||"");
+   }catch(err){if(active)setError(err.message||"بارگذاری ارزها ناموفق بود.");}
+   finally{if(active)setLoading(false);}
+  })();
+  return ()=>{active=false;};
+ },[organization?.id]);
+ React.useEffect(()=>{if(base===quote)setQuote(currencies.find(c=>c.code!==base)?.code||"");},[base,currencies,quote]);
+ async function submit(e){
+  e.preventDefault();setBusy(true);setError("");
+  try{
+   const csrfResponse=await fetch("/api/auth/csrf/",{credentials:"same-origin"});
+   const csrf=await csrfResponse.json();
+   const response=await fetch(`/api/organizations/${organization.id}/rates/`,{
+    method:"POST",credentials:"same-origin",
+    headers:{"Content-Type":"application/json","X-CSRFToken":csrf.csrfToken},
+    body:JSON.stringify({branch_id:branchId||null,base_currency:base,quote_currency:quote,buy_rate:buy,sell_rate:sell,effective_at:new Date().toISOString()})
+   });
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.detail||"ثبت نرخ انجام نشد.");
+   onCreated(data);
+  }catch(err){setError(err.message||"خطا در ثبت نرخ.");}
+  finally{setBusy(false);}
+ }
+ return <div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&!busy&&onClose()}>
+  <form className="modal" onSubmit={submit}>
+   <div className="modal-head"><div><h2>ثبت نرخ ارز</h2><p>نرخ به‌صورت سازمانی یا مخصوص یک شعبه ثبت می‌شود.</p></div><button type="button" className="icon-btn" onClick={onClose}>×</button></div>
+   {loading?<p>در حال دریافت فهرست ارزها…</p>:<>
+    <label>دامنه نرخ</label><select value={branchId} onChange={e=>setBranchId(e.target.value)}><option value="">تمام سازمان</option>{branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select>
+    <div className="form-grid"><div><label>ارز پایه</label><select value={base} onChange={e=>setBase(e.target.value)}>{currencies.map(c=><option key={c.code} value={c.code}>{c.code} · {c.name}</option>)}</select></div><div><label>ارز مقابل</label><select value={quote} onChange={e=>setQuote(e.target.value)}>{currencies.filter(c=>c.code!==base).map(c=><option key={c.code} value={c.code}>{c.code} · {c.name}</option>)}</select></div></div>
+    <div className="form-grid"><div><label>نرخ خرید</label><input type="number" min="0" step="any" value={buy} onChange={e=>setBuy(e.target.value)} required/></div><div><label>نرخ فروش</label><input type="number" min="0" step="any" value={sell} onChange={e=>setSell(e.target.value)} required/></div></div>
+   </>}
+   {error&&<div className="auth-error" role="alert">{error}</div>}
+   <div className="modal-actions"><button type="button" className="btn secondary" onClick={onClose} disabled={busy}>انصراف</button><button className="btn primary" disabled={busy||loading||!currencies.length}>{busy?"در حال ثبت…":"ثبت نرخ"}</button></div>
+  </form>
+ </div>;
+}
 
 function CustomerCreateModal({organization,onClose,onCreated}){
  const [customerNo,setCustomerNo]=useState("");
