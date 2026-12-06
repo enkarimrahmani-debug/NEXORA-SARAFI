@@ -73,3 +73,5 @@ A branch-scoped transaction summary is available at `GET /api/organizations/{org
 Customer creation/update, exchange-rate creation, cashbox creation, and draft transaction creation are also written to the audit chain; financial writes and their audit events are grouped in database transactions where implemented.
 
 The organization dashboard endpoint `GET /api/organizations/{organization_id}/dashboard/` returns tenant/branch-scoped transaction counts, active customer and cashbox counts, recent transactions, and latest exchange rates. Optional `branch_id` narrows branch-specific data while organization-wide customers and global rates remain visible.
+
+Reversal locks the involved cashboxes and checks that the original source cashbox still holds the amount being returned. If those funds have already been spent, the reversal is rejected rather than silently creating a negative cashbox balance; an authorized adjustment workflow is needed first.
