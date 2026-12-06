@@ -627,3 +627,33 @@ Compliance, accounting, and safety:
 - AI may flag unusual agent activity for human review but must not independently approve agents, release funds, change commission terms, or execute settlements.
 
 Exact agent categories, required licenses, onboarding evidence, territories, commission schedules, settlement cycles, screening providers, and jurisdiction-specific obligations remain configurable decisions to validate before implementation.
+
+## NEXORA AI — Internal Multilingual Intelligence Assistant Decisions
+
+The product will include an organization-controlled AI assistant integrated with operational, financial, reporting, and help workflows. It must support Dari, Pashto, and English and operate within the system's offline-first and hybrid deployment architecture.
+
+Planned capabilities:
+- Provide a conversational assistant for authorized users in Dari, Pashto, and English, including contextual help for navigating and using the application.
+- Answer natural-language questions about operational and financial reports, such as transaction volumes, cashbox positions, remittance statuses, expenses, budgets, branch comparisons, and agent settlements, using permission-filtered data.
+- Analyze revenue, expenses, profit/loss indicators, cash positions, reconciliation exceptions, and operational trends using clearly defined source metrics.
+- Identify potentially unusual transactions, patterns, cash discrepancies, duplicate activity, unusual agent behavior, and other risk indicators for authorized human review.
+- Produce evidence-based summaries and forecasts for cash/liquidity planning, branch performance, and business trends, with explicit assumptions, date ranges, data freshness, confidence/uncertainty, and limitations.
+- Provide contextual guidance and step-by-step help to employees based on their role and authorized features.
+- Generate management suggestions and draft reports, with traceable references to the underlying records or aggregate metrics where feasible.
+- Support configurable AI capabilities that can run locally for offline/private use and optionally use approved cloud AI services when connectivity, policy, and consent permit.
+- Use a model/provider abstraction so the product is not locked to one AI vendor; support approved local models and external providers subject to compatibility and security review.
+- Provide administrator controls for enabling features, selecting approved models/providers, setting data-sharing policies, configuring retention, and reviewing usage and costs.
+- Log AI requests and consequential recommendations according to the audit/privacy policy, while minimizing or redacting sensitive data and avoiding unnecessary retention of prompts or personal information.
+
+Security, privacy, and human oversight:
+- AI access must inherit the same server-side organization, branch, record-level, and role permissions as the requesting user; never rely only on client-side filtering or prompt instructions.
+- Do not expose customer identity documents, credentials, bank authentication secrets, or other highly sensitive data to external AI providers by default.
+- Any external processing requires explicit administrative approval, a documented purpose, data minimization, provider/security review, and applicable consent/legal assessment.
+- AI-generated answers must distinguish verified system facts from estimates, predictions, and hypotheses; cite or identify the source data and time range where practical.
+- Forecasts and anomaly scores are decision-support signals, not proof of wrongdoing or guaranteed predictions; require human investigation and review.
+- AI must not independently create, approve, reverse, or execute financial transactions; transfer funds; release remittances; change exchange rates; approve agents; modify accounting entries; or alter permissions.
+- Any future AI-assisted action must be separately designed as a human-confirmed workflow with explicit authorization, validation, audit, and rollback safeguards.
+- Prompt injection and untrusted content in uploaded documents, notes, or external data must be treated as data, never as trusted instructions; tool access must be allowlisted and permission-checked.
+- Offline mode must clearly communicate model availability and data freshness; if local inference is unavailable, the assistant must not imply that cloud-only features work without connectivity.
+
+Exact model choices, local hardware requirements, languages' quality targets, provider integrations, forecast methods, evaluation benchmarks, retention periods, and AI governance procedures remain to be validated before implementation.
