@@ -925,3 +925,35 @@ The main NEXORA SARAFI dashboard will adapt its widgets, summaries, shortcuts, a
 - Role or permission changes must take effect on subsequent authorized requests and must not leave sensitive data available through stale client-side dashboard caches.
 
 Dashboard acceptance tests must verify organization isolation, branch isolation, custom-role permissions, multi-branch assignments, exports, cached/offline behavior, and access revocation. Exact widgets and KPI visibility remain configurable by role and organization policy.
+
+
+## Audit Trail and User Activity History — Product Decision
+
+NEXORA SARAFI will maintain a secure, tamper-evident audit trail for important security, administrative, operational, and financial activities.
+
+Events to record include, as applicable:
+- Authentication and account security events, including sign-in success/failure, 2FA enrollment and recovery, session/device changes, and password recovery.
+- Creation and permitted changes to customers, identity/KYC records, agents, suppliers, contracts, assets, expenses, budgets, and other business records.
+- Financial transaction lifecycle events, including creation, submission, approval, rejection, posting, reversal, cancellation, and reconciliation.
+- Currency-rate creation, amendment before approval, approval, publication, expiry, and branch override.
+- Cashbox opening/closing, cash counts, cash movements, transfers, discrepancies, and approvals.
+- Remittance creation, approval, payout/collection, settlement, cancellation, and reconciliation.
+- Accounting journal creation, posting, reversal, period closing, and controlled adjustments.
+- User, role, permission, branch membership, organization setting, and security-policy changes.
+- Document upload, viewing, download, replacement, and authorized deletion for sensitive records.
+- Report generation/export, backup/restore operations, synchronization acceptance/rejection/conflicts, and privileged administrative actions.
+
+Each audit event should capture the relevant actor (user or system/service identity), organization and branch scope, event type/action, target record reference, timestamp, outcome, and correlation/operation identifier. Where appropriate, capture device/server identity, source context, approval/reason details, and a carefully minimized before/after change summary.
+
+Integrity and access safeguards:
+- Audit records must be append-only for ordinary application users and must not be editable or deletable through normal business interfaces.
+- Protect audit storage against tampering, unauthorized access, and accidental loss; evaluate cryptographic integrity chaining/signing and restricted separate storage as defense in depth.
+- Restrict audit viewing and export to explicitly authorized roles, with sensitive fields masked according to permission and privacy policy.
+- Record access to audit logs and audit exports themselves where appropriate.
+- Never record passwords, TOTP values, recovery codes, session tokens, API secrets, or full payment/security credentials. Avoid copying full identity documents or unnecessary sensitive personal data into audit events.
+- Ensure audit events are committed reliably with the relevant business operation where required; failed financial posting must not create a misleading success event.
+- Support filtering and review by date/time, actor, branch, event category, target record, and outcome, subject to authorization.
+- Preserve audit history across offline synchronization, retries, and conflict resolution using unique event/operation identifiers; prevent duplicate audit entries from retries.
+- Define retention, archival, legal hold, export, and secure disposal rules according to applicable legal and operational requirements.
+
+Audit logs are evidence of system activity, not a substitute for accounting ledgers or transaction records. Exact event taxonomy, retention periods, integrity technology, and administrator access policy must be finalized and validated before production.
