@@ -247,3 +247,33 @@ class FinanceAPITests(TestCase):
         self.assertEqual(transactions.data["transactions"][0]["customer_name"], "Customer Label")
         cashboxes = self.client.get(f"/api/organizations/{self.org.id}/cashboxes/")
         self.assertEqual(cashboxes.data["cashboxes"][0]["branch_name"], "Main")
+
+
+    def test_staff_can_use_reciprocal_rate_for_reverse_currency_direction(self):
+        staff = get_user_model().objects.create_user(username="inverse-rate-staff", password="test-pass-123")
+        membership = OrganizationMembership.objects.create(
+            organization=self.org, user=staff, status="active", is_primary_admin=False,
+        )
+        UserBranchAccess.objects.create(membership=membership, branch=self.branch)
+        role = Role.objects.create(organization=self.org, name="Inverse Cashier", code="inverse-cashier")
+        for code in ("transactions.create",):
+            permission, _ = Permission.objects.get_or_create(code=code, defaults={"description": code})
+            RolePermission.objects.create(role=role, permission=permission)
+        MembershipRole.objects.create(membership=membership, role=role)
+        ExchangeRate.objects.create(
+            organization=self.org, branch=self.branch, base_currency=self.usd,
+            quote_currency=self.afn, buy_rate="70", sell_rate="71",
+            effective_at="2026-12-06T10:00:00+04:30",
+        )
+        self.client.force_authenticate(staff)
+        response = self.client.post(
+            f"/api/organizations/{self.org.id}/transactions/",
+            {
+                "branch_id": str(self.branch.id), "reference": "TX-INVERSE-1", "kind": "buy",
+                "from_currency": "AFN", "to_currency": "USD",
+                "from_cashbox_id": str(self.afn_cashbox.id), "to_cashbox_id": str(self.usd_cashbox.id),
+                "from_amount": "71", "rate": "0.0140845070", "to_amount": "1",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201)
