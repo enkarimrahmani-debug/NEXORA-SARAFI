@@ -2652,3 +2652,37 @@ NEXORA will support controlled records for temporary safekeeping of customer-own
 - AI may help classify a description or flag overdue cases for human review, but must not decide ownership, approve acceptance, open sealed property, or authorize release.
 - Do not accept prohibited, hazardous, illegal, or inadequately documented property. Define prohibited-item screening and escalation procedures.
 - Before production, obtain Afghan legal review of the exchange's authority to hold customer property, contract terms, liability, insurance, customer consent, AML/CTF implications, privacy, retention, and dispute procedures. The feature must not imply that customer property is insured or guaranteed unless this is contractually and legally confirmed.
+
+
+## Lost-and-Found Property and Customer Return — Product Decision
+
+NEXORA will provide a controlled lost-and-found register for money, documents, and other property discovered at an exchange location. The workflow records custody and investigation; it does not itself establish ownership or authorize use of found property.
+
+### Intake and case registration
+- Create a unique case reference and record the discovery date/time, branch, exact internal location, finder, witnesses, item category, description, quantity, apparent condition, and any identifying marks.
+- Record cash and each currency separately; do not combine unlike currencies or treat found funds as exchange working capital.
+- Permit photographs or supporting evidence where lawful and necessary, stored privately with encryption and access controls.
+- Keep sensitive details, exact storage location, and identifying clues restricted so a claimant can provide independent proof rather than simply repeat public details.
+- Record whether the item may be linked to a customer, transaction, remittance, employee, or existing safekeeping case without assuming the link proves ownership.
+
+### Custody, investigation, and claim handling
+- Support statuses such as newly found, awaiting review, secured in custody, possible owner identified, claim submitted, under investigation, approved for return, returned, disputed, transferred to lawful authority, and closed.
+- Require a receipt and, where policy requires, two-person verification when found property is accepted, moved, counted, or returned.
+- Allow a potential owner to submit a claim with supporting evidence; record the claim without exposing restricted item details.
+- Require an authorized reviewer to assess evidence and record the decision and reasons. Conflicting claims must be escalated and must not be resolved automatically.
+- Verify claimant identity and authority before return; record the recipient, handover time, condition, quantity, acknowledgement, and witnesses.
+- Support unclaimed, disputed, damaged, or suspected-criminal-property escalation according to a legally reviewed policy. Never automatically confiscate, spend, convert, or transfer found money or property to the exchange.
+
+### Permissions, accounting, audit, and reporting
+- Apply organization/branch-scoped permissions for registration, custody, investigation, claim review, approval, return, and export.
+- Keep found property separate from cashbox balances, customer account balances, revenue, and ordinary inventory until ownership and lawful accounting treatment are established.
+- If a legally approved accounting entry is required, use a designated suspense/clearing workflow with maker-checker approval and immutable ledger records; do not recognize found cash as income by default.
+- Audit every case change, evidence view/download, custody movement, claim, decision, approval, handover, and export.
+- Provide aging and status reports by branch, category, custodian, and case age while limiting exposure of personal information.
+
+### Offline, AI, and legal safeguards
+- Offline discovery records may be captured as pending; authoritative custody acceptance, ownership decisions, and release require server validation and required approvals.
+- Synchronize with stable case/event IDs, version checks, and idempotency. Conflicting custody or claim events require explicit review, never last-write-wins.
+- AI may help detect possible matches or summarize evidence for an authorized human reviewer, but must not decide ownership, reject a claim, or authorize release.
+- Define procedures for suspected stolen property, sensitive identity documents, cash, hazardous/prohibited items, and referral to competent authorities.
+- Obtain Afghan legal review of finder obligations, custody periods, reporting duties, claimant verification, unclaimed property, privacy, and any required notification to authorities before production use.
