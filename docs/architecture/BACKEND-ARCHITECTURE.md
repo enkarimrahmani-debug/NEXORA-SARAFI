@@ -2174,3 +2174,37 @@ NEXORA will support configurable customer segments and service profiles, such as
 - Ensure segment criteria are documented, consistently applied, periodically reviewed, and do not serve as a proxy for protected or sensitive personal characteristics.
 - This feature organizes customer relationships and service levels; it does not confer regulatory status or exemption from compliance obligations.
 
+## Exchange Rate Board, Display, and Print Layouts — Product Decision
+
+NEXORA will provide a configurable exchange-rate board for displaying approved buy and sell rates across supported currencies. The board is intended for in-branch customer information, internal monitoring, printing, and compatible television/monitor displays.
+
+### Rate board content and configuration
+- Display currency name/code, buy rate, sell rate, applicable unit, effective time, and last update time.
+- Support organization-wide and branch-specific published rate boards, using only rates approved for the relevant scope.
+- Allow authorized administrators to configure which currencies appear, their order, labels, decimal precision, rounding presentation, and optional explanatory notes.
+- Clearly distinguish buy and sell rates; never show an indicative, expired, draft, or pending-approval rate as an active approved rate.
+- Show the rate's effective timestamp and a visible stale/expired indicator when its configured validity period has elapsed.
+- Support the organization's selected display language (Dari, Pashto, or English), correct RTL/LTR layout, localized digits where configured, and readable typography.
+- Allow an optional public-facing disclaimer that displayed rates are indicative or subject to confirmation, where required by policy.
+
+### Screen and print formats
+- Provide responsive layouts for desktop, tablet, and mobile screens.
+- Provide a dedicated full-screen mode suitable for branch televisions and monitors, with configurable refresh behavior and no exposure of private customer or transaction data.
+- Provide print-friendly layouts for paper display boards and PDF export, with print date/time, branch/organization identity, language, and rate validity information.
+- Support configurable page sizes and compact or large-type layouts; printed/PDF output must remain readable and must not inherit dark-mode backgrounds.
+- Permit optional organization logo and approved branding, while ensuring that branding does not obscure rates or validity notices.
+
+### Publication, approvals, and reliability
+- Only rates that have passed the configured rate approval workflow may be published to customer-facing boards.
+- Preserve rate history and publication history, including who approved/published a rate, scope, and effective period.
+- Provide controlled manual refresh and configurable automatic refresh; display the last successful refresh time.
+- In offline mode, show the last locally available approved rate together with its original timestamp and an explicit offline/stale status; never imply that it is current.
+- Keep board display read-only: viewing, printing, or exporting the board must not create or execute a transaction or modify a rate.
+- Apply role permissions to configuration, publication, PDF export, and print actions; record administrative changes and publication events in audit logs.
+
+### Security and AI boundaries
+- Public or customer-visible display mode must expose only the approved rate-board fields, not internal margins, approval comments, user details, or other confidential configuration.
+- Protect management endpoints with authentication, authorization, rate limiting, and tenant/branch scoping.
+- AI may summarize rate movements or suggest presentation choices, but cannot publish, approve, or change rates.
+- Validate display and print content against the same approved rate source used by the transaction workflow; the rate board is informational and does not itself reserve or guarantee a rate.
+
