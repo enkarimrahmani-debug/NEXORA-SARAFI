@@ -471,3 +471,29 @@ Accounting and governance:
 - Asset records and supporting documents must follow the system's backup, privacy, access-control, and retention policies.
 
 Exact asset categories, label/barcode or QR workflows, depreciation rules, inventory-count frequency, approval thresholds, and accounting integrations remain configurable decisions to validate before implementation.
+
+## Expense and Budget Management Decisions
+
+The system will include expense management and branch-aware budgeting, integrated with approval workflows, document management, HR/payroll, cash management, and double-entry accounting.
+
+Planned capabilities:
+- Record operating expenses such as office rent, utilities, internet, transport, supplies, repairs, security, and approved miscellaneous or emergency expenses.
+- Capture expense category, description, amount, currency, date, payee/vendor, requesting user, organization, branch, payment method, and supporting receipt/invoice documents.
+- Support recurring expenses, due dates, payment schedules, and reminders for authorized users.
+- Allow authorized administrators to define budgets by organization, branch, department, expense category, and period (for example monthly or annually).
+- Support expense requests, configurable approval thresholds, multi-step approvals, rejection reasons, and separation of requester/approver/payment roles where required.
+- Compare approved budgets with committed, approved, paid, and actual expenses; clearly distinguish these statuses and avoid double counting.
+- Provide reports by date range, branch, category, vendor, currency, budget, and payment status, with controlled PDF/Excel/CSV export.
+- Generate alerts for approaching or exceeded budget limits, overdue expenses, unusual spending patterns, and pending approvals.
+- AI may identify anomalies and suggest cost-control reviews with supporting evidence; AI must not approve expenses, initiate payments, or post accounting entries.
+- Enforce organization, branch, role, and record-level permissions; preserve audit history for requests, approvals, edits, payments, and reversals.
+
+Accounting and integration rules:
+- Approved and paid expenses must follow explicit accounting workflows; expense approval alone does not necessarily mean that cash has been paid or that a journal entry is posted.
+- Where an expense is posted, create balanced journal entries atomically and preserve immutable posted records; corrections must use reversal/adjustment workflows.
+- Link payroll expenses to the HR/payroll source record and prevent duplicate expense or journal recognition.
+- Link payments to cashboxes/bank or other payment accounts and reconcile them with the relevant expense record.
+- Store each amount with its currency and use explicit conversion/reporting policies; never sum unlike currencies without a defined conversion basis.
+- Budget commitments, accruals, invoices, approvals, and actual payments must have distinct states and clear reporting definitions.
+
+Exact expense categories, budget periods, approval thresholds, recurring-payment rules, tax treatment, accounting mappings, and local compliance requirements remain configurable decisions to validate before implementation.
