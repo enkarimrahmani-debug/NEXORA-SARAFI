@@ -394,3 +394,29 @@ Dashboard and AI controls:
 - Record access to sensitive dashboard data and AI-generated recommendations where appropriate under the audit policy.
 
 Metric definitions, refresh intervals, alert thresholds, role-specific layouts, and AI data-retention rules remain to be validated before implementation.
+
+
+## Notifications and Alerts Decisions
+
+The system will include an in-app notification center and configurable alerts for authorized users.
+
+Notification categories include:
+- Transaction created, submitted, approved, rejected, reversed, or otherwise requiring attention.
+- Remittance status changes, pending payout, failed settlement, and reconciliation exceptions.
+- Low cashbox balance or configured cash thresholds, cash-count discrepancies, and inter-cashbox transfer events.
+- Exchange-rate changes, rate expiry, and pending rate approval.
+- Suspicious sign-in attempts, security events, permission changes, and 2FA/recovery events.
+- Backup completion or failure, restore activity, offline synchronization delays, and sync conflicts.
+- Approval tasks, overdue reviews, and operational tasks assigned to a user.
+
+Rules and delivery:
+- Notifications must be targeted by organization, branch, role, permission, and/or assigned user; users must never receive data they are not authorized to view.
+- Support read/unread state, priority/severity, timestamps, related-record links, and audit-relevant delivery history.
+- Allow authorized administrators to configure thresholds, event subscriptions, quiet hours, and escalation rules.
+- Critical security and financial alerts must not be silently disabled by ordinary users; administrative overrides and changes must be audited.
+- In-app notifications must work offline where possible, with queued delivery and safe synchronization when connectivity returns.
+- External channels (such as email, SMS, or messaging integrations) are optional future integrations, subject to provider availability, consent, privacy, and security review.
+- Avoid duplicate alerts through stable event identifiers and idempotent processing; retries must not create duplicate notifications.
+- Notification content must avoid exposing sensitive customer or identity-document data on lock screens or external channels.
+
+Delivery guarantees, retention periods, escalation policies, event catalog, and channel providers remain to be specified and validated before implementation.
