@@ -1,6 +1,6 @@
 from decimal import Decimal, InvalidOperation
 from django.utils.dateparse import parse_datetime
-from django.db.models import Q
+from django.db.models import Q, Sum
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -209,8 +209,7 @@ def accounting_balances_api(request, organization_id):
     membership = _membership(request, organization_id, "accounting.view")
     if membership is None:
         return Response({"detail": "Accounting access denied."}, status=403)
-    from django.db.models import Sum, F, ExpressionWrapper, DecimalField
-    from apps.finance.models import LedgerEntry, LedgerJournal
+    from django.db.models import Sum
 
     entries = LedgerEntry.objects.filter(
         journal__organization_id=organization_id,
@@ -287,8 +286,7 @@ def cashbox_balances_api(request, organization_id):
             account_code=f"CASHBOX:{box.id}",
             currency_id=box.currency_id,
         )
-        totals = entries.aggregate(debit=__import__("django.db.models", fromlist=["Sum"]).Sum("debit"),
-                                   credit=__import__("django.db.models", fromlist=["Sum"]).Sum("credit"))
+        totals = entries.aggregate(debit=Sum("debit"), credit=Sum("credit"))
         debit = totals["debit"] or Decimal("0")
         credit = totals["credit"] or Decimal("0")
         result.append({
