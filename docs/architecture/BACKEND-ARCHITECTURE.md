@@ -957,3 +957,29 @@ Integrity and access safeguards:
 - Define retention, archival, legal hold, export, and secure disposal rules according to applicable legal and operational requirements.
 
 Audit logs are evidence of system activity, not a substitute for accounting ledgers or transaction records. Exact event taxonomy, retention periods, integrity technology, and administrator access policy must be finalized and validated before production.
+
+## In-App Help and Learning Center — Product Decision
+
+NEXORA SARAFI will include an integrated help and learning center across the web, Android, and iOS clients.
+
+Planned capabilities:
+- Provide searchable help articles, step-by-step guides, frequently asked questions, troubleshooting instructions, and curated video tutorials.
+- Localize help content in Dari, Pashto, and English, with correct RTL/LTR presentation and a clear fallback when a translation is unavailable.
+- Organize content by application module and user task, including sign-in, customers/KYC, currency rates, transactions, cashboxes, remittances, accounting, reports, synchronization, backup, and security.
+- Offer contextual help links from relevant screens and forms so users can open guidance related to the task they are performing.
+- Filter or recommend help content according to the user's role, branch scope, and permissions; help content must not reveal restricted business information or administrative procedures to unauthorized users.
+- Support text, diagrams, screenshots, and video where useful, with captions/transcripts for video and accessible alternatives for visual instructions.
+- Make essential help articles available offline by allowing authorized clients to cache published content and clearly identify cached content and its last update.
+- Provide content versioning, publication status, review/approval workflow, ownership, update timestamps, and a way for users to report outdated or unclear guidance.
+- Allow authorized administrators or designated content managers to maintain organization-specific guidance without changing the core system's security or financial rules.
+- Keep tutorials and help instructions consistent with the actual application version and configured features; clearly label optional or unavailable features.
+- Provide a support/contact route where enabled by the organization, without exposing private customer records or credentials in support requests.
+
+Security and quality safeguards:
+- Treat all help-center content as instructional material, not as a mechanism to grant permissions or bypass approval workflows.
+- Never instruct users to share passwords, TOTP codes, recovery codes, API secrets, or unredacted identity documents through support channels.
+- Review legally or financially consequential guidance before publication and include applicable version/effective-date information.
+- Apply normal authentication, authorization, privacy, and audit rules to administrative content management and support records.
+- Test search, language switching, RTL/LTR layout, offline access, accessibility, and content-version behavior on web, Android, and iOS.
+
+Exact content ownership, support channels, video hosting/storage, offline cache limits, and review/publishing roles remain to be finalized during the help-center design phase.
