@@ -1,0 +1,27 @@
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
+
+:root {
+  font-family: Vazirmatn, Tahoma, sans-serif;
+  color: #eaf0f7;
+  background: #0b1726;
+  font-synthesis: none;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; }
+.welcome {
+  min-height: 100vh; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center;
+  padding: 32px; background: radial-gradient(circle at top, #183653, #0b1726 62%);
+}
+.mark {
+  width: 76px; height: 76px; display: grid; place-items: center;
+  border: 1px solid #d5ad63; border-radius: 22px; color: #e7c27e;
+  font-size: 38px; font-weight: 800; margin-bottom: 20px;
+}
+.eyebrow { color: #e7c27e; letter-spacing: 0.18em; font-weight: 700; }
+h1 { font-size: clamp(24px, 4vw, 38px); margin: 8px 0; }
+.welcome p:not(.eyebrow) { color: #b8c6d6; }
+.status {
+  margin-top: 18px; padding: 8px 16px; border: 1px solid #34516d;
+  border-radius: 999px; color: #b8d9ca; font-size: 14px;
+}
