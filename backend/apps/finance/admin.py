@@ -48,11 +48,11 @@ class LedgerEntryAdmin(admin.ModelAdmin):
 
 @admin.register(AuditEvent)
 class AuditEventAdmin(admin.ModelAdmin):
-    list_display = ("created_at", "organization", "branch", "actor", "action", "entity_type", "entity_id")
+    list_display = ("sequence", "created_at", "organization", "branch", "actor", "action", "entity_type", "entity_id")
     list_filter = ("organization", "action", "entity_type")
     search_fields = ("entity_id", "event_hash", "previous_hash")
     readonly_fields = (
-        "id", "organization", "branch", "actor", "action", "entity_type",
+        "id", "organization", "branch", "actor", "sequence", "action", "entity_type",
         "entity_id", "payload", "previous_hash", "event_hash", "created_at",
     )
 
