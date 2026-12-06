@@ -497,3 +497,28 @@ Accounting and integration rules:
 - Budget commitments, accruals, invoices, approvals, and actual payments must have distinct states and clear reporting definitions.
 
 Exact expense categories, budget periods, approval thresholds, recurring-payment rules, tax treatment, accounting mappings, and local compliance requirements remain configurable decisions to validate before implementation.
+
+## Suppliers and Business Partners Management Decisions
+
+The system will include a business-partner register for suppliers, service providers, correspondent organizations, and other approved commercial counterparties. Customer records and business-partner records may be linked where a party has multiple roles, but their distinct workflows and permissions must remain clear.
+
+Planned capabilities:
+- Register legal/business name, partner type, registration or license identifiers where applicable, addresses, contact channels, primary contact persons, and internal notes.
+- Maintain contracts, agreements, licenses, invoices, statements, receipts, and other supporting documents through the secure document-management capability.
+- Track supplier purchases, services received, invoices, payments, credit notes, settlements, and related operational records.
+- Maintain accounts payable and receivable balances with explicit currency, due dates, aging, partial payments, and settlement history.
+- Link partner balances to approved accounting sub-ledger/control accounts and reconcile them with posted general-ledger balances.
+- Support payment schedules, reminders, disputed items, overdue balances, and authorized settlement workflows.
+- Provide partner statements and reports by partner, branch, date range, currency, transaction type, and outstanding status, with permission-controlled exports.
+- Record changes to partner details, contracts, credit terms, bank/payment details, approvals, and settlements in the audit trail.
+- Enforce organization and branch access rules; restrict sensitive financial and payment-destination changes to authorized roles and require additional verification/approval where configured.
+- Support duplicate detection using carefully selected business identifiers and normalized contact details, without automatically merging records or exposing one organization's data to another.
+
+Accounting and governance:
+- Partner balances must be derived from traceable source documents and approved postings; avoid maintaining conflicting manually edited balances.
+- Invoices, accruals, payments, credit notes, and settlements must have distinct states and clear links to their accounting entries.
+- Payments and journal postings must be atomic where applicable, idempotent against retries, and corrected through reversal/adjustment workflows rather than editing posted history.
+- Store amounts in their original currencies and apply explicit exchange-rate and reporting-date policies; never aggregate unlike currencies without a defined conversion basis.
+- Validate supplier due diligence, contract requirements, tax treatment, retention, and any applicable regulatory obligations with qualified local professionals before production.
+
+Exact partner categories, required identifiers, credit limits, payment approval thresholds, statement formats, and local legal/tax requirements remain configurable decisions to validate before implementation.
