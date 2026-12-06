@@ -195,6 +195,7 @@ class AuditEvent(models.Model):
     organization = models.ForeignKey("organizations.Organization", on_delete=models.PROTECT, related_name="audit_events")
     branch = models.ForeignKey("branches.Branch", null=True, blank=True, on_delete=models.PROTECT, related_name="audit_events")
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    sequence = models.PositiveBigIntegerField()
     action = models.CharField(max_length=80)
     entity_type = models.CharField(max_length=80)
     entity_id = models.CharField(max_length=80)
@@ -204,7 +205,8 @@ class AuditEvent(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["created_at", "id"]
+        ordering = ["sequence"]
+        constraints = [models.UniqueConstraint(fields=["organization", "sequence"], name="uniq_audit_sequence_per_org")]
         indexes = [models.Index(fields=["organization", "created_at"]), models.Index(fields=["organization", "entity_type", "entity_id"])]
 
     def save(self, *args, **kwargs):
