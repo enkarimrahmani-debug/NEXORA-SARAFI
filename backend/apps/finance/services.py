@@ -4,6 +4,7 @@ import json
 from decimal import Decimal, InvalidOperation
 from django.db import transaction
 from django.utils import timezone
+from django.db.models import Sum
 from apps.finance.models import (
     Cashbox, ExchangeTransaction, LedgerJournal, LedgerEntry, AuditEvent,
 )
@@ -94,6 +95,16 @@ def post_exchange_transaction(*, transaction_id, organization, user):
         raise ValueError("Both source and destination cashboxes are required before posting.")
     if txn.from_cashbox_id == txn.to_cashbox_id:
         raise ValueError("Source and destination cashboxes must be different.")
+    destination_totals = LedgerEntry.objects.filter(
+        journal__organization=organization,
+        journal__status=LedgerJournal.Status.POSTED,
+        account_code=f"CASHBOX:{txn.to_cashbox_id}",
+        currency=txn.to_currency,
+    ).aggregate(debit=Sum("debit"), credit=Sum("credit"))
+    available = (destination_totals["debit"] or Decimal("0")) - (destination_totals["credit"] or Decimal("0"))
+    if available < txn.to_amount:
+        raise ValueError("Insufficient balance in the destination cashbox.")
+
     for box, currency in ((txn.from_cashbox, txn.from_currency), (txn.to_cashbox, txn.to_currency)):
         if not box.is_active or box.organization_id != txn.organization_id or box.branch_id != txn.branch_id:
             raise ValueError("Cashboxes must be active and belong to the transaction branch.")
