@@ -4,7 +4,7 @@ from django.test import TestCase
 from apps.organizations.models import Organization
 from apps.branches.models import Branch
 from apps.finance.models import Currency, LedgerEntry, LedgerJournal, Cashbox, ExchangeTransaction
-from apps.finance.services import post_journal, post_exchange_transaction, reverse_exchange_transaction
+from apps.finance.services import post_journal, post_exchange_transaction, reverse_exchange_transaction, verify_audit_chain
 
 
 class JournalPostingTests(TestCase):
@@ -95,6 +95,10 @@ class JournalPostingTests(TestCase):
         )
         self.assertEqual(reversed_txn.status, ExchangeTransaction.Status.REVERSED)
         self.assertEqual(reversal.entries.count(), 4)
+        self.assertEqual(self.organization.audit_events.count(), 2)
+        valid, invalid_id = verify_audit_chain(self.organization)
+        self.assertTrue(valid)
+        self.assertIsNone(invalid_id)
         original_totals = list(journal.entries.values_list("currency_id", "debit", "credit"))
         reversal_totals = list(reversal.entries.values_list("currency_id", "debit", "credit"))
         self.assertEqual(
