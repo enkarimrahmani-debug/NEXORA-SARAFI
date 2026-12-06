@@ -1975,3 +1975,42 @@ NEXORA will support recording funds or foreign currency temporarily entrusted by
 - Define permitted purposes, custody locations, handover verification, return deadlines, fees (if any), responsibility for loss, and dispute resolution in a signed agreement.
 - Do not market this capability as banking, escrow, guaranteed safekeeping, or a regulated custody product unless the required legal authorization has been verified.
 - This module records custody obligations and evidence; it does not itself grant legal authority to hold or transfer funds.
+
+## Unidentified, Misrouted, Excess, and Short Cash Exception Management — Product Decision
+
+NEXORA will provide a controlled exception register for funds whose ownership, purpose, or correct transaction allocation is temporarily unclear, including unexplained cash overages/shortages, misdirected receipts or payouts, and funds received without a reliable reference. This is an investigation and reconciliation workflow, not a separate source of revenue or permission to retain funds.
+
+### Exception intake and classification
+- Create a unique exception case with discovery date/time, organization, branch, cashbox/bank/account location, currency, amount, denomination details where relevant, discovering employee, and source operation/reference if known.
+- Classify cases as unexplained cash surplus, cash shortage, misdirected receipt, misdirected payout, unidentified incoming funds, duplicate/uncertain payment, disputed ownership, or another configurable category.
+- Record the observed facts separately from assumptions; never assign ownership or customer identity without verification.
+- Link the case to relevant cash counts, transactions, remittances, customer/agent accounts, bank statements, receipts, CCTV or other evidence where lawfully available.
+- Support attachments and investigation notes in private storage with role-scoped access, encryption, malware checks, and document-access audit.
+
+### Investigation and resolution lifecycle
+- Support states such as reported, under investigation, awaiting evidence, ownership identified, awaiting approval, resolved, transferred to verified owner, corrected by linked transaction, recognized as an approved accounting adjustment, disputed, escalated, and closed.
+- Assign an investigation owner, due date, priority, and authorized reviewer; preserve a complete timeline of evidence, communications, findings, and decisions.
+- Require identity/authority verification before returning or paying funds to a claimant. A receipt, QR code, or reference alone is not proof of ownership or entitlement.
+- Support resolution by verified return, correction/reversal of a misallocated transaction, or a separately approved accounting treatment where applicable. Require documented reason and evidence.
+- Cash shortages, surpluses, and unidentified funds must remain separately visible and must not be silently absorbed into income, expense, customer balances, or ordinary available cash.
+- No automatic forfeiture, write-off, customer debit/credit, payout, or transfer is permitted merely because a case reaches a due date or remains unresolved.
+- Once an exception is financially posted or closed, corrections must use linked reversal/adjustment records; preserve the original case and decision history.
+
+### Accounting, reconciliation, and controls
+- Keep exception amounts in a clearly designated suspense/clearing classification under an approved accounting policy until ownership and treatment are established; do not treat suspense balances as available working capital.
+- Reconcile each case against physical cash counts, cashbox movements, bank statements, transaction ledgers, remittance records, and customer/agent statements as relevant.
+- Prevent duplicate case creation and duplicate resolution using unique references, idempotency keys, source-operation links, and duplicate detection; suspected matches require human review.
+- Support aging, unresolved-case, branch, currency, category, responsible-employee, and root-cause reports. Show gross amounts and currencies separately; never implicitly net different currencies.
+- Require maker-checker approval for configurable thresholds, write-offs, customer-impacting corrections, and any release/return of funds.
+
+### Security, offline operation, and AI boundaries
+- Define separate permissions for reporting, viewing evidence, investigating, assigning, approving, returning funds, posting adjustments, escalating, and closing cases.
+- Record every case creation, evidence access, status change, approval, payment/return, adjustment, export, and closure in the append-only audit trail.
+- Offline-created cases may be captured locally, but any ownership decision, payout, ledger adjustment, or final closure must remain pending until authoritative validation. Use unique operation IDs and explicit conflict resolution; never last-write-wins for financial outcomes.
+- AI may group similar exceptions, summarize evidence, identify likely duplicate records, and suggest investigation priorities with supporting references and confidence. AI must not determine legal ownership, accuse an employee/customer, approve a write-off, or release/transfer funds autonomously.
+
+### Legal and operational validation
+- Define procedures for customer notification, unclaimed funds, disputed ownership, escalation, reporting, retention, and eventual disposition in accordance with applicable Afghan law, DAB requirements, and the exchange's approved compliance policies.
+- Validate accounting treatment and authority for any suspense account, write-off, return, or unclaimed-funds process with qualified local accounting, legal, and compliance advisers before production.
+- This feature provides internal exception tracking and reconciliation controls; it does not authorize the exchange to retain, confiscate, or use funds whose ownership is unresolved.
+
