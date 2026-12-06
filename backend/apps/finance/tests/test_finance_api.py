@@ -60,6 +60,10 @@ class FinanceAPITests(TestCase):
         }, format="json")
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.data["status"], "draft")
+        from apps.finance.models import ExchangeTransaction
+        saved = ExchangeTransaction.objects.get(pk=response.data["id"])
+        self.assertEqual(saved.from_cashbox_id, self.usd_cashbox.id)
+        self.assertEqual(saved.to_cashbox_id, self.afn_cashbox.id)
 
     def test_foreign_branch_cannot_be_used_for_cashbox(self):
         self.client.force_authenticate(self.admin)
