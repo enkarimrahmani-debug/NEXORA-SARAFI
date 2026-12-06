@@ -2930,3 +2930,38 @@ NEXORA will support optional, consent-based notifications to senders and recipie
 - Provide retry/backoff, provider outage handling, rate limits, template review, and safeguards against message abuse or enumeration.
 
 AI may help draft or translate templates for human approval, but must not independently change recipient contact details, consent, or communication preferences, nor send messages that bypass the approved notification workflow. Validate Afghan telecom, privacy, consumer-protection, and provider terms before production activation.
+
+
+## Group Remittance Batches — Product Decision
+
+NEXORA will support grouping multiple individually identifiable remittances into an operational batch for controlled submission, review, tracking, settlement, and reporting. A batch is a workflow container and must not replace or merge individual remittance records.
+
+### Batch creation and membership
+- Create each batch with a unique reference, organization, responsible branch/agent/counterparty where applicable, creator, creation time, intended destination, currency context, and optional processing/settlement cycle.
+- Add eligible remittances individually; validate eligibility and prevent assignment to incompatible active batches.
+- Show item counts and totals separately per currency. Never add unlike currencies into one unqualified total; converted summaries must show the approved rate, timestamp, and conversion basis.
+- Support draft, validated, submitted, awaiting review/approval, in progress, partially completed, completed, rejected, cancelled, and reconciliation states as appropriate.
+- Allow authorized membership changes only before the relevant submission/approval stage and audit every addition, removal, or replacement.
+
+### Processing, settlement, and exceptions
+- Process each remittance as its own financial transaction and lifecycle. Batch approval does not mean every item is paid or settled.
+- Track item-level success, pending, failure, rejection, cancellation, partial payout, and dispute outcomes alongside aggregate batch status.
+- Support partial batch completion and clearly show completed and outstanding items and amounts per currency.
+- Link batch acknowledgements/statements from agents or counterparties to exact remittance references; a batch statement alone is not proof that every recipient was paid.
+- Reconcile batch items against counterparty statements, cashbox/bank/provider movements, and the general ledger. Differences create reviewable exceptions, not automatic balancing entries.
+- Generate a batch manifest, itemized statement, and summary receipt/report with unique references and clear pending/posted/settled distinctions.
+
+### Financial integrity, security, and audit
+- Preserve immutable remittance and ledger records; batch operations must never rewrite or delete posted individual remittances.
+- Use atomic posting per financial item, stable batch/item references, and idempotency keys to prevent duplicate inclusion, payout, settlement, or posting.
+- Enforce organization, branch, agent, and granular role permissions server-side for batch creation, membership changes, submission, approval, processing, export, and reconciliation.
+- Apply maker-checker approval where policy requires; the batch creator must not approve their own batch where separation of duties applies.
+- Audit batch creation, membership changes, validation, submission, approvals, processing outcomes, statements, reconciliation, exports, and cancellation.
+- Exports must apply the same access controls as the interface and protect customer identity/contact information.
+
+### Offline, synchronization, and AI safeguards
+- Offline batch preparation may be saved as a draft or pending submission, but authoritative acceptance, approval, financial posting, and settlement require server-side validation.
+- Use version checks and idempotent synchronization; concurrent edits or conflicting membership must enter explicit conflict/reconciliation, never last-write-wins.
+- Clearly label cached, pending-sync, accepted, posted, and reconciled batch/item states.
+- AI may summarize totals, identify missing documents or unusual discrepancies, and suggest review priorities, but must not approve batches, alter membership, pay recipients, or post settlements.
+- Validate agent-batch aggregation, cross-border remittance, reporting, and record-retention requirements under applicable Afghan law, DAB, AML/CTF rules, and relevant agreements before production use.
