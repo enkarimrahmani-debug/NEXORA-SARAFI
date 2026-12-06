@@ -296,3 +296,29 @@ def cashbox_balances_api(request, organization_id):
             "debit": str(debit), "credit": str(credit), "balance": str(debit - credit),
         })
     return Response({"cashboxes": result})
+
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def audit_events_api(request, organization_id):
+    membership = _membership(request, organization_id, "reports.view")
+    if membership is None:
+        return Response({"detail": "Audit access denied."}, status=403)
+    from apps.finance.models import AuditEvent
+    from apps.finance.services import verify_audit_chain
+    valid, invalid_event_id = verify_audit_chain(membership.organization)
+    events = AuditEvent.objects.filter(organization_id=organization_id).select_related("branch", "actor")
+    if not membership.is_primary_admin:
+        events = events.filter(branch_id__in=membership.branch_access.values_list("branch_id", flat=True))
+    return Response({
+        "integrity": {"valid": valid, "first_invalid_event_id": invalid_event_id},
+        "events": [{
+            "id": str(event.id), "branch_id": str(event.branch_id) if event.branch_id else None,
+            "actor": event.actor.get_username() if event.actor else None,
+            "action": event.action, "entity_type": event.entity_type,
+            "entity_id": event.entity_id, "payload": event.payload,
+            "previous_hash": event.previous_hash, "event_hash": event.event_hash,
+            "created_at": event.created_at,
+        } for event in events.order_by("-created_at")[:250]],
+    })
