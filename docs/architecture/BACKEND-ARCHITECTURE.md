@@ -549,3 +549,29 @@ Accounting and safety rules:
 - Do not store online banking passwords, PINs, one-time codes, or other authentication secrets. Any future bank API integration requires a separate security, consent, provider, and regulatory assessment.
 
 Exact bank statement formats, supported currencies, approval thresholds, reconciliation policies, account identifier masking, and any future banking integrations remain configurable decisions to validate before implementation.
+
+## Tax and Regulatory Management Decisions
+
+The system will include configurable tax and regulatory-obligation support to help authorized finance staff record tax-related amounts, prepare reports, and retain supporting evidence. This module must not hard-code unverified legal rules or present itself as a substitute for professional tax/legal advice.
+
+Planned capabilities:
+- Configure tax and levy types, applicability, calculation basis, rates, effective dates, rounding rules, and accounting mappings through authorized, versioned configuration.
+- Support tax-related amounts associated with eligible expenses, services, invoices, payroll, and other approved business records where applicable.
+- Distinguish tax calculated, withheld, accrued, payable, paid, disputed, adjusted, and refunded amounts; avoid treating these states as interchangeable.
+- Record tax payments, payment dates, references, counterparties/authorities where relevant, and supporting receipts/documents.
+- Maintain tax periods and configurable filing/payment due dates, with reminders and escalation for authorized users.
+- Generate period-based summaries and working papers by tax type, branch, date range, currency, and status, with controlled PDF/Excel/CSV exports.
+- Preserve version history and audit trails for tax configuration changes, calculations, adjustments, approvals, filings, and payments.
+- Link tax records to source transactions and double-entry accounting entries, ensuring that tax liabilities, recoverable amounts, and payments are not duplicated.
+- Provide configurable checklists and document packs to support review by accountants and qualified advisers.
+- Enforce organization/branch permissions and restrict sensitive tax and payroll information to authorized roles.
+
+Legal and accounting safeguards:
+- Tax rates, thresholds, exemptions, taxable bases, filing formats, deadlines, withholding rules, and retention requirements must be validated against current applicable Afghanistan laws and authoritative guidance by qualified local tax/legal professionals before production use.
+- Every tax rule must have a jurisdiction, effective-from/effective-to dates, source/reference, approval status, and version; unapproved or expired rules must not silently apply to live calculations.
+- Historical calculations must remain reproducible using the rule version effective at the relevant date; later rule changes must not silently rewrite posted history.
+- The system may flag missing data or unusual results, but AI must not determine legal obligations conclusively, file returns, or make payments without authorized human review and approval.
+- Support corrections through documented adjustment/reversal workflows and preserve immutable posted accounting records.
+- Store amounts in their original currencies and apply explicit conversion/reporting policies; do not aggregate unlike currencies without a defined conversion basis.
+
+Exact tax categories, current Afghanistan tax rules, filing formats, authority integrations, due-date calendars, and retention periods remain subject to authoritative legal/accounting validation and may change over time.
