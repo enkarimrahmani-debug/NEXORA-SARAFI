@@ -18,6 +18,9 @@ class FinanceAPITests(TestCase):
         self.other_branch = Branch.objects.create(organization=self.other_org, name="Other", code="OTHER")
         self.usd = Currency.objects.create(code="USD", name="US Dollar")
         self.afn = Currency.objects.create(code="AFN", name="Afghan Afghani")
+        from apps.finance.models import Cashbox
+        self.usd_cashbox = Cashbox.objects.create(organization=self.org, branch=self.branch, code="USD-MAIN", name="USD Main", currency=self.usd)
+        self.afn_cashbox = Cashbox.objects.create(organization=self.org, branch=self.branch, code="AFN-MAIN", name="AFN Main", currency=self.afn)
         self.client = APIClient()
 
     def test_primary_admin_can_create_and_list_customer(self):
@@ -42,6 +45,7 @@ class FinanceAPITests(TestCase):
         response = self.client.post(url, {
             "branch_id": str(self.branch.id), "reference": "TX-001", "kind": "buy",
             "from_currency": "USD", "to_currency": "AFN",
+            "from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(self.afn_cashbox.id),
             "from_amount": "10", "rate": "70", "to_amount": "700",
         }, format="json")
         self.assertEqual(response.status_code, 201)
