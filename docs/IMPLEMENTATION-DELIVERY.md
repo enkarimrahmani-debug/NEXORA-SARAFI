@@ -89,3 +89,8 @@ Added tenant-scoped customer, exchange-rate, cashbox, and draft exchange-transac
 ## Transaction lifecycle and audit increment
 
 Added cashbox-linked draft transactions, atomic posting to balanced multi-currency journals, opposite-journal reversal, ledger-derived cashbox balances, and append-only per-organization hash-chained audit events with an integrity-check endpoint. Added initial automated tests for posting/reversal, balances, tenant scoping, and audit integrity. Tests remain unexecuted; migration generation and local runtime validation are outstanding.
+
+
+## Finance hardening increment
+
+Added shared currency catalog API and seed command, customer detail/update API, transaction summary reporting, one-time cashbox opening balances, currency precision/rate amount checks, timezone-aware rate timestamps, cashbox locking and insufficient-funds checks during posting, model/admin protections for posted financial records, and audit-chain verification/tamper-detection coverage. All additions are committed but remain unexecuted and untested in the local environment.
