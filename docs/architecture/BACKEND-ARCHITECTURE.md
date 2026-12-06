@@ -2053,3 +2053,42 @@ NEXORA will provide a controlled workflow for correcting incorrectly recorded or
 - Validate the accounting and legal treatment of reversals, refunds, customer compensation, and foreign-currency differences with qualified local advisers before production.
 - This workflow is a controlled correction mechanism; it does not authorize unauthorized deductions, confiscation, or movement of customer funds.
 
+## Suspicious and Unusual Activity Monitoring — Product Decision
+
+NEXORA will provide configurable, explainable monitoring to identify transactions and operational patterns that may warrant review by authorized compliance, security, or management staff. Alerts are risk indicators for human investigation, not findings of wrongdoing and not automatic proof of fraud or misconduct.
+
+### Detection coverage and alert creation
+- Support configurable rules and analytical indicators for unusual transaction amounts or frequency, repeated similar transactions, unusual currency/rate/fee patterns, activity outside expected business hours, rapid reversals/refunds, unusual cash movements, limit breaches, and deviations from a customer's or employee's established activity patterns.
+- Correlate relevant events across transactions, remittances, customer and counterparty records, cashboxes, branches, devices, approvals, and account-access events only where the user and monitoring service are authorized to access them.
+- Allow thresholds and detection windows to be configured by organization, currency, branch, transaction type, and risk policy; retain rule versions and effective dates.
+- Each alert must include the triggering indicators, linked record references, observed values, comparison baseline or rule, event time, severity, and explanation of why review is suggested.
+- Distinguish rule-based alerts from statistical or AI-generated signals, and display confidence/limitations for analytical indicators. Avoid opaque risk scores as the sole basis for action.
+- Support alert deduplication, grouping of related events, severity, assignment, due dates, escalation, and statuses such as new, triaged, under review, awaiting information, escalated, cleared, and confirmed policy breach.
+
+### Human investigation and fair handling
+- Route alerts to authorized compliance/security reviewers according to organization and branch scope; restrict sensitive investigation details to designated roles.
+- Allow reviewers to record findings, evidence, explanations, customer/staff responses where appropriate, decisions, and follow-up actions.
+- Provide outcomes such as no issue identified, false positive, policy exception, further monitoring, or referred for formal compliance review.
+- Do not label a customer or employee as criminal, fraudulent, or guilty solely because an alert was generated.
+- Do not automatically freeze accounts, block transactions, change limits, reject customers, discipline employees, or report a person to an authority based only on an algorithmic alert. Any protective hold or regulatory escalation must follow separately approved human procedures and applicable law.
+- Support maker-checker approval for consequential actions and preserve the rationale, authority, and evidence for each decision.
+
+### Privacy, security, audit, and reporting
+- Apply data minimization, purpose limitation, retention schedules, encryption, and strict role-based access to alerts, profiles, and investigation evidence.
+- Record alert creation, viewing of sensitive details, assignment, evidence access, decisions, escalations, exports, and closure in the append-only audit trail.
+- Protect monitoring rules and thresholds from unauthorized changes; require approval and audit for rule creation, modification, activation, and retirement.
+- Provide reports on alert volumes, categories, aging, dispositions, false-positive rates, branch trends, and review workload without presenting unverified alerts as confirmed misconduct.
+- Ensure reports and exports obey the same organization, branch, and field-level permissions as operational screens.
+
+### Offline and AI safeguards
+- Local installations may run approved detection rules against locally available data; label alerts as local/provisional until required synchronization and reconciliation are complete.
+- Synchronize alert IDs, source-event references, rule versions, and review states idempotently. Merge review histories explicitly; never use last-write-wins to overwrite investigation decisions.
+- AI may explain a rule trigger, summarize authorized evidence, group related alerts, and prioritize human review with clear supporting references and limitations.
+- AI must not independently accuse a person, determine legal guilt, approve or execute a transaction hold, freeze funds, change limits, close a case as misconduct, or make a regulatory filing.
+- Prevent prompt injection and data leakage from customer documents or external content; enforce authorization before retrieval and again before displaying any result.
+
+### Legal and compliance validation
+- Validate monitoring scenarios, reporting thresholds, record retention, privacy notices, escalation routes, sanctions/AML controls where applicable, and any mandatory reporting obligations against current Afghan law, DAB requirements, and the exchange's approved compliance program.
+- Tune and periodically review detection rules for local operating patterns, bias, drift, false positives, and missed alerts; maintain documented ownership and approval for each rule set.
+- This feature provides decision support and case management; it does not replace the exchange's compliance officer, legal obligations, or regulator-directed processes.
+
