@@ -14,3 +14,6 @@ class OrganizationMembershipAdmin(admin.ModelAdmin):
     list_filter = ("status", "is_primary_admin")
     search_fields = ("organization__name", "user__username", "user__email")
     readonly_fields = ("id", "created_at")
+
+    def has_delete_permission(self, request, obj=None):
+        return False
