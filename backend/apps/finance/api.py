@@ -166,7 +166,9 @@ def exchange_transactions_api(request, organization_id):
             "id": str(t.id), "reference": t.reference, "kind": t.kind, "status": t.status,
             "branch_id": str(t.branch_id), "customer_id": str(t.customer_id) if t.customer_id else None,
             "from_currency": t.from_currency_id, "to_currency": t.to_currency_id,
-            "from_amount": str(t.from_amount), "rate": str(t.rate), "to_amount": str(t.to_amount),\n            "from_cashbox_id": str(t.from_cashbox_id) if t.from_cashbox_id else None,\n            "to_cashbox_id": str(t.to_cashbox_id) if t.to_cashbox_id else None,
+            "from_amount": str(t.from_amount), "rate": str(t.rate), "to_amount": str(t.to_amount),
+            "from_cashbox_id": str(t.from_cashbox_id) if t.from_cashbox_id else None,
+            "to_cashbox_id": str(t.to_cashbox_id) if t.to_cashbox_id else None,
             "created_at": t.created_at,
         } for t in qs[:250]]})
     data = request.data
@@ -183,7 +185,11 @@ def exchange_transactions_api(request, organization_id):
         customer = Customer.objects.filter(id=data["customer_id"], organization_id=organization_id, status=Customer.Status.ACTIVE).first()
         if customer is None:
             return Response({"detail": "Customer not found in this organization."}, status=404)
-    from_cashbox = Cashbox.objects.filter(id=data.get("from_cashbox_id"), organization_id=organization_id, branch=branch, currency=from_currency, is_active=True).first()\n    to_cashbox = Cashbox.objects.filter(id=data.get("to_cashbox_id"), organization_id=organization_id, branch=branch, currency=to_currency, is_active=True).first()\n    if from_cashbox is None or to_cashbox is None or from_cashbox.pk == to_cashbox.pk:\n        return Response({"detail": "Different active source and destination cashboxes matching the currencies are required."}, status=400)\n    reference = str(data.get("reference", "")).strip()
+    from_cashbox = Cashbox.objects.filter(id=data.get("from_cashbox_id"), organization_id=organization_id, branch=branch, currency=from_currency, is_active=True).first()
+    to_cashbox = Cashbox.objects.filter(id=data.get("to_cashbox_id"), organization_id=organization_id, branch=branch, currency=to_currency, is_active=True).first()
+    if from_cashbox is None or to_cashbox is None or from_cashbox.pk == to_cashbox.pk:
+        return Response({"detail": "Different active source and destination cashboxes matching the currencies are required."}, status=400)
+    reference = str(data.get("reference", "")).strip()
     if not reference:
         return Response({"detail": "reference is required."}, status=400)
     if ExchangeTransaction.objects.filter(organization_id=organization_id, reference=reference).exists():
