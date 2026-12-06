@@ -306,9 +306,13 @@ def exchange_transactions_api(request, organization_id):
             "from_amount": str(txn.from_amount), "from_currency": txn.from_currency_id,
             "to_amount": str(txn.to_amount), "to_currency": txn.to_currency_id,
             "rate": str(txn.rate), "status": txn.status,
+            "rate_override": rate_override,
         },
     )
-    return Response({"id": str(txn.id), "reference": txn.reference, "status": txn.status}, status=201)
+    return Response({
+        "id": str(txn.id), "reference": txn.reference, "status": txn.status,
+        "rate_override": rate_override,
+    }, status=201)
 
 
 @api_view(["GET"])
@@ -610,6 +614,21 @@ def dashboard_api(request, organization_id):
         today=Count("id", filter=Q(created_at__date=today)),
     )
     latest_rates = rates.select_related("base_currency", "quote_currency").order_by("-effective_at")[:8]
+    cashbox_balance_rows = []
+    for box in cashboxes.select_related("branch", "currency").order_by("branch__name", "name"):
+        totals = LedgerEntry.objects.filter(
+            journal__organization_id=organization_id,
+            journal__status=LedgerJournal.Status.POSTED,
+            account_code=f"CASHBOX:{box.id}",
+            currency_id=box.currency_id,
+        ).aggregate(debit=Sum("debit"), credit=Sum("credit"))
+        debit = totals["debit"] or Decimal("0")
+        credit = totals["credit"] or Decimal("0")
+        cashbox_balance_rows.append({
+            "cashbox_id": str(box.id), "code": box.code, "name": box.name,
+            "branch": box.branch.name, "branch_id": str(box.branch_id),
+            "currency": box.currency_id, "balance": str(debit - credit),
+        })
     return Response({
         "summary": {
             "transactions_total": summary["total"],
@@ -633,4 +652,5 @@ def dashboard_api(request, organization_id):
             "buy_rate": str(item.buy_rate), "sell_rate": str(item.sell_rate),
             "effective_at": item.effective_at,
         } for item in latest_rates],
+        "cashbox_balances": cashbox_balance_rows,
     })
