@@ -65,3 +65,5 @@ Hash chaining is tamper-evident, not a substitute for database permissions, exte
 ## Currency catalog
 
 The authenticated endpoint `GET /api/currencies/` returns the active shared currency catalog. A management command seeds the initial currencies commonly used by exchange businesses, including AFN, USD, EUR, PKR, IRR, AED, SAR, GBP, TRY, CNY, INR, CAD, AUD, CHF, RUB, KWD, QAR, and JPY. Run `python manage.py seed_currencies` after applying migrations. The catalog is shared across organizations; tenant-specific rates remain organization/branch scoped.
+
+Customer records also support tenant-scoped retrieval and PATCH updates at `/api/organizations/{organization_id}/customers/{customer_id}/`. Updates validate customer status and organization-local customer-number uniqueness, and append an audit event.
