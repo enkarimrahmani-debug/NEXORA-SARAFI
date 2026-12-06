@@ -111,3 +111,8 @@ Role assignment changes are now audited, and organization administrators can rem
 ## Dashboard and organization onboarding increment
 
 Added authenticated organization onboarding (creates the organization, primary administrator membership, and initial branch), multiple-organization selection in the frontend, a first-run organization setup form, and a live dashboard API connection for summary counts, recent transactions, and latest rates. The dashboard no longer relies on hard-coded demo values for those connected sections. Other module pages and the historical chart remain presentation placeholders pending their dedicated APIs.
+
+
+## Connected transaction workflow UI increment
+
+The frontend now loads branches, currencies, cashboxes, and customers for the transaction form; creates a draft transaction through the API; and refreshes the dashboard/list after creation. The transaction list exposes authorized post and reverse actions, with reversal requiring a reason. Server-side accounting permission checks and cashbox-balance validation remain authoritative. The UI still depends on currencies and cashboxes being seeded/configured first.
