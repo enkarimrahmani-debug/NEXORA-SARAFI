@@ -7,7 +7,6 @@ from rest_framework.response import Response
 from apps.branches.models import Branch, UserBranchAccess
 from apps.organizations.models import OrganizationMembership
 from apps.accounts.permissions import active_membership, effective_permission_codes, PERMISSION_CATALOG, has_permission
-from apps.accounts.models import MembershipRole
 from apps.finance.services import record_audit_event
 
 
