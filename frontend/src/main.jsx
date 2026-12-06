@@ -234,8 +234,9 @@ function TransactionCreateModal({organization,onClose,onCreated}){
  },[organization?.id]);
  const sourceBoxes=cashboxes.filter(c=>c.branch_id===branchId&&c.currency===fromCurrency&&c.is_active);
  const destinationBoxes=cashboxes.filter(c=>c.branch_id===branchId&&c.currency===toCurrency&&c.is_active);
- React.useEffect(()=>{if(!sourceBoxes.some(c=>c.id===fromCashboxId))setFromCashboxId(sourceBoxes[0]?.id||"");},[branchId,fromCurrency,cashboxes]);
- React.useEffect(()=>{if(!destinationBoxes.some(c=>c.id===toCashboxId))setToCashboxId(destinationBoxes[0]?.id||"");},[branchId,toCurrency,cashboxes]);
+ React.useEffect(()=>{if(!sourceBoxes.some(c=>c.id===fromCashboxId))setFromCashboxId(sourceBoxes[0]?.id||"");},[branchId,fromCurrency,cashboxes,fromCashboxId]);
+ React.useEffect(()=>{if(!destinationBoxes.some(c=>c.id===toCashboxId))setToCashboxId(destinationBoxes[0]?.id||"");},[branchId,toCurrency,cashboxes,toCashboxId]);
+ React.useEffect(()=>{if(toCurrency===fromCurrency){const next=currencies.find(c=>c.code!==fromCurrency);setToCurrency(next?.code||"");}},[fromCurrency,currencies,toCurrency]);
  async function submit(e){
   e.preventDefault();setBusy(true);setError("");
   try{
