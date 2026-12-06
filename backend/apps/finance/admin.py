@@ -33,11 +33,29 @@ class ExchangeTransactionAdmin(admin.ModelAdmin):
     list_filter = ("organization", "branch", "kind", "status")
     readonly_fields = ("id", "created_at", "posted_at")
 
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def get_readonly_fields(self, request, obj=None):
+        return tuple(field.name for field in self.model._meta.fields)
+
 
 @admin.register(LedgerJournal)
 class LedgerJournalAdmin(admin.ModelAdmin):
     list_display = ("reference", "organization", "branch", "status", "created_at", "posted_at")
     readonly_fields = ("id", "created_at", "posted_at")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def get_readonly_fields(self, request, obj=None):
+        return tuple(field.name for field in self.model._meta.fields)
 
 
 @admin.register(LedgerEntry)
