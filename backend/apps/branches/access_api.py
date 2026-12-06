@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from apps.accounts.permissions import active_membership, has_permission
 from apps.branches.models import Branch, UserBranchAccess
 from apps.organizations.models import OrganizationMembership
+from apps.finance.services import record_audit_event
 
 
 @api_view(["GET", "PUT"])
@@ -51,4 +52,9 @@ def member_branch_assignments(request, organization_id, membership_id):
             for branch_id in branches.values_list("id", flat=True)
             if branch_id not in existing
         ])
+    record_audit_event(
+        organization=actor_membership.organization, branch=None, actor=request.user,
+        action="member.branch_access_replaced", entity_type="membership", entity_id=target.id,
+        payload={"branch_ids": sorted(found)},
+    )
     return Response({"membership_id": str(target.id), "branch_ids": sorted(found)})
