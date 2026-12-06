@@ -151,8 +151,8 @@ def cashboxes_api(request, organization_id):
                 return Response({"detail": "Branch access denied."}, status=403)
             qs = qs.filter(branch=branch)
         return Response({"cashboxes": [{
-            "id": str(c.id), "branch_id": str(c.branch_id), "code": c.code, "name": c.name,
-            "currency": c.currency_id, "is_active": c.is_active,
+            "id": str(c.id), "branch_id": str(c.branch_id), "branch_name": c.branch.name,
+            "code": c.code, "name": c.name, "currency": c.currency_id, "is_active": c.is_active,
         } for c in qs]})
     data = request.data
     branch = _branch_for(membership, data.get("branch_id"))
@@ -227,6 +227,7 @@ def exchange_transactions_api(request, organization_id):
         return Response({"transactions": [{
             "id": str(t.id), "reference": t.reference, "kind": t.kind, "status": t.status,
             "branch_id": str(t.branch_id), "customer_id": str(t.customer_id) if t.customer_id else None,
+            "customer_name": t.customer.full_name if t.customer else "",
             "from_currency": t.from_currency_id, "to_currency": t.to_currency_id,
             "from_amount": str(t.from_amount), "rate": str(t.rate), "to_amount": str(t.to_amount),
             "from_cashbox_id": str(t.from_cashbox_id) if t.from_cashbox_id else None,
