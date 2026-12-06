@@ -8,6 +8,9 @@ class BranchAdmin(admin.ModelAdmin):
     search_fields = ("name", "code", "organization__name")
     readonly_fields = ("id", "created_at")
 
+    def has_delete_permission(self, request, obj=None):
+        return False
+
 @admin.register(UserBranchAccess)
 class UserBranchAccessAdmin(admin.ModelAdmin):
     list_display = ("membership", "branch", "granted_at")
