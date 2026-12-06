@@ -58,3 +58,6 @@ Posting and reversal now append organization-scoped audit events. Events have a 
 Posted exchange transactions and posted journals reject ordinary model-level edits; financial transactions cannot be deleted. Django admin exposes posted transactions, journals, and audit events as read-only records. Reversal is recorded as a new opposite journal, leaving the original entries intact.
 
 Hash chaining is tamper-evident, not a substitute for database permissions, external backups, key management, or independently stored signed checkpoints. Database administrators with unrestricted write access could rewrite a chain; production hardening must protect the audit tables and periodically export signed checkpoints.
+
+- Cashbox opening balances can be recorded once through `POST /api/organizations/{organization_id}/cashboxes/{cashbox_id}/opening-balance/`, requiring `accounting.post`. The opening entry is journaled against `OPENING_BALANCE` and included in the audit chain.
+- Exchange posting locks the relevant cashbox records and refuses to pay out more than the destination cashbox's ledger-derived available balance, reducing concurrent overspending risk.
