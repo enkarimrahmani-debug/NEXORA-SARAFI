@@ -58,3 +58,45 @@ class FinanceAPITests(TestCase):
             "name": "Foreign Cashbox", "currency": "USD",
         }, format="json")
         self.assertEqual(response.status_code, 400)
+
+
+    def test_transaction_post_reverse_and_cashbox_balance_flow(self):
+        self.client.force_authenticate(self.admin)
+        base = f"/api/organizations/{self.org.id}"
+        created = self.client.post(f"{base}/transactions/", {
+            "branch_id": str(self.branch.id), "reference": "TX-FLOW-1", "kind": "exchange",
+            "from_currency": "USD", "to_currency": "AFN",
+            "from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(self.afn_cashbox.id),
+            "from_amount": "10", "rate": "70", "to_amount": "700",
+        }, format="json")
+        self.assertEqual(created.status_code, 201)
+        transaction_id = created.data["id"]
+
+        posted = self.client.post(
+            f"{base}/transactions/{transaction_id}/action/",
+            {"action": "post"}, format="json",
+        )
+        self.assertEqual(posted.status_code, 200)
+        self.assertEqual(posted.data["status"], "posted")
+
+        balances = self.client.get(f"{base}/cashboxes/balances/")
+        by_id = {item["cashbox_id"]: item for item in balances.data["cashboxes"]}
+        self.assertEqual(by_id[str(self.usd_cashbox.id)]["balance"], "10")
+        self.assertEqual(by_id[str(self.afn_cashbox.id)]["balance"], "-700")
+
+        reversed_response = self.client.post(
+            f"{base}/transactions/{transaction_id}/action/",
+            {"action": "reverse", "reason": "Incorrect customer amount"}, format="json",
+        )
+        self.assertEqual(reversed_response.status_code, 200)
+        self.assertEqual(reversed_response.data["status"], "reversed")
+
+        balances_after = self.client.get(f"{base}/cashboxes/balances/")
+        by_id_after = {item["cashbox_id"]: item for item in balances_after.data["cashboxes"]}
+        self.assertEqual(by_id_after[str(self.usd_cashbox.id)]["balance"], "0")
+        self.assertEqual(by_id_after[str(self.afn_cashbox.id)]["balance"], "0")
+
+        audit = self.client.get(f"{base}/audit-events/")
+        self.assertEqual(audit.status_code, 200)
+        self.assertTrue(audit.data["integrity"]["valid"])
+        self.assertEqual(len(audit.data["events"]), 2)
