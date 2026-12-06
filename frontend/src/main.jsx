@@ -119,6 +119,7 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
  const [remote,setRemote]=useState(null);
  const [loading,setLoading]=useState(false);
  const [error,setError]=useState("");
+ const [accessTarget,setAccessTarget]=useState(null);
  React.useEffect(()=>{
   if(!organization?.id||page==="settings"){setRemote(null);return;}
   let active=true;
@@ -171,10 +172,11 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
      ])};
     }else if(page==="staff"){
      const data=await get(base+"/members/");
-     result={headers:["نام کارمند","نام کاربری","نقش‌ها","تعداد شعب","تاریخ عضویت","وضعیت"],rows:(data.members||[]).map(m=>[
-      m.full_name||m.username,m.username,(m.role_ids||[]).join(", ")||"بدون نقش",
-      String((m.branch_ids||[]).length),date(m.created_at),status(m.status)
-     ])};
+     result={headers:["نام کارمند","نام کاربری","نقش‌ها","تعداد شعب","تاریخ عضویت","وضعیت","دسترسی"],rows:(data.members||[]).map(m=>{
+      const row=[m.full_name||m.username,m.username,(m.role_ids||[]).join(", ")||"بدون نقش",
+       String((m.branch_ids||[]).length),date(m.created_at),status(m.status)];
+      row._membershipId=m.membership_id;row._roleIds=m.role_ids||[];row._branchIds=m.branch_ids||[];return row;
+     })};
     }else if(page==="reports"){
      const data=await get(base+"/reports/transactions/summary/"+branchQuery);
      result={headers:["نوع","وضعیت","جفت ارز","تعداد","مجموع خروجی","مجموع دریافتی"],rows:(data.summary||[]).map(r=>[
@@ -212,8 +214,9 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
   <div className="module-intro"><div className="module-icon">{icon}</div><div><h2>{nav.flatMap(g=>g.items).find(i=>i[0]===page)?.[2]}</h2><p>{data.desc}</p></div></div>
   <div className="stats module-stats"><Stat icon="▤" label="تعداد موارد" value={String(activeRows.length).padStart(2,"0")} suffix="مورد" trend={loading?"در حال دریافت":remote?"زنده":"نمونه"} sub={remote?"دریافت‌شده از API":"این بخش هنوز به API وصل نشده"}/><Stat icon="◷" label="وضعیت اتصال" value={loading?"…":remote?"API":"Demo"} suffix="" trend={error?"خطا":"سازمان"} sub={error||"داده‌های محدود به دسترسی کاربر"}/><Stat icon="⌂" label="دامنه اطلاعات" value="سازمانی" suffix="" trend="چندشعبه‌ای" sub="با جداسازی دسترسی شعبه‌ها"/></div>
   <section className="panel"><div className="panel-head"><div><h3>فهرست {nav.flatMap(g=>g.items).find(i=>i[0]===page)?.[2]}</h3><p>{loading?"در حال دریافت اطلاعات از سرور…":error|| (remote?"اطلاعات واقعی از پایگاه داده سازمان":"اطلاعات نمونه برای بخش‌های در حال توسعه")}</p></div><div className="table-tools">{data.search&&<input placeholder={data.search} value={query} onChange={e=>setQuery(e.target.value)}/>}<select value={filter} onChange={e=>setFilter(e.target.value)}><option>همه</option><option>فعال</option><option>ثبت‌شده</option><option>پیش‌نویس</option><option>تعلیق‌شده</option><option>برگشت‌شده</option></select></div></div>
-  <div className="table-wrap"><table><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((row,i)=><tr key={row._id||i}>{row.map((v,j)=><td key={j}>{j===row.length-1?<span className={["فعال","ثبت‌شده","متوازن"].includes(v)?"pill done":"pill pending"}>{v}</span>:<b className={j===0?"mono":""}>{v}</b>}</td>)}{page==="transactions"&&<td>{row._status==="draft"?<button className="table-action" onClick={()=>transactionAction(row,"post")}>ثبت نهایی</button>:row._status==="posted"?<button className="table-action danger" onClick={()=>transactionAction(row,"reverse")}>برگشت</button>:<span>—</span>}</td>}</tr>)}</tbody></table>{!rows.length&&<div className="empty">{loading?"در حال دریافت…":"موردی با این مشخصات پیدا نشد."}</div>}</div>
+  <div className="table-wrap"><table><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((row,i)=><tr key={row._id||i}>{row.map((v,j)=><td key={j}>{j===row.length-1?<span className={["فعال","ثبت‌شده","متوازن"].includes(v)?"pill done":"pill pending"}>{v}</span>:<b className={j===0?"mono":""}>{v}</b>}</td>)}{page==="transactions"&&<td>{row._status==="draft"?<button className="table-action" onClick={()=>transactionAction(row,"post")}>ثبت نهایی</button>:row._status==="posted"?<button className="table-action danger" onClick={()=>transactionAction(row,"reverse")}>برگشت</button>:<span>—</span>}</td>}{page==="staff"&&<td><button className="table-action" onClick={()=>setAccessTarget({id:row._membershipId,roleIds:row._roleIds,branchIds:row._branchIds})}>مدیریت دسترسی</button></td>}</tr>)}</tbody></table>{!rows.length&&<div className="empty">{loading?"در حال دریافت…":"موردی با این مشخصات پیدا نشد."}</div>}</div>
   <div className="module-note">{error?"دریافت اطلاعات با خطا روبه‌رو شد.":remote?"این اطلاعات از API دریافت شده و بر اساس دسترسی سازمان و شعبه محدود شده است.":"این بخش هنوز به API کامل متصل نشده است."}</div></section>
+  {accessTarget&&<StaffAccessModal organization={organization} target={accessTarget} onClose={()=>setAccessTarget(null)} onSaved={()=>{setAccessTarget(null);onRefresh();notify("دسترسی‌های کارمند به‌روزرسانی شد.");}}/>}
   <div className="module-shortcuts"><button className="btn secondary" onClick={()=>notify("فیلترهای پیشرفته در مرحله بعد اضافه می‌شود.")}>تنظیم فیلترها</button><button className="btn secondary" onClick={()=>notify("خروجی فایل پس از تکمیل گزارش‌گیری فعال می‌شود.")}>دریافت خروجی</button></div>
  </div>
 }
@@ -229,6 +232,71 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
 
 
 
+
+
+
+function StaffAccessModal({organization,target,onClose,onSaved}){
+ const [roles,setRoles]=useState([]);
+ const [branches,setBranches]=useState([]);
+ const [roleIds,setRoleIds]=useState(target.roleIds||[]);
+ const [branchIds,setBranchIds]=useState(target.branchIds||[]);
+ const [loading,setLoading]=useState(true);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState("");
+ React.useEffect(()=>{
+  let active=true;
+  (async()=>{
+   try{
+    const base=`/api/organizations/${organization.id}`;
+    const [roleResponse,branchResponse]=await Promise.all([
+     fetch(base+"/roles/",{credentials:"same-origin"}),fetch(base+"/branches/",{credentials:"same-origin"})
+    ]);
+    const [roleData,branchData]=await Promise.all([roleResponse.json(),branchResponse.json()]);
+    if(!roleResponse.ok||!branchResponse.ok)throw new Error(roleData.detail||branchData.detail||"دریافت نقش‌ها و شعبه‌ها ناموفق بود.");
+    if(active){setRoles(roleData.roles||[]);setBranches(branchData.branches||[]);}
+   }catch(err){if(active)setError(err.message||"خطا در دریافت دسترسی‌ها.");}
+   finally{if(active)setLoading(false);}
+  })();
+  return ()=>{active=false;};
+ },[organization?.id]);
+ function toggle(list,setList,id){setList(current=>current.includes(id)?current.filter(value=>value!==id):[...current,id]);}
+ async function save(){
+  setBusy(true);setError("");
+  try{
+   const csrfResponse=await fetch("/api/auth/csrf/",{credentials:"same-origin"});
+   const csrf=await csrfResponse.json();
+   const headers={"Content-Type":"application/json","X-CSRFToken":csrf.csrfToken};
+   const base=`/api/organizations/${organization.id}/members/${target.id}`;
+   const branchResponse=await fetch(base+"/branches/",{method:"PUT",credentials:"same-origin",headers,body:JSON.stringify({branch_ids:branchIds})});
+   const branchResult=await branchResponse.json().catch(()=>({}));
+   if(!branchResponse.ok)throw new Error(branchResult.detail||"ذخیره دسترسی شعبه‌ها ناموفق بود.");
+   const add=roleIds.filter(id=>!target.roleIds.includes(id));
+   const remove=target.roleIds.filter(id=>!roleIds.includes(id));
+   for(const roleId of add){
+    const response=await fetch(base+"/roles/",{method:"POST",credentials:"same-origin",headers,body:JSON.stringify({role_id:roleId})});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.detail||"اختصاص نقش ناموفق بود.");
+   }
+   for(const roleId of remove){
+    const response=await fetch(base+"/roles/",{method:"DELETE",credentials:"same-origin",headers,body:JSON.stringify({role_id:roleId})});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.detail||"لغو نقش ناموفق بود.");
+   }
+   onSaved();
+  }catch(err){setError(err.message||"ذخیره دسترسی‌ها ناموفق بود.");}
+  finally{setBusy(false);}
+ }
+ return <div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&!busy&&onClose()}>
+  <div className="modal"><div className="modal-head"><div><h2>مدیریت دسترسی کارمند</h2><p>نقش‌ها و شعبه‌های مجاز را انتخاب کنید.</p></div><button className="icon-btn" onClick={onClose}>×</button></div>
+   {loading?<p>در حال دریافت…</p>:<>
+    <h4>نقش‌ها</h4><div className="staff-search-results">{roles.map(role=><label className="staff-check" key={role.id}><input type="checkbox" checked={roleIds.includes(role.id)} onChange={()=>toggle(roleIds,setRoleIds,role.id)}/><span><b>{role.name}</b><small>{role.code}</small></span></label>)}</div>
+    <h4>دسترسی شعبه‌ها</h4><div className="staff-search-results">{branches.map(branch=><label className="staff-check" key={branch.id}><input type="checkbox" checked={branchIds.includes(branch.id)} onChange={()=>toggle(branchIds,setBranchIds,branch.id)}/><span><b>{branch.name}</b><small>{branch.code}</small></span></label>)}</div>
+   </>}
+   {error&&<div className="auth-error" role="alert">{error}</div>}
+   <div className="modal-actions"><button className="btn secondary" onClick={onClose} disabled={busy}>انصراف</button><button className="btn primary" onClick={save} disabled={busy||loading}>{busy?"در حال ذخیره…":"ذخیره دسترسی‌ها"}</button></div>
+  </div>
+ </div>;
+}
 
 function StaffAddModal({organization,onClose,onCreated}){
  const [query,setQuery]=useState("");
