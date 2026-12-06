@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from apps.branches.models import Branch, UserBranchAccess
 from apps.organizations.models import Organization, OrganizationMembership
 from apps.accounts.permissions import active_membership, effective_permission_codes, PERMISSION_CATALOG, has_permission, can_access_branch
+from apps.accounts.models import Role, Permission, RolePermission
 from apps.finance.services import record_audit_event
 
 
@@ -293,6 +294,38 @@ def create_organization(request):
     branch = Branch.objects.create(
         organization=organization, name=branch_name.strip(), code=branch_code.strip(),
     )
+    default_roles = {
+        "branch-manager": (
+            "مدیر شعبه",
+            ["dashboard.view", "transactions.view", "transactions.create", "customers.view",
+             "customers.manage", "rates.view", "cashboxes.view", "cashboxes.manage",
+             "accounting.view", "reports.view", "branches.view"],
+        ),
+        "cashier": (
+            "صندوق‌دار",
+            ["dashboard.view", "transactions.view", "transactions.create", "customers.view",
+             "rates.view", "cashboxes.view"],
+        ),
+        "accountant": (
+            "حسابدار",
+            ["dashboard.view", "transactions.view", "customers.view", "rates.view",
+             "cashboxes.view", "accounting.view", "accounting.post", "reports.view"],
+        ),
+        "employee": (
+            "کارمند",
+            ["dashboard.view", "transactions.view", "customers.view"],
+        ),
+    }
+    for role_code, (role_name, permission_codes) in default_roles.items():
+        role = Role.objects.create(
+            organization=organization, name=role_name, code=role_code, is_system=True,
+        )
+        for permission_code in permission_codes:
+            permission, _ = Permission.objects.get_or_create(
+                code=permission_code,
+                defaults={"description": PERMISSION_CATALOG[permission_code]},
+            )
+            RolePermission.objects.create(role=role, permission=permission)
     record_audit_event(
         organization=organization, branch=branch, actor=request.user,
         action="organization.created", entity_type="organization", entity_id=organization.id,
