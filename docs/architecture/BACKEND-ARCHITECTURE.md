@@ -600,3 +600,30 @@ Governance and legal safeguards:
 - Sensitive employment, customer, financial, and identity information in contracts must follow the applicable access, privacy, encryption, and retention policies.
 
 Exact contract categories, templates, approval thresholds, reminder schedules, signature integrations, and legal retention requirements remain configurable decisions to validate before implementation.
+
+## Agent and Representative Management Decisions
+
+The system will include a dedicated register and operational module for domestic and international agents/representatives, linked to remittance workflows, contracts, business partners, accounting, and compliance controls.
+
+Planned capabilities:
+- Register agent/representative identity or legal entity details, agent type, jurisdiction/country, address, contact persons, service locations, operating status, and organization ownership.
+- Link each agent to its contracts, authorized branches, service territories, counterparties, and relevant supporting documents.
+- Maintain agent-specific settlement accounts and balances by currency using traceable sub-ledger records; balances must reconcile to approved accounting records.
+- Track remittances and services handled by each agent, including received, processed, paid, rejected, pending, disputed, and reconciled statuses.
+- Configure commission structures by service, transaction type, currency, amount band, fixed/percentage basis, effective date, and approval status.
+- Calculate commissions from eligible completed source transactions using versioned rules; prevent duplicate calculation and posting on retries or status changes.
+- Manage agent settlements, payable/receivable positions, partial settlements, fees, adjustments, due dates, and supporting evidence.
+- Provide performance and operational reports by agent, territory, branch, date range, currency, volume, completion time, exception rate, and outstanding settlement.
+- Support agent onboarding, review, suspension, reactivation, contract expiry reminders, and controlled offboarding.
+- Enforce organization, branch, role, and record-level permissions; preserve audit history for profile changes, commission rules, remittance actions, approvals, and settlements.
+
+Compliance, accounting, and safety:
+- Agent due diligence, identity/business verification, licensing, sanctions screening, AML/CTF controls, permitted territories, and ongoing monitoring must be defined and validated against current applicable Afghanistan and relevant foreign jurisdiction requirements by qualified compliance/legal professionals.
+- Do not activate an agent for regulated workflows until required verification and approvals are complete.
+- Commission and settlement calculations must use explicit currency and exchange-rate policies; never aggregate unlike currencies without a defined conversion basis.
+- Agent balances and commissions must be derived from traceable source transactions and approved rules, not manually overwritten totals.
+- Settlements and commission postings must use balanced, atomic, idempotent accounting workflows; correct posted records through reversal/adjustment rather than editing history.
+- Offline-created agent operations remain pending until validated by the authoritative server; synchronization must prevent duplicate payouts, conflicting settlements, and replayed approvals.
+- AI may flag unusual agent activity for human review but must not independently approve agents, release funds, change commission terms, or execute settlements.
+
+Exact agent categories, required licenses, onboarding evidence, territories, commission schedules, settlement cycles, screening providers, and jurisdiction-specific obligations remain configurable decisions to validate before implementation.
