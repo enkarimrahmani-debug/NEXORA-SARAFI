@@ -229,3 +229,21 @@ class FinanceAPITests(TestCase):
         self.assertEqual(balances[str(self.usd_cashbox.id)]["balance"], "125.50000000")
         self.assertEqual(balances[str(self.usd_cashbox.id)]["currency"], "USD")
         self.assertEqual(balances[str(self.afn_cashbox.id)]["balance"], "1000.00000000")
+
+
+    def test_finance_lists_include_human_readable_customer_and_branch_names(self):
+        customer = Customer.objects.create(
+            organization=self.org, customer_no="C-LABEL", full_name="Customer Label",
+        )
+        self.client.force_authenticate(self.admin)
+        created = self.client.post(f"/api/organizations/{self.org.id}/transactions/", {
+            "branch_id": str(self.branch.id), "reference": "TX-LABEL-1", "kind": "buy",
+            "customer_id": str(customer.id), "from_currency": "USD", "to_currency": "AFN",
+            "from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(self.afn_cashbox.id),
+            "from_amount": "1", "rate": "70", "to_amount": "70",
+        }, format="json")
+        self.assertEqual(created.status_code, 201)
+        transactions = self.client.get(f"/api/organizations/{self.org.id}/transactions/")
+        self.assertEqual(transactions.data["transactions"][0]["customer_name"], "Customer Label")
+        cashboxes = self.client.get(f"/api/organizations/{self.org.id}/cashboxes/")
+        self.assertEqual(cashboxes.data["cashboxes"][0]["branch_name"], "Main")
