@@ -1011,3 +1011,29 @@ Security and privacy safeguards:
 - Define session lifetime, inactivity timeout, trusted-device policy, device approval requirements, maximum device counts, and emergency revocation procedures before production.
 
 Exact device metadata, approval defaults, retention periods, and offline authorization duration remain to be finalized during security design and validated across supported platforms.
+
+## Authentication Abuse Protection and Suspicious Sign-In Alerts — Product Decision
+
+NEXORA SARAFI will provide configurable protections against password guessing, credential stuffing, and suspicious authentication activity.
+
+Planned capabilities:
+- Apply server-side rate limits to sign-in, password recovery, 2FA verification, and other sensitive authentication endpoints.
+- Use progressive delays and configurable temporary throttling or lockouts after repeated failed attempts; thresholds and durations must be configurable and risk-based rather than hard-coded.
+- Avoid account enumeration by using appropriately generic authentication and recovery responses.
+- Track security-relevant signals such as repeated failures, unusual session patterns, new-device sign-ins, and other risk indicators using privacy-minimized metadata.
+- Generate in-app security alerts for authorized administrators/security roles and, where configured, notify the affected user about relevant sign-in events.
+- Provide administrators with a protected view of security events, including time, account reference, event category, outcome, and risk reason, without unnecessarily exposing sensitive personal or network data.
+- Support configurable escalation for repeated or high-risk events, including requiring additional verification or temporarily suspending a session/device pending review.
+- Provide a secure account recovery and unlock process with identity verification, appropriate 2FA safeguards, and audit logging.
+- Ensure security alerts remain useful in offline deployments: queue local events safely and clearly identify when an alert has not yet synchronized to the authoritative server.
+
+Security and availability safeguards:
+- Enforce all throttling, lockout, and risk decisions on the backend; frontend-only controls are insufficient.
+- Prevent attackers from easily locking out another user's account through repeated attempts; prefer progressive throttling, risk-based challenges, and carefully scoped temporary restrictions.
+- Do not disclose exact detection thresholds or internal risk rules in user-facing error messages.
+- Never log passwords, TOTP values, recovery codes, session tokens, or other authentication secrets.
+- Restrict security-event access to explicitly authorized roles and audit sensitive viewing/export actions.
+- Use trusted time sources where available, protect event integrity, and deduplicate events during offline synchronization.
+- Define retention, alert delivery channels, escalation rules, false-positive handling, and emergency administrator procedures before production.
+
+Exact rate limits, lockout durations, risk scoring, alert recipients, and recovery verification methods remain configurable security decisions to validate during implementation and security review.
