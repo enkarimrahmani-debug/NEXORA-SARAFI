@@ -1745,3 +1745,53 @@ NEXORA will support a controlled safekeeping/amanat register for funds that an e
 - Define permitted purposes, maximum holding periods/limits, unclaimed-funds handling, fees (if any), dispute process, and release verification policy before production.
 
 The safekeeping feature is a recordkeeping and control capability only; it does not itself grant an exchange legal authority to receive, custody, or transfer customer funds.
+
+
+## Customer Current Accounts and Internal Balance Ledgers — Product Decision
+
+NEXORA will support customer-specific account ledgers so an exchange can record approved customer balances, deposits/credits, withdrawals/debits, and transfers between customer accounts where the exchange is legally permitted to provide the underlying service. These are internal exchange customer-account records, not bank accounts, e-money wallets, interest-bearing deposits, or a standalone payment service. Enabling any customer-funds feature requires legal and compliance approval for the exchange's actual license and operating model.
+
+### Account structure and balances
+- Provide one or more customer account ledgers per customer, with explicit organization, branch/access scope, account status, account type/purpose, and currency. Multi-currency balances must remain separate; never add or net different currencies without an explicitly approved conversion transaction.
+- Support configurable account types and permitted purposes, such as operational customer balance or settlement balance, only after the exchange's approved policy defines their meaning and legal basis.
+- Display opening balance, posted credits, posted debits, pending items, holds/restrictions, available balance, and closing balance separately. Pending or unconfirmed deposits must not appear as cleared available funds.
+- Maintain a complete customer statement with date/time, reference, description, debit, credit, currency, resulting balance, branch, status, and linked receipt/transaction.
+- Support customer-visible statements and receipts in Dari, Pashto, and English, with privacy controls and masking of sensitive information.
+
+### Deposits, withdrawals, and transfers
+- Record deposits/credits with source, payer/depositor, receiving branch/cashbox/bank account, staff member, evidence/receipt, and approval status. A record is not final until funds are actually received and verified under policy.
+- Record withdrawals/debits with beneficiary, identity/authority verification, destination, purpose, receipt/acknowledgement, and required approval. Do not release funds solely on an unverified request or account reference.
+- Support transfers between customer ledgers only where permitted, with source and destination accounts, same-currency validation, transfer purpose, authorization, and linked debit/credit entries posted atomically.
+- For transfers involving different currencies, require a separately approved exchange transaction with a captured rate snapshot, fees (if lawful), and clear customer disclosure; never silently convert.
+- Support partial withdrawals, limits, holds, reversals, disputes, and correction workflows while preserving original posted history.
+- Prevent withdrawals or transfers that exceed the authoritative available balance, subject only to explicit approved overdraft/credit policies; customer credit must remain linked to the separate credit-management workflow.
+- Use idempotency keys and unique references to prevent duplicate deposit, withdrawal, and transfer posting on retries or offline synchronization.
+
+### Accounting, reconciliation, and financial integrity
+- Define account classification and accounting treatment in the approved chart of accounts; distinguish customer liabilities, exchange-owned funds, receivables, cashbox/bank assets, and safeguarded/amanat balances.
+- A customer ledger balance is not proof that equivalent cash is physically present. Reconcile customer subledgers to the general ledger, cashboxes, bank statements, and actual custody records.
+- Post each finalized movement and its required accounting effects atomically using balanced double-entry entries and currency-specific precision.
+- Posted entries are immutable. Correct errors through linked reversals or adjustments; never silently edit or delete historical credits, debits, or transfers.
+- Maintain clear distinctions between posted, pending, held, disputed, reversed, and reconciled amounts; do not label pending funds as available or settled.
+- Provide controlled period-end reconciliation, discrepancy assignment, resolution evidence, and audit history. Never auto-clear unexplained differences.
+
+### Permissions, limits, security, and offline operation
+- Configure per-organization and per-branch permissions and limits for account creation, deposits, withdrawals, transfers, holds, release of holds, adjustments, statements, and exports.
+- Require maker-checker approval for configurable high-value, unusual, or risk-sensitive movements; prevent self-approval where separation of duties applies.
+- Apply customer due-diligence and transaction-monitoring controls as required by the exchange's approved AML/CTF program; record review outcomes and escalation without exposing restricted risk data to unauthorized users.
+- Protect account and statement data with encryption, field-level masking, access audit, secure receipts, and organization/branch-scoped authorization. Customer-facing access, if offered later, must use strong authentication and narrowly scoped access.
+- Offline deposits, withdrawals, and transfers must show pending status until authoritative acceptance. Do not allow multiple devices/branches to spend the same balance: enforce available-balance checks and posting atomically on the authoritative server.
+- Never use last-write-wins for balances, posted ledger movements, holds, or transfers. Conflicts require explicit reconciliation.
+
+### Reports and AI boundaries
+- Provide customer statements, account balances by currency, deposit/withdrawal/transfer histories, pending movements, holds, dormant accounts, limits, and reconciliation reports.
+- Reports must distinguish customer liabilities from exchange revenue and available cash, and apply the same permission rules to search, dashboards, and exports.
+- AI may explain statements, summarize trends, flag unusual activity, and suggest cases for human review using permission-filtered data. AI must not create accounts, approve deposits/withdrawals, release holds, initiate transfers, change balances, or execute financial actions.
+
+### Legal and product validation
+- Before production, confirm with qualified Afghan legal/compliance advisers and relevant authorities whether the exchange's license permits each proposed customer-account, deposit, withdrawal, transfer, and funds-holding activity.
+- Do not describe these internal ledgers as bank accounts, savings/deposit products, wallets, escrow, or payment accounts unless the relevant legal authorization exists.
+- Define customer terms, fees, limits, dormant/unclaimed balance handling, complaints/disputes, statements, safeguarding, reporting, and retention policies before enabling the feature.
+- Any customer portal or mobile access is a separate product decision and must not be assumed by this ledger capability.
+
+This module records customer obligations and approved movements; it does not itself authorize NEXORA or an exchange customer to accept deposits, hold funds, or provide payment services.
