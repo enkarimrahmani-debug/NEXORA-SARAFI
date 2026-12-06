@@ -95,17 +95,27 @@ def post_exchange_transaction(*, transaction_id, organization, user):
         raise ValueError("Both source and destination cashboxes are required before posting.")
     if txn.from_cashbox_id == txn.to_cashbox_id:
         raise ValueError("Source and destination cashboxes must be different.")
+    locked_boxes = {
+        box.pk: box
+        for box in Cashbox.objects.select_for_update().filter(
+            pk__in=[txn.from_cashbox_id, txn.to_cashbox_id]
+        ).order_by("pk")
+    }
+    from_box = locked_boxes.get(txn.from_cashbox_id)
+    to_box = locked_boxes.get(txn.to_cashbox_id)
+    if from_box is None or to_box is None:
+        raise ValueError("Transaction cashboxes no longer exist.")
     destination_totals = LedgerEntry.objects.filter(
         journal__organization=organization,
         journal__status=LedgerJournal.Status.POSTED,
-        account_code=f"CASHBOX:{txn.to_cashbox_id}",
+        account_code=f"CASHBOX:{to_box.id}",
         currency=txn.to_currency,
     ).aggregate(debit=Sum("debit"), credit=Sum("credit"))
     available = (destination_totals["debit"] or Decimal("0")) - (destination_totals["credit"] or Decimal("0"))
     if available < txn.to_amount:
         raise ValueError("Insufficient balance in the destination cashbox.")
 
-    for box, currency in ((txn.from_cashbox, txn.from_currency), (txn.to_cashbox, txn.to_currency)):
+    for box, currency in ((from_box, txn.from_currency), (to_box, txn.to_currency)):
         if not box.is_active or box.organization_id != txn.organization_id or box.branch_id != txn.branch_id:
             raise ValueError("Cashboxes must be active and belong to the transaction branch.")
         if box.currency_id != currency.pk:
