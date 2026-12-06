@@ -155,3 +155,15 @@ The product will provide both built-in roles and organization-defined custom rol
 - Branch administrators may manage roles and assignments only within their authorized branch scope; they cannot grant permissions beyond their own authority.
 - Enforce permissions server-side for every protected operation. Frontend visibility is not authorization.
 - Financial posting, approval, reversal, and other sensitive actions must have explicit permissions and audit records.
+
+## Financial Transaction Approval Decisions
+
+The system will support configurable approval workflows for large, sensitive, or otherwise controlled financial transactions.
+
+- Each organization can configure approval thresholds and required approver roles, subject to system policy.
+- Workflows may require one or more approvals, including branch-level and organization-level approvers.
+- A transaction requiring approval must remain pending and must not be posted to the financial ledger until all required approvals are completed.
+- The initiator must not approve their own transaction where separation of duties is required by policy.
+- Approval, rejection, cancellation, and posting events must be recorded in the audit trail with actor, timestamp, decision, and relevant reason.
+- Approval rules and permissions must be enforced server-side and remain safe under concurrent requests and offline synchronization.
+- Exact thresholds, currencies, risk conditions, and approval chains remain configurable design decisions to validate with exchange operators and applicable requirements.
