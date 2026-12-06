@@ -59,6 +59,7 @@ def organization_branches(request, organization_id):
             organization_id=organization_id,
             user=request.user,
             status=OrganizationMembership.Status.ACTIVE,
+            organization__status="active",
         )
         .first()
     )
