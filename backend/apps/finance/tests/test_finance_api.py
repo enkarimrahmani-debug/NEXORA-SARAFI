@@ -140,3 +140,19 @@ class FinanceAPITests(TestCase):
             {"full_name": "Cross Tenant"}, format="json",
         )
         self.assertEqual(denied.status_code, 404)
+
+
+    def test_transaction_summary_is_limited_to_organization(self):
+        self.client.force_authenticate(self.admin)
+        url = f"/api/organizations/{self.org.id}/transactions/"
+        self.client.post(url, {
+            "branch_id": str(self.branch.id), "reference": "TX-SUM-1", "kind": "buy",
+            "from_currency": "USD", "to_currency": "AFN",
+            "from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(self.afn_cashbox.id),
+            "from_amount": "2", "rate": "70", "to_amount": "140",
+        }, format="json")
+        report = self.client.get(
+            f"/api/organizations/{self.org.id}/reports/transactions/summary/"
+        )
+        self.assertEqual(report.status_code, 200)
+        self.assertEqual(report.data["summary"][0]["count"], 1)
