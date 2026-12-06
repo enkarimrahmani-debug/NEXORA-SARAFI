@@ -5,6 +5,7 @@ from apps.organizations.api import my_context, organization_branches
 from apps.accounts.auth_api import csrf_token, current_user, session_login, session_logout
 from apps.organizations.api import my_permissions
 from apps.accounts.role_api import organization_roles, assign_member_role
+from apps.branches.access_api import member_branch_assignments
 
 
 def health_check(request):
@@ -26,6 +27,7 @@ urlpatterns = [
     path("api/me/permissions/", my_permissions, name="my-permissions"),
     path("api/organizations/<uuid:organization_id>/roles/", organization_roles, name="organization-roles"),
     path("api/organizations/<uuid:organization_id>/members/<uuid:membership_id>/roles/", assign_member_role, name="assign-member-role"),
+    path("api/organizations/<uuid:organization_id>/members/<uuid:membership_id>/branches/", member_branch_assignments, name="member-branch-assignments"),
     path(
         "api/organizations/<uuid:organization_id>/branches/",
         organization_branches,
