@@ -983,3 +983,31 @@ Security and quality safeguards:
 - Test search, language switching, RTL/LTR layout, offline access, accessibility, and content-version behavior on web, Android, and iOS.
 
 Exact content ownership, support channels, video hosting/storage, offline cache limits, and review/publishing roles remain to be finalized during the help-center design phase.
+
+## Device Registration and Session Management — Product Decision
+
+NEXORA SARAFI will provide device registration and session/device management across web, Android, and iOS clients.
+
+Planned capabilities:
+- Allow users to view their currently registered or recently active devices and associated sessions, including device/platform label, last activity, registration time, and session status where available.
+- Support organization-configurable device approval policies, including whether new devices require approval before accessing protected business functions.
+- Allow authorized organization administrators to review registered devices within their organization and approve, suspend, or revoke device access according to their permissions.
+- Allow users to sign out or revoke their own individual sessions and, subject to policy, request removal of a device they no longer use.
+- Provide a controlled lost/stolen-device response so an authorized administrator can revoke the affected device's sessions and credentials without disabling unrelated users or devices.
+- Use secure, revocable session and device credentials; rotate refresh credentials where applicable and protect them using platform-appropriate secure storage.
+- Require re-authentication and, where policy requires, 2FA for sensitive actions such as approving a new device, changing device policy, or revoking privileged sessions.
+- Notify the user and/or authorized administrators about new-device registration, approval, rejection, and suspicious device/session events, subject to notification preferences and security policy.
+- Apply device limits only when configured by the organization; provide clear handling when a user reaches a configured limit.
+- Support offline operation only within explicitly issued, time-bounded local authorization. Revocation must take effect when the device next reaches the authoritative server; offline clients must not claim that a remote revocation has already been received.
+- Preserve audit records for device registration, approval, rejection, session creation, revocation, policy changes, and relevant security events.
+
+Security and privacy safeguards:
+- Enforce device/session authorization on the backend; hiding a device or action in the interface is not a security control.
+- Never use a device fingerprint as the sole proof of identity. Device identifiers should be privacy-conscious, revocable, and limited to the security purpose.
+- Do not store passwords, TOTP codes, recovery codes, or long-lived secrets in ordinary device metadata or logs.
+- Encrypt sensitive local application data and use platform secure storage for mobile credentials where available.
+- Restrict administrators to devices and sessions within their organization and authorized scope; branch administrators must not gain organization-wide control unless explicitly granted.
+- Record administrator actions and provide clear status for pending approval, active, suspended, revoked, and offline/unconfirmed devices.
+- Define session lifetime, inactivity timeout, trusted-device policy, device approval requirements, maximum device counts, and emergency revocation procedures before production.
+
+Exact device metadata, approval defaults, retention periods, and offline authorization duration remain to be finalized during security design and validated across supported platforms.
