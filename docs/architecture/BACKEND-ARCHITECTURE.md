@@ -1608,3 +1608,56 @@ NEXORA will include an internal CRM workspace to manage prospective and active e
 - Keep CRM, partner/referral, public onboarding, subscription billing, support, NEXORA corporate accounting, and exchange tenant financial data logically separated; integrations must be explicit, permission-filtered, and audited.
 
 CRM fields, pipeline stages, sales ownership rules, retention periods, communication integrations, and conversion metrics remain configurable decisions to validate before launch.
+
+
+## Deferred-Settlement, Credit, and Installment Transactions — Product Decision
+
+NEXORA will support controlled transactions where settlement is not completed at the moment of exchange, including approved customer credit, deferred payment, and installment repayment. These are distinct settlement terms attached to an otherwise fully documented exchange transaction; they must not be treated as informal notes or as permission to bypass transaction approval, accounting, or applicable legal requirements.
+
+### Credit terms and eligibility
+- Allow authorized staff to select cash, full deferred settlement, partial settlement, or installment settlement where enabled by organization policy.
+- Maintain customer credit profiles with approved credit limit, outstanding exposure, available limit, risk/eligibility status, review date, and authorized scope.
+- Require a documented credit assessment and approval before extending credit; configurable rules may consider customer history, existing overdue balances, transaction size, currency, branch, and risk flags.
+- Support organization-wide and branch-specific credit policies, with explicit authority over which limit applies and how exposure is consolidated across branches.
+- Require approval thresholds and separation of duties for new credit facilities, limit increases, exceptions, write-offs, and overdue restructures. The initiator must not approve their own request where policy requires separation.
+- Support optional guarantors, collateral/security records, supporting agreements, and document attachments only where lawful and appropriate; track custody, valuation, expiry, release, and authorized access without implying that collateral is legally enforceable unless verified.
+- Do not automatically grant credit based solely on AI recommendations or customer status.
+
+### Repayment schedules and customer balances
+- Support single due dates and installment schedules with configurable frequency, amount, due date, grace period, and late-status rules.
+- Support partial payments, advance payments, overpayments, early settlement, rescheduling, and approved restructuring with a full history of original and revised terms.
+- Track principal, agreed fees/charges, paid amount, remaining amount, due amount, overdue amount, and currency separately; do not combine amounts across currencies without an explicit approved conversion event.
+- Provide customer statements and account history showing original transaction, settlement terms, repayments, adjustments, reversals, and remaining obligation.
+- Support reminders and overdue alerts scoped to authorized staff; customer notifications are optional and must follow approved communication and privacy policies.
+- Define how payments are allocated across installments, principal, fees, and any legally permitted late charges; allocation order must be configurable, versioned, disclosed, and approved before use.
+
+### Accounting and financial integrity
+- Model the exchange transaction, receivable/payable obligation, repayment receipts, and any approved fees as traceable linked records.
+- Post all required accounting effects atomically and with balanced double-entry journal entries according to the approved accounting policy.
+- Use the correct customer, branch, currency, rate snapshot, and accounting period on every posting; preserve the original transaction rate and terms for historical audit.
+- Use immutable posted financial records. Correct errors through linked reversals or adjustments; do not delete or silently rewrite the original transaction, repayment, or journal entry.
+- Use idempotency keys and unique operation references so retries, offline synchronization, and duplicate payment submissions cannot record the same repayment twice.
+- Separate customer receivables/payables from cashbox balances and distinguish amounts due from amounts actually collected.
+- Support reconciliation between repayment records, cashbox/bank movements, and ledger entries; unresolved differences must be visible and must not be silently cleared.
+
+### Risk controls and operational workflow
+- Display available credit, current exposure, overdue obligations, and proposed new exposure before a credit transaction is submitted.
+- Block or require elevated approval when a proposed transaction exceeds the approved limit, violates overdue policy, or fails required customer/guarantor checks.
+- Support configurable aging buckets, overdue escalation, collection follow-up, dispute/hold status, and approved write-off or settlement workflows.
+- Prevent unauthorized staff from changing credit limits, due dates, installment schedules, fees, or customer risk status.
+- Keep a complete audit trail of credit assessment, approvals, term changes, repayments, allocations, disputes, collection actions, restructuring, write-offs, and reversals.
+- Reports should include receivables/payables aging, due and overdue installments, collection performance, credit utilization, exposure by customer/branch/currency, and reconciliation status.
+
+### Offline and synchronization rules
+- Offline clients may prepare a credit transaction only within explicitly configured local authority and synchronized credit-limit snapshots; they must clearly show that the operation is pending and not yet authoritatively accepted.
+- Prevent concurrent branches or devices from independently consuming the same remaining credit limit. Enforce exposure and limit checks atomically on the authoritative server at acceptance/posting.
+- Queue repayment submissions with unique IDs and clearly show pending, accepted, rejected, or conflict states; do not display a pending repayment as settled until authoritative reconciliation confirms it.
+- Never use last-write-wins for credit limits, posted obligations, repayment records, installment schedules, or ledger entries.
+- Define safe offline limits, reservation/hold semantics, and recovery procedures for each deployment topology before enabling offline credit creation.
+
+### Legal, product, and AI boundaries
+- Credit and deferred-settlement features must be enabled only after the exchange's permitted business activities, contractual terms, consumer/customer disclosures, and applicable Afghan legal, DAB, AML/CTF, accounting, and tax requirements are reviewed with qualified advisers and relevant authorities.
+- Do not hard-code interest, penalties, or late fees. Any fee or charge must be explicitly configured, contractually disclosed, legally reviewed, and supported by a documented accounting policy; unsupported or prohibited charge types must remain disabled.
+- AI may summarize exposure, identify unusual overdue patterns, and suggest collection prioritization for human review. AI must not approve credit, alter limits or terms, charge fees, restructure obligations, write off balances, or collect funds autonomously.
+
+Credit eligibility criteria, permitted charge types, repayment allocation order, default and restructuring policies, approval limits, and offline authority remain configurable decisions requiring operator and legal validation before production.
