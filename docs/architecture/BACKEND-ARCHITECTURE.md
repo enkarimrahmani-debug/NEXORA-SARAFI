@@ -303,3 +303,24 @@ Planned capabilities:
 - Include cashbox balances and counts in authorized branch and organization reports.
 
 Cashbox handover, dual control, denomination catalogs, permitted negative-balance policy, approval thresholds, and end-of-day closing rules remain to be confirmed with exchange operators and applicable requirements.
+
+
+## Double-Entry Accounting Decisions
+
+The accounting module will use a double-entry general ledger as the authoritative source for posted accounting balances.
+
+Planned capabilities:
+- Configurable chart of accounts with account codes, names, types, parent/child hierarchy, and organization scope.
+- Journal entries with one or more debit and credit lines; every posted journal must balance under the configured accounting and currency policy.
+- Automatic journal generation for approved and posted business events such as exchange transactions, cash movements, remittances, fees, and approved adjustments.
+- General ledger, journal register, trial balance, account statements, and financial statements, including income statement and balance sheet.
+- Multi-currency accounting with explicit transaction currency, functional/reporting currency policy, exchange-rate snapshots, and separately defined realized/unrealized gain or loss treatment.
+- Configurable accounting periods, period closing, controlled reopening, and posting-date restrictions.
+- Reversals and adjustment journals linked to the original entries; posted journals are immutable and must never be silently edited or deleted.
+- Atomic posting: the originating business operation and its journal effects must succeed or fail together.
+- Idempotency and concurrency protection to prevent duplicate journal creation on retries or offline synchronization.
+- Reconciliation tools for cashboxes, customer balances, remittance settlements, and other relevant subsidiary records against ledger control accounts.
+- Role-scoped access for viewing, preparing, approving, posting, reversing, closing periods, and exporting accounting records; separation of duties where configured.
+- Complete audit history for journal creation, approval, posting, reversal, and period operations.
+
+Accounting policies must define the functional currency, treatment of foreign-currency balances, exchange differences, rounding, chart-of-account templates, fiscal year, and statutory reporting formats. These must be reviewed by qualified accounting professionals and validated against applicable Afghan requirements before production. The system must not claim statutory compliance until that validation is complete.
