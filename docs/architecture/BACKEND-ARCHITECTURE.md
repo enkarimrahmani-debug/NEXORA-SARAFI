@@ -143,3 +143,15 @@ The confirmed product rules are:
 - Cross-organization access is prohibited.
 
 Implementation note: model organization ownership and branch-scoped memberships/permissions explicitly. Enforce organization and branch scoping in querysets and service-layer authorization checks. Do not rely solely on frontend filtering.
+
+## Role and Permission System Decisions
+
+The product will provide both built-in roles and organization-defined custom roles.
+
+- Built-in roles include primary organization administrator, branch administrator, accountant, cashier, and employee.
+- Authorized organization administrators can create custom roles and assign granular permissions.
+- Permissions are defined by system module and action (for example: view, create, update, approve, reverse, export, and manage users), as applicable.
+- Role assignments must be scoped to the organization and, where relevant, to specific branches.
+- Branch administrators may manage roles and assignments only within their authorized branch scope; they cannot grant permissions beyond their own authority.
+- Enforce permissions server-side for every protected operation. Frontend visibility is not authorization.
+- Financial posting, approval, reversal, and other sensitive actions must have explicit permissions and audit records.
