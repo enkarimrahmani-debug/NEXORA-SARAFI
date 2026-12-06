@@ -267,22 +267,35 @@ def exchange_transactions_api(request, organization_id):
             to_amount = _decimal(data.get("to_amount"), "to_amount")
     except (ValueError, InvalidOperation) as exc:
         return Response({"detail": str(exc) or "Invalid amount."}, status=400)
-    configured_rate = ExchangeRate.objects.filter(
-        organization_id=organization_id, base_currency=from_currency,
-        quote_currency=to_currency, is_active=True, effective_at__lte=timezone.now(),
-    ).filter(Q(branch=branch) | Q(branch__isnull=True)).order_by(
-        "branch__isnull", "-effective_at", "-created_at"
-    ).first()
+    rate_scope = ExchangeRate.objects.filter(
+        organization_id=organization_id, is_active=True, effective_at__lte=timezone.now(),
+    ).filter(Q(branch=branch) | Q(branch__isnull=True))
+    configured_rate = rate_scope.filter(
+        base_currency=from_currency, quote_currency=to_currency,
+    ).order_by("branch__isnull", "-effective_at", "-created_at").first()
+    inverse_rate = False
+    if configured_rate is None:
+        configured_rate = rate_scope.filter(
+            base_currency=to_currency, quote_currency=from_currency,
+        ).order_by("branch__isnull", "-effective_at", "-created_at").first()
+        inverse_rate = configured_rate is not None
     rate_override = False
     if configured_rate is None:
         if not has_permission(request.user, organization_id, "rates.manage"):
             return Response({"detail": "No active exchange rate is configured for this currency pair."}, status=400)
         rate_override = True
     else:
+        if inverse_rate:
+            rate_quantum = Decimal("1").scaleb(-10)
+            buy_value = (Decimal("1") / configured_rate.sell_rate).quantize(rate_quantum)
+            sell_value = (Decimal("1") / configured_rate.buy_rate).quantize(rate_quantum)
+        else:
+            buy_value = configured_rate.buy_rate
+            sell_value = configured_rate.sell_rate
         permitted_rates = (
-            [configured_rate.buy_rate] if kind == ExchangeTransaction.Kind.BUY
-            else [configured_rate.sell_rate] if kind == ExchangeTransaction.Kind.SELL
-            else [configured_rate.buy_rate, configured_rate.sell_rate]
+            [buy_value] if kind == ExchangeTransaction.Kind.BUY
+            else [sell_value] if kind == ExchangeTransaction.Kind.SELL
+            else [buy_value, sell_value]
         )
         if rate not in permitted_rates:
             if not has_permission(request.user, organization_id, "rates.manage"):
