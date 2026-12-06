@@ -1350,3 +1350,54 @@ NEXORA SARAFI will have a separate public-facing website to introduce the produc
 - Define ownership for content updates, pricing approval, legal review, accessibility, localization review, and incident response before launch.
 
 The public website is a marketing and onboarding entry point; it must never become an alternate path around authentication, tenant isolation, licensing, or platform administration controls.
+
+
+## Controlled Central Updates and Release Management — Product Decision
+
+NEXORA SARAFI will provide a controlled release and update system for the web application, Android and iOS apps, backend services, and customer-operated local/branch servers. Updates must preserve financial integrity, offline continuity, tenant isolation, and recoverability.
+
+### Release channels and compatibility
+- Maintain versioned releases with release notes, build identifiers, supported platform versions, security advisories, and compatibility metadata.
+- Support development, testing/staging, pilot, and stable/production channels; organizations may opt into pilot releases only through explicit administrator configuration.
+- Publish signed release manifests and verify artifact integrity and authenticity before installation.
+- Use platform-appropriate distribution: web/server deployment packages, Android distribution channels, and Apple-approved iOS distribution mechanisms; do not assume silent installation is permitted by mobile platform policies.
+- Track minimum/maximum compatible client, API, database schema, and local-server versions; provide clear upgrade-required and unsupported-version notices.
+- Separate feature flags and entitlement controls from release installation; a feature flag must not bypass authorization or licensing rules.
+
+### Safe rollout and approval
+- Support staged rollouts by environment, organization cohort, branch/server group, and percentage where appropriate.
+- Provide maintenance windows, pre-release checks, health checks, deployment status, progress reporting, and administrator notifications.
+- Require authorized approval for production releases and high-impact migrations; support emergency security releases with documented break-glass controls.
+- Schedule updates for branch servers according to connectivity and operational windows; queue approved packages for later installation when offline.
+- Do not treat a downloaded update as installed or successful until verification and post-deployment health checks complete.
+
+### Database migrations and financial safety
+- Require a verified, restorable backup or snapshot before any risky schema migration or upgrade that changes persistent data.
+- Use backward-compatible expand/migrate/contract patterns where practical, with explicit migration ordering and version tracking.
+- Prevent an upgrade from running during an unsafe financial posting state; use transactional migrations and maintenance/readiness gates as appropriate.
+- Never rewrite, discard, or silently transform posted financial transactions, journal entries, audit history, identity documents, or customer records.
+- Validate schema, constraints, critical balances, ledger invariants, file references, and sync queues after migration; reconcile before declaring success.
+- Test migrations against representative copies and supported upgrade paths before production release.
+
+### Rollback and recovery
+- Maintain a documented rollback strategy for application binaries, configuration, and database changes; database rollback must not be assumed safe after irreversible migrations or new writes.
+- Prefer forward-fix or restore-and-reconcile procedures when reversing a schema migration could lose committed data.
+- Preserve backups, migration logs, release manifests, and deployment audit events for incident investigation.
+- Provide controlled recovery steps for interrupted downloads, partial installations, failed migrations, server power loss, and incompatible client versions.
+- Ensure a failed central release does not disable otherwise valid offline branch operations or corrupt pending synchronization queues.
+
+### Security and operational controls
+- Sign update manifests and packages; protect signing keys in restricted server-side key management and support key rotation/revocation.
+- Use TLS, least-privilege deployment credentials, artifact access controls, checksum/signature verification, and replay/downgrade protection.
+- Never distribute production secrets inside client bundles or update packages.
+- Record who approved, published, downloaded, installed, paused, or rolled back each release, including target scope, version, timestamps, outcome, and correlation IDs.
+- Provide release dashboards for version distribution, update compliance, failed installations, vulnerable versions, and offline-pending deployments.
+- Minimize telemetry and avoid collecting tenant financial contents as part of update monitoring.
+
+### Mobile and offline behavior
+- Respect Google Play and Apple App Store review, signing, and update policies; use supported in-app update experiences where available and direct users to approved store updates otherwise.
+- Cache only verified update metadata/packages where platform rules permit; show download/install requirements and available connectivity clearly.
+- Local servers may download and verify updates when connected, then distribute approved packages to authorized branch devices over the organization's trusted network where supported.
+- Financial operations must remain governed by server/API compatibility and authoritative posting rules; an outdated offline client must not bypass approval, licensing, or sync conflict controls.
+
+Release cadence, support windows, emergency patch policy, maintenance windows, rollback objectives, and supported-version policy remain operational decisions to define before production.
