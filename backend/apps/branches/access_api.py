@@ -11,6 +11,7 @@ from apps.finance.services import record_audit_event
 
 @api_view(["GET", "PUT"])
 @permission_classes([IsAuthenticated])
+@transaction.atomic
 def member_branch_assignments(request, organization_id, membership_id):
     """Read or replace branch access for a member, constrained to one tenant."""
     actor_membership = active_membership(request.user, organization_id)
