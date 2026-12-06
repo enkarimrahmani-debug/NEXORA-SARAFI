@@ -258,6 +258,23 @@ def exchange_transactions_api(request, organization_id):
             to_amount = _decimal(data.get("to_amount"), "to_amount")
     except (ValueError, InvalidOperation) as exc:
         return Response({"detail": str(exc) or "Invalid amount."}, status=400)
+    configured_rate = ExchangeRate.objects.filter(
+        organization_id=organization_id, base_currency=from_currency,
+        quote_currency=to_currency, is_active=True, effective_at__lte=timezone.now(),
+    ).filter(Q(branch=branch) | Q(branch__isnull=True)).order_by(
+        "branch__isnull", "-effective_at", "-created_at"
+    ).first()
+    if configured_rate is None:
+        if not has_permission(request.user, organization_id, "rates.manage"):
+            return Response({"detail": "No active exchange rate is configured for this currency pair."}, status=400)
+    else:
+        permitted_rates = (
+            [configured_rate.buy_rate] if kind == ExchangeTransaction.Kind.BUY
+            else [configured_rate.sell_rate] if kind == ExchangeTransaction.Kind.SELL
+            else [configured_rate.buy_rate, configured_rate.sell_rate]
+        )
+        if rate not in permitted_rates and not has_permission(request.user, organization_id, "rates.manage"):
+            return Response({"detail": "Transaction rate does not match the active organization or branch rate."}, status=400)
     from_quantum = Decimal("1").scaleb(-from_currency.decimal_places)
     to_quantum = Decimal("1").scaleb(-to_currency.decimal_places)
     if to_amount <= 0:
