@@ -13,6 +13,8 @@ The first backend foundation is now in the repository:
 - Tenant membership lookup and organization queryset filtering helpers.
 - CSRF-protected Django session authentication endpoints (CSRF token, login, current user, logout).
 - REST framework configured to accept browser session authentication only; Basic Authentication is not enabled.
+- React frontend login screen connected to the Django session endpoints through the Vite development proxy.
+- Frontend restores the signed-in session on reload, displays the authenticated user's account name, and provides CSRF-protected logout.
 - Authenticated read-only API for the signed-in user's organization/branch context.
 - Organization branch-list API that checks active membership and limits non-admin users to explicitly assigned branches.
 - Initial API tests for primary-admin scope, branch-user scope, outsider denial, and anonymous access.
@@ -66,4 +68,4 @@ python manage.py migrate
 python manage.py check
 ```
 
-This is the first implementation batch, not the complete exchange platform. Financial posting, authentication policy, API endpoints, tenant-isolation tests, offline synchronization, and client applications remain subsequent implementation work. Do not use this initial foundation for production financial data until those controls and tests are completed.
+This is an initial implementation foundation, not the complete exchange platform. The browser login flow and organization context APIs are implemented, but the React dashboard's business data is still demo content and is not connected to financial APIs. Financial posting, full role/permission enforcement, tenant-isolation coverage for every business endpoint, offline synchronization, and production hardening remain outstanding. Do not use this foundation for production financial data until those controls and tests are completed.
