@@ -218,3 +218,21 @@ Export and report controls:
 - Prevent formula injection in spreadsheet exports and protect sensitive customer data in exported files.
 
 Exact report layouts, accounting definitions, retention, export limits, and which roles may export each report remain to be validated with exchange operators and applicable legal requirements.
+
+
+## Currency Rates and Rate Management Decisions
+
+The system will provide centralized, auditable currency-rate management for each organization, with branch-level overrides only when explicitly permitted by organization policy.
+
+- Support configurable currencies and currency pairs, including separate buy and sell rates; do not assume a single rate applies to both directions.
+- Authorized users can enter rates manually. Optional external rate feeds or imports may be evaluated later, but imported rates must be clearly labeled with their source and retrieval time.
+- Store rate history as append-only records with currency pair, buy/sell rate, effective-from and effective-until timestamps, source, creator, approver, status, and applicable organization/branch scope.
+- Support draft, pending approval, approved, active, expired, and rejected rate states as appropriate.
+- Organizations can configure who may create, approve, publish, and override rates. Sensitive rate changes may require a second person to approve them.
+- A rate used by a posted transaction must be snapshotted on that transaction and remain traceable; later rate changes must never rewrite historical transactions or accounting entries.
+- Define currency precision, rounding, spread, rate validity, and fallback behavior explicitly. Warn users when a rate is expired, missing, or outside its validity window.
+- Offline branches may use their last synchronized approved rates subject to organization-configured age/validity limits. Rate updates must synchronize with versioning and conflict handling; do not silently overwrite approved rates.
+- AI may analyze historical movements, summarize trends, flag unusual changes, and suggest a rate range for human review. AI must never independently create, approve, activate, or change a live rate.
+- Record all rate creation, edits before approval, approvals, rejections, publication, expiry, and overrides in the audit trail.
+
+Exact currency lists, rate sources, update cadence, spread rules, branch override policy, approval thresholds, and offline stale-rate limits remain product decisions to validate with exchange operators.
