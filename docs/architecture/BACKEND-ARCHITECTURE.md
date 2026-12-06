@@ -167,3 +167,15 @@ The system will support configurable approval workflows for large, sensitive, or
 - Approval, rejection, cancellation, and posting events must be recorded in the audit trail with actor, timestamp, decision, and relevant reason.
 - Approval rules and permissions must be enforced server-side and remain safe under concurrent requests and offline synchronization.
 - Exact thresholds, currencies, risk conditions, and approval chains remain configurable design decisions to validate with exchange operators and applicable requirements.
+
+## Authentication and Two-Factor Authentication Decisions
+
+The system will support optional and policy-enforced two-factor authentication (2FA).
+
+- Support time-based one-time passwords (TOTP) compatible with authenticator applications such as Google Authenticator and Microsoft Authenticator.
+- TOTP verification must work offline and must not depend on SMS or an internet connection.
+- Provide securely generated, one-time recovery codes and invalidate each code after use.
+- Organization policy can require 2FA for privileged roles, including primary administrators, branch administrators, and other sensitive roles.
+- Protect TOTP secrets at rest using appropriate encryption and restrict access to them.
+- Record security events such as successful and failed sign-ins, 2FA enrollment, recovery-code use, and security-setting changes.
+- Apply rate limits, secure session handling, and server-side verification to authentication endpoints.
