@@ -2092,3 +2092,49 @@ NEXORA will provide configurable, explainable monitoring to identify transaction
 - Tune and periodically review detection rules for local operating patterns, bias, drift, false positives, and missed alerts; maintain documented ownership and approval for each rule set.
 - This feature provides decision support and case management; it does not replace the exchange's compliance officer, legal obligations, or regulator-directed processes.
 
+## Customer Complaints and Dispute Case Management — Product Decision
+
+NEXORA will provide a structured, traceable workflow for receiving, investigating, resolving, and reporting customer complaints about exchange services and related operations. The module is a case-management tool and does not replace legally required complaint channels, ombuds processes, or regulatory reporting.
+
+### Complaint intake and categorization
+- Create a unique complaint reference and capture submission date/time, organization, branch, channel, complainant/customer reference, preferred contact method, language, and a concise description.
+- Support configurable categories including transaction amount or currency error, rate or fee dispute, delayed or failed remittance, payout/collection issue, cash discrepancy, customer-account balance dispute, staff conduct, service quality, suspected unauthorized activity, and other categories.
+- Allow authorized staff to link complaints to transactions, receipts, remittances, customer accounts, employees, agents, branches, and existing exception or suspicious-activity cases.
+- Accept supporting documents and evidence through private protected storage with encryption, malware validation, file-size/type limits, and restricted access.
+- Support complaints submitted in Dari, Pashto, and English, with accessible status messages and acknowledgement receipts in the selected language.
+- Record complaints received in person, by phone, or through approved digital channels; record the receiving employee and preserve the original complaint wording where appropriate.
+
+### Case workflow, ownership, and response
+- Support configurable statuses such as received, acknowledged, triaged, assigned, under investigation, awaiting customer information, awaiting counterparty response, proposed resolution, awaiting approval, resolved, rejected with reasons, escalated, reopened, and closed.
+- Assign a responsible case owner, reviewing manager, priority, target response/resolution dates, and escalation path according to configurable service standards.
+- Provide a chronological communication log for customer contact, requests for information, responses, internal notes, and decisions; clearly distinguish internal confidential notes from customer-visible messages.
+- Send acknowledgement and status notifications through enabled channels, subject to customer consent and privacy policy; do not expose sensitive complaint details in notifications.
+- Allow the customer to receive a tracking reference and permitted status updates without granting access to internal investigation material.
+- Support reopening within a configurable period or when new evidence is submitted, retaining the prior resolution and full history.
+
+### Investigation, resolution, and financial safeguards
+- Record findings, evidence reviewed, relevant policy/contract terms, customer response, root cause, proposed remedy, and reasoned final decision.
+- Support outcomes such as explanation provided, correction requested, transaction reversal/refund workflow initiated, fee adjustment proposed, remittance traced, service recovery, no issue found, referred to compliance, or escalated externally where required.
+- Any refund, fee adjustment, ledger correction, payout, or movement of funds must use its separate authorized financial workflow and approval controls; resolving a complaint must not itself post money or change a financial record.
+- Require maker-checker approval for material financial remedies and prohibit self-approval where separation of duties applies.
+- Do not retaliate against complainants or automatically classify a complaint as false or malicious because it is unsubstantiated.
+- Support urgent escalation for safety, suspected fraud, vulnerable customers, or regulatory deadlines under the exchange's approved procedures.
+
+### Permissions, privacy, audit, and reporting
+- Define separate permissions for intake, viewing, assignment, investigation, customer communication, financial remedy recommendation, approval, escalation, export, and closure.
+- Restrict access to complaint identity, attachments, staff-related allegations, and compliance-sensitive details by organization, branch, and role; apply data minimization and retention policies.
+- Keep customer-visible messages separate from internal notes and redact sensitive information from exports and notifications.
+- Audit complaint creation, access, assignment, evidence handling, communications, status changes, decisions, approvals, exports, and closure in the append-only audit trail.
+- Provide reports by category, branch, channel, age, status, resolution time, root cause, repeat issue, reopened cases, and customer feedback; enforce the same permissions on reports and exports.
+
+### Offline and AI safeguards
+- Permit offline intake where configured, but label the case as locally recorded/pending synchronization until accepted by the authoritative server.
+- Use unique complaint IDs, idempotent submission, explicit conflict handling, and preserved communication history; do not overwrite case decisions using last-write-wins.
+- AI may translate, summarize, classify, identify duplicate complaints, and suggest routing or response drafts for human review. It must not decide liability, reject a complaint autonomously, promise compensation, disclose confidential investigation details, or execute financial remedies.
+- Enforce permission checks before AI retrieves complaint data and again before displaying generated summaries or drafts.
+
+### Legal and operational validation
+- Validate required complaint acknowledgement, response timelines, escalation, consumer disclosures, privacy, record retention, and external reporting obligations under applicable Afghan law, DAB requirements, and the exchange's approved policies.
+- Define service standards and escalation ownership before launch; configurable internal targets must not be represented as statutory deadlines unless verified.
+- This module provides internal complaint tracking and resolution evidence; it does not replace required legal or regulatory complaint-handling obligations.
+
