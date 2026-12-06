@@ -104,3 +104,5 @@ Added tenant-scoped staff listing, linking an existing user account to an organi
 ## Organization and branch administration increment
 
 Added authenticated staff listing, adding an existing user to an organization, suspending/reactivating non-primary memberships, branch creation, branch editing/deactivation, and audit records for these actions. Branch reads and writes now use explicit permission checks, and non-primary members can only edit branches assigned to them. Self-service invitations and email delivery remain outstanding.
+
+Role assignment changes are now audited, and organization administrators can remove a role assignment with `DELETE /api/organizations/{organization_id}/members/{membership_id}/roles/` using a `role_id` body. Role creation and assignment remain organization-scoped.
