@@ -107,6 +107,11 @@ class JournalPostingTests(TestCase):
         valid, invalid_id = verify_audit_chain(self.organization)
         self.assertTrue(valid)
         self.assertIsNone(invalid_id)
+        first_event = self.organization.audit_events.order_by("sequence").first()
+        type(first_event).objects.filter(pk=first_event.pk).update(payload={"tampered": True})
+        valid_after_tamper, invalid_after_tamper = verify_audit_chain(self.organization)
+        self.assertFalse(valid_after_tamper)
+        self.assertEqual(invalid_after_tamper, str(first_event.id))
         original_totals = list(journal.entries.values_list("currency_id", "debit", "credit"))
         reversal_totals = list(reversal.entries.values_list("currency_id", "debit", "credit"))
         self.assertEqual(
