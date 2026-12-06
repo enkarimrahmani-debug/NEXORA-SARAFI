@@ -3076,3 +3076,8 @@ The system shall generate printable and downloadable receipts for finalized exch
 ## Cashier Daily Performance Reports
 
 Each exchange organization may generate daily and date-range performance reports for its own cashiers, scoped to the branches and records the requesting manager is authorized to view. Reports should include transaction counts and volumes by currency and transaction type, attributable fees where supported by posted accounting data, reversals/cancellations, pending synchronization items, and cash shift opening/closing or over-short figures where available. Provide per-cashier and per-branch views, filters, and PDF/Excel/CSV exports. Clearly distinguish posted, reversed, pending, and cached records; do not present pending transactions as completed. Metrics must be traceable to source records and must not encourage unfair employee ranking without context. Enforce tenant isolation, role/branch permissions, and audit export/access events.
+
+
+## Exchange Organization and Branch Business Hours
+
+Each exchange organization shall configure its regular operating hours, working days, weekly closure days, and exceptional holidays or closures. Individual branches may inherit organization defaults or define their own schedules and special hours. The application shall display whether a branch is scheduled to be open or closed and show upcoming exceptions in the organization's configured timezone. Preserve historical schedule changes for audit and reporting. Calendar and schedule data should be available offline with clear last-updated information. Public holiday calendars may be suggested from verified sources but must remain reviewable and configurable by the organization; no unverified holiday rule should be hard-coded.
