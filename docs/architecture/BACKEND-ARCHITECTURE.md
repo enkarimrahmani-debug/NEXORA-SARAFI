@@ -1064,3 +1064,33 @@ Safety, integrity, and operational safeguards:
 - Define RPO/RTO targets, snapshot triggers, transaction-log retention, storage capacity, key custody, and disaster-recovery responsibilities before production.
 
 Exact pre-change triggers, recovery-point granularity, retention periods, RPO/RTO targets, and branch reconciliation procedures remain to be validated through deployment-specific disaster-recovery design and restore testing.
+
+## Centralized Error, Diagnostics, and Incident Management — Product Decision
+
+NEXORA SARAFI will provide a protected diagnostics and incident-management center for application, infrastructure, database, connectivity, and synchronization issues across web, Android, iOS, local servers, and optional cloud services.
+
+Planned capabilities:
+- Capture structured application errors and operational incidents, including unexpected failures, API errors, database availability/consistency problems, server health issues, connectivity loss, synchronization failures, backup/restore failures, and supported mobile-client errors.
+- Assign each event a unique correlation/incident identifier and capture relevant timestamp, application version, component, environment, severity, outcome, and sanitized technical context.
+- Group repeated events into incidents, identify frequency and affected components, and track status such as new, acknowledged, investigating, mitigated, resolved, and closed.
+- Provide authorized administrators with searchable, filterable diagnostic views by date, severity, component, branch/server, application version, incident status, and correlation ID.
+- Display service health indicators for local server, database, API, storage, backup, synchronization queues, and configured integrations.
+- Support diagnostic bundles for authorized support workflows, with preview and redaction before export or sharing.
+- Queue diagnostic events safely during offline periods and synchronize them later with deduplication and clear local/pending/synchronized status.
+- Provide configurable in-app alerts for critical incidents and recurring failures, scoped to the organization and relevant administrators.
+- Allow authorized operators to add investigation notes, assign incident ownership, record remediation steps, and link related audit events or support tickets.
+- Track application/client versions and deployment changes to help correlate incidents with releases or configuration changes.
+- Provide user-friendly error messages in Dari, Pashto, and English while keeping technical diagnostic details available only to authorized support/administrative roles.
+
+Security, privacy, and reliability safeguards:
+- Never expose stack traces, SQL statements, filesystem paths, server secrets, access tokens, passwords, TOTP values, recovery codes, or sensitive configuration to ordinary users.
+- Redact or minimize customer identity data, Tazkira details, financial records, and other personal information in logs and diagnostic exports by default.
+- Enforce organization, branch, role, and field-level authorization for viewing, annotating, exporting, and resolving incidents.
+- Protect diagnostic storage from tampering and unauthorized access; record privileged access, exports, configuration changes, and incident actions in the audit trail.
+- Apply retention limits, secure transport/storage, access controls, and bounded log sizes/rotation to avoid uncontrolled storage growth.
+- Ensure diagnostic logging does not block financial posting or compromise transaction atomicity; logging failures must not create misleading financial success/failure states.
+- Treat all client-provided diagnostic data as untrusted input and validate it before storage or display.
+- Separate operational diagnostics from the authoritative financial ledger and immutable business audit trail.
+- Define severity levels, alert escalation, retention, support access, telemetry opt-in, and incident response procedures before production.
+
+Exact monitoring technology, log retention, remote telemetry policy, support workflow, and severity/alert thresholds remain to be finalized during operations and security design.
