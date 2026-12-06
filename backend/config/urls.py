@@ -6,6 +6,7 @@ from apps.accounts.auth_api import csrf_token, current_user, session_login, sess
 from apps.organizations.api import my_permissions
 from apps.accounts.role_api import organization_roles, assign_member_role
 from apps.branches.access_api import member_branch_assignments
+from apps.finance.api import customers_api, exchange_rates_api, cashboxes_api, exchange_transactions_api
 
 
 def health_check(request):
@@ -28,6 +29,10 @@ urlpatterns = [
     path("api/organizations/<uuid:organization_id>/roles/", organization_roles, name="organization-roles"),
     path("api/organizations/<uuid:organization_id>/members/<uuid:membership_id>/roles/", assign_member_role, name="assign-member-role"),
     path("api/organizations/<uuid:organization_id>/members/<uuid:membership_id>/branches/", member_branch_assignments, name="member-branch-assignments"),
+    path("api/organizations/<uuid:organization_id>/customers/", customers_api, name="organization-customers"),
+    path("api/organizations/<uuid:organization_id>/rates/", exchange_rates_api, name="organization-rates"),
+    path("api/organizations/<uuid:organization_id>/cashboxes/", cashboxes_api, name="organization-cashboxes"),
+    path("api/organizations/<uuid:organization_id>/transactions/", exchange_transactions_api, name="organization-transactions"),
     path(
         "api/organizations/<uuid:organization_id>/branches/",
         organization_branches,
