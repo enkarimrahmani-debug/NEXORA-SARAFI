@@ -2816,3 +2816,31 @@ Payment-state and accounting controls:
 - AI may summarize payment status or flag reconciliation anomalies for human review, but must not initiate payments, approve payouts, release funds, or mark a payment settled.
 
 Provider availability, supported payment rails, settlement timing, transaction limits, chargeback handling, fees, and Afghan legal/DAB/AML/CTF requirements must be verified with the relevant banks, licensed providers, and qualified local advisers before production use.
+
+
+## Remittance Recipient Acknowledgement and Proof of Payout — Product Decision
+
+NEXORA will support recording recipient acknowledgement when a remittance is paid, and retaining the evidence in the remittance case.
+
+### Acknowledgement options
+- Capture the recipient's handwritten signature on a touch screen or signature pad, where available.
+- Support an electronic acknowledgement (for example, an explicit confirmation recorded by an authorized staff member with the recipient's consent) when a signature device is unavailable.
+- A fingerprint/biometric confirmation may be considered only as an optional, separately governed method after legal, privacy, security, and device-capability review. Do not collect or store raw fingerprint images or biometric templates by default. Prefer a legally approved verification provider/device that returns a verifiable confirmation result without exposing biometric data to the application.
+- Allow an authorized exception workflow when the recipient cannot sign or use the supported acknowledgement method; record the reason and any required witness/approval rather than fabricating acknowledgement.
+
+### Evidence and receipt record
+- Link each acknowledgement to the unique remittance and payout event.
+- Record recipient identity reference and verification outcome, acknowledgement method, consent/notice where required, date/time, branch, device, responsible employee, and witness/approver if applicable.
+- Preserve the signed/acknowledged receipt as a private, access-controlled document with integrity protection and version history.
+- Provide a multilingual receipt showing the remittance reference, amount and currency paid, applicable conversion and fee breakdown, payout method, payment status, and acknowledgement status.
+- Distinguish recipient acknowledgement from proof of bank/provider settlement: a signature alone must not mark an unconfirmed electronic payment as settled.
+- Permit authorized receipt reprint/download with clear duplicate/reprint marking and audit logging.
+
+### Security, privacy, and legal safeguards
+- Apply least-privilege access to capture, view, download, and export acknowledgement evidence; audit every access and change.
+- Encrypt evidence in transit and at rest, store it privately, validate uploaded files, and define retention/deletion and legal-hold policies.
+- Do not expose signature or biometric evidence in ordinary reports or notifications.
+- Obtain informed consent and validate the legal status and admissibility of electronic signatures, acknowledgements, witnesses, and any biometric processing under applicable Afghan law and relevant DAB/privacy requirements before production use.
+- AI may help classify or locate receipt records, but must not forge, infer, or declare a recipient's acknowledgement or identity verification.
+
+Offline capture may be stored as pending evidence with device/time metadata. The authoritative server must validate and reconcile the linked payout event during synchronization; conflicting or duplicate acknowledgement submissions require review and must not overwrite existing evidence.
