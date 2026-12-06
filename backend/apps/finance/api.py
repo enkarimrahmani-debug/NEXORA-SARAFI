@@ -227,6 +227,8 @@ def exchange_transactions_api(request, organization_id):
         return Response({"detail": str(exc) or "Invalid amount."}, status=400)
     from_quantum = Decimal("1").scaleb(-from_currency.decimal_places)
     to_quantum = Decimal("1").scaleb(-to_currency.decimal_places)
+    if to_amount <= 0:
+        return Response({"detail": "The calculated destination amount is too small for the destination currency precision."}, status=400)
     if from_amount != from_amount.quantize(from_quantum):
         return Response({"detail": "from_amount has more decimal places than the source currency allows."}, status=400)
     expected_to_amount = (from_amount * rate).quantize(to_quantum)
