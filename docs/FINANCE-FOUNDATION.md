@@ -32,3 +32,7 @@ All routes require an authenticated session and an active organization membershi
 List endpoints are bounded to 250 records per request. Search customers with `?q=`; filter rates or transactions with `?branch_id=`. Branch-scoped operations verify that the branch belongs to the organization and is assigned to the current member unless they are the primary administrator.
 
 **Transaction creation currently creates a DRAFT only.** It does not post to the ledger, move cash, or finalize a financial operation. Posting and reversal APIs must be implemented only alongside fully specified accounting mappings and approval controls.
+
+| GET | `/api/organizations/{organization_id}/accounting/balances/` | `accounting.view` |
+
+The accounting balances endpoint derives debit, credit, and net debit totals from posted ledger entries, scoped to the member's permitted branches. It does not read or maintain mutable cached balances.
