@@ -14,35 +14,67 @@ function DashboardApp({user,onLogout}){
  const [page,setPage]=useState("dashboard"), [dark,setDark]=useState(true), [lang,setLang]=useState("دری"), [query,setQuery]=useState(""), [showDeal,setShowDeal]=useState(false), [toast,setToast]=useState("");
  const [dealType,setDealType]=useState("خرید ارز");
  const [amount,setAmount]=useState("");
- const filtered=useMemo(()=>deals.filter(d=>(d.name+d.id+d.type).toLowerCase().includes(query.toLowerCase())),[query]);
+ const [organization,setOrganization]=useState(null);
+ const [dashboardData,setDashboardData]=useState(null);
+ const [dataLoading,setDataLoading]=useState(true);
+ const [dataError,setDataError]=useState("");
+ React.useEffect(()=>{
+  let active=true;
+  (async()=>{
+   try{
+    const contextResponse=await fetch("/api/me/context/",{credentials:"same-origin"});
+    const context=await contextResponse.json().catch(()=>({}));
+    if(!contextResponse.ok)throw new Error(context.detail||"دریافت اطلاعات سازمان ناموفق بود.");
+    const first=context.organizations?.[0];
+    if(!first){if(active){setOrganization(null);setDashboardData(null);}return;}
+    if(active)setOrganization(first);
+    const response=await fetch(`/api/organizations/${first.id}/dashboard/`,{credentials:"same-origin"});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.detail||"دریافت داشبورد ناموفق بود.");
+    if(active)setDashboardData(data);
+   }catch(error){if(active)setDataError(error.message||"خطا در دریافت اطلاعات.");}
+   finally{if(active)setDataLoading(false);}
+  })();
+  return ()=>{active=false;};
+ },[]);
+ const liveRates=(dashboardData?.latest_rates||[]).map(r=>({c:r.base_currency+" / "+r.quote_currency,n:"نرخ ثبت‌شده",buy:r.buy_rate,sell:r.sell_rate,change:"—"}));
+ const liveDeals=(dashboardData?.recent_transactions||[]).map(t=>({
+  id:t.reference,name:t.customer_name||"مشتری بدون ثبت",
+  type:t.kind==="buy"?"خرید ارز":t.kind==="sell"?"فروش ارز":"تبدیل ارز",
+  amount:t.from_amount+" "+t.from_currency,afn:t.to_amount+" "+t.to_currency,
+  time:new Date(t.created_at).toLocaleTimeString("fa-AF",{hour:"2-digit",minute:"2-digit"}),
+  state:t.status==="posted"?"ثبت‌شده":t.status==="reversed"?"برگشت‌شده":"پیش‌نویس"
+ }));
+ const number=(v)=>new Intl.NumberFormat("fa-AF").format(v||0);
+ const filtered=useMemo(()=>liveDeals.filter(d=>(d.name+d.id+d.type).toLowerCase().includes(query.toLowerCase())),[query,liveDeals]);
  const title=nav.flatMap(g=>g.items).find(i=>i[0]===page)?.[2]||"داشبورد";
  function notify(msg){setToast(msg);setTimeout(()=>setToast(""),2600)}
  const menu=(id,icon,label)=><button key={id} className={page===id?"nav-item active":"nav-item"} onClick={()=>setPage(id)}><span className="nav-icon">{icon}</span><span>{label}</span>{page===id&&<i/>}</button>;
  return <div className={dark?"app dark":"app light"} dir="rtl">
   <aside className="sidebar">
    <div className="brand"><div className="brand-mark">N</div><div><b>NEXORA</b><small>SARAFI MANAGEMENT</small></div></div>
-   <div className="org-switch"><div className="org-avatar">ص</div><div className="org-meta"><b>صرافی نمونه</b><small>شعبه مرکزی · کابل</small></div><span>⌄</span></div>
+   <div className="org-switch"><div className="org-avatar">ص</div><div className="org-meta"><b>{organization?.name||"سازمان انتخاب نشده"}</b><small>{organization?.branches?.length||0} شعبه قابل دسترسی</small></div><span>⌄</span></div>
    <nav>{nav.map(g=><section className="nav-group" key={g.group}><label>{g.group}</label>{g.items.map(i=>menu(...i))}</section>)}</nav>
    <div className="sidebar-bottom"><div className="sync"><span className="pulse"/> سیستم آنلاین است <small>آخرین همگام‌سازی: همین حالا</small></div><button className="profile" onClick={onLogout}><div className="user-avatar">A</div><div><b>{[user?.first_name,user?.last_name].filter(Boolean).join(" ")||user?.username||"کاربر"}</b><small>{user?.is_superuser?"مدیر کل سیستم":user?.is_staff?"کارمند سیستم":"کاربر سازمان"}</small></div><span>•••</span></button></div>
   </aside>
   <main className="main">
-   <header className="topbar"><div className="crumb"><span>صرافی نمونه</span><b>/</b><strong>{title}</strong></div><div className="top-actions"><span className="date">یک‌شنبه، ۱۵ قوس ۱۴۰۵</span><button className="icon-btn" onClick={()=>setDark(!dark)} title="تغییر پوسته">{dark?"☼":"☾"}</button><select value={lang} onChange={e=>setLang(e.target.value)} aria-label="زبان"><option>دری</option><option>پشتو</option><option>English</option></select><button className="icon-btn notice" onClick={()=>notify("اعلان تازه‌ای وجود ندارد")}>♧<i/></button></div></header>
+   <header className="topbar"><div className="crumb"><span>{organization?.name||"NEXORA"}</span><b>/</b><strong>{title}</strong></div><div className="top-actions"><span className="date">یک‌شنبه، ۱۵ قوس ۱۴۰۵</span><button className="icon-btn" onClick={()=>setDark(!dark)} title="تغییر پوسته">{dark?"☼":"☾"}</button><select value={lang} onChange={e=>setLang(e.target.value)} aria-label="زبان"><option>دری</option><option>پشتو</option><option>English</option></select><button className="icon-btn notice" onClick={()=>notify("اعلان تازه‌ای وجود ندارد")}>♧<i/></button></div></header>
    <div className="content">
-    <div className="page-heading"><div><div className="eyebrow">مرکز مدیریت مالی</div><h1>{title}</h1><p>خوش آمدید! وضعیت صرافی خود را در یک نگاه بررسی کنید.</p></div><div className="heading-actions"><button className="btn secondary" onClick={()=>notify("گزارش آماده چاپ نیست؛ این نسخه نمایشی است")}>⇩ <span>دریافت گزارش</span></button>{page==="dashboard"||page==="transactions"?<button className="btn primary" onClick={()=>setShowDeal(true)}>＋ <span>ثبت معامله جدید</span></button>:<button className="btn primary" onClick={()=>notify("این عملیات پس از اتصال به دیتابیس فعال می‌شود.")}>＋ <span>افزودن مورد</span></button> }</div></div>
+    <div className="page-heading"><div><div className="eyebrow">مرکز مدیریت مالی</div><h1>{title}</h1><p>{organization?`خوش آمدید؛ اطلاعات ${organization.name} از سرور دریافت می‌شود.`:"برای این حساب هنوز سازمان فعالی ثبت نشده است."}</p>{dataLoading&&<small>در حال دریافت اطلاعات زنده…</small>}{dataError&&<small className="auth-error">{dataError}</small>}</div><div className="heading-actions"><button className="btn secondary" onClick={()=>notify("گزارش آماده چاپ نیست؛ این نسخه نمایشی است")}>⇩ <span>دریافت گزارش</span></button>{page==="dashboard"||page==="transactions"?<button className="btn primary" onClick={()=>setShowDeal(true)}>＋ <span>ثبت معامله جدید</span></button>:<button className="btn primary" onClick={()=>notify("این عملیات پس از اتصال به دیتابیس فعال می‌شود.")}>＋ <span>افزودن مورد</span></button> }</div></div>
     {page==="dashboard"?<>
      <div className="stats">
-      <Stat icon="⇄" label="مجموع معاملات امروز" value="۱۲۸" suffix="معامله" trend="+۱۲.۸٪" sub="نسبت به روز گذشته" />
-      <Stat icon="▣" label="موجودی کل صندوق" value="۲,۴۸۰,۵۰۰" suffix="AFN" trend="+۴.۲٪" sub="مجموع صندوق‌های فعال" />
-      <Stat icon="↗" label="درآمد امروز" value="۱۸,۴۵۰" suffix="AFN" trend="+۸.۴٪" sub="نسبت به روز گذشته" />
-      <Stat icon="♙" label="مشتریان فعال" value="۱,۸۴۲" suffix="نفر" trend="+۲.۱٪" sub="مشتریان ثبت‌شده" />
+      <Stat icon="⇄" label="معاملات امروز" value={number(dashboardData?.summary?.transactions_today)} suffix="معامله" trend="زنده" sub="بر اساس ثبت سرور" />
+      <Stat icon="▣" label="صندوق‌های فعال" value={number(dashboardData?.summary?.active_cashboxes)} suffix="صندوق" trend="زنده" sub="در شعب قابل دسترسی" />
+      <Stat icon="↗" label="معاملات ثبت‌شده" value={number(dashboardData?.summary?.transactions_posted)} suffix="معامله" trend="زنده" sub="ثبت‌شده در دفتر مالی" />
+      <Stat icon="♙" label="مشتریان فعال" value={number(dashboardData?.summary?.active_customers)} suffix="نفر" trend="زنده" sub="مشتریان سازمان" />
      </div>
      <div className="dashboard-grid">
       <section className="panel chart-panel"><div className="panel-head"><div><h3>فعالیت معاملات</h3><p>روند معاملات در هفت روز گذشته</p></div><select><option>این هفته</option><option>این ماه</option></select></div><div className="chart-legend"><span><i className="dot gold"/> خرید ارز</span><span><i className="dot blue"/> فروش ارز</span></div><div className="chart"><div className="y-labels"><span>۱۰۰</span><span>۷۵</span><span>۵۰</span><span>۲۵</span><span>۰</span></div><div className="chart-area"><div className="gridlines"><i/><i/><i/><i/><i/></div><svg viewBox="0 0 700 220" preserveAspectRatio="none" role="img" aria-label="نمودار فعالیت هفت روزه"><defs><linearGradient id="goldFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#d9ad62" stopOpacity=".25"/><stop offset="1" stopColor="#d9ad62" stopOpacity="0"/></linearGradient></defs><path d="M0 165 C55 150 65 110 115 125 S185 165 230 110 S305 85 350 105 S420 70 465 92 S535 120 580 60 S650 65 700 28 L700 220 L0 220Z" fill="url(#goldFill)"/><path d="M0 165 C55 150 65 110 115 125 S185 165 230 110 S305 85 350 105 S420 70 465 92 S535 120 580 60 S650 65 700 28" fill="none" stroke="#d9ad62" strokeWidth="3" vectorEffect="non-scaling-stroke"/><path d="M0 190 C55 180 75 155 115 170 S185 130 230 155 S305 145 350 155 S420 120 465 140 S535 155 580 120 S650 130 700 105" fill="none" stroke="#6a9acb" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeDasharray="5 4"/></svg><div className="x-labels"><span>دوشنبه</span><span>سه‌شنبه</span><span>چهارشنبه</span><span>پنج‌شنبه</span><span>جمعه</span><span>شنبه</span><span>یک‌شنبه</span></div></div></div></section>
-      <section className="panel rates-panel"><div className="panel-head"><div><h3>نرخ ارزها</h3><p>نرخ‌های نمونه برای نمایش رابط</p></div><button className="text-btn" onClick={()=>setPage("rates")}>مشاهده همه ←</button></div><div className="rate-list">{rates.map(r=><div className="rate-row" key={r.c}><div className="currency-badge">{r.c.slice(0,1)}</div><div className="rate-name"><b>{r.c}</b><small>{r.n}</small></div><div className="rate-values"><b>{r.buy}</b><small>خرید / {r.sell} فروش</small></div><span className={r.change.includes("−")?"down":"up"}>{r.change}</span></div>)}</div><div className="rate-foot">نرخ‌ها نمایشی‌اند و به بازار زنده وصل نیستند.</div></section>
+      <section className="panel rates-panel"><div className="panel-head"><div><h3>نرخ ارزها</h3><p>آخرین نرخ‌های ثبت‌شده در سرور</p></div><button className="text-btn" onClick={()=>setPage("rates")}>مشاهده همه ←</button></div><div className="rate-list">{liveRates.map(r=><div className="rate-row" key={r.c}><div className="currency-badge">{r.c.slice(0,1)}</div><div className="rate-name"><b>{r.c}</b><small>{r.n}</small></div><div className="rate-values"><b>{r.buy}</b><small>خرید / {r.sell} فروش</small></div><span className={r.change.includes("−")?"down":"up"}>{r.change}</span></div>)}</div><div className="rate-foot">{liveRates.length?"نرخ‌ها از دیتابیس سازمان دریافت شده‌اند.":"هنوز نرخی برای این سازمان ثبت نشده است."}</div></section>
      </div>
-     <section className="panel transactions-panel"><div className="panel-head"><div><h3>آخرین معاملات</h3><p>فعالیت‌های ثبت‌شده اخیر</p></div><div className="table-tools"><input placeholder="جست‌وجوی مشتری یا شماره..." value={query} onChange={e=>setQuery(e.target.value)}/><button className="text-btn" onClick={()=>setPage("transactions")}>تمام معاملات ←</button></div></div><Deals rows={filtered}/></section>
+     <section className="panel transactions-panel"><div className="panel-head"><div><h3>آخرین معاملات</h3><p>معاملات واقعی ثبت‌شده در سرور</p></div><div className="table-tools"><input placeholder="جست‌وجوی مشتری یا شماره..." value={query} onChange={e=>setQuery(e.target.value)}/><button className="text-btn" onClick={()=>setPage("transactions")}>تمام معاملات ←</button></div></div><Deals rows={filtered}/></section>
     </>:<ModulePage page={page} query={query} setQuery={setQuery} notify={notify} />}
-    <footer>© ۱۴۰۵ NEXORA SARAFI <span>نسخه رابط کاربری · داده‌های نمایشی</span></footer>
+    <footer>© ۱۴۰۵ NEXORA SARAFI <span>{dashboardData?"اطلاعات داشبورد از API دریافت شده است":"در انتظار اتصال به اطلاعات سازمان"}</span></footer>
    </div>
   </main>
   {showDeal&&<div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&setShowDeal(false)}><div className="modal"><div className="modal-head"><div><h2>ثبت معامله جدید</h2><p>فرم نمایشی؛ هنوز به عملیات مالی وصل نیست.</p></div><button className="icon-btn" onClick={()=>setShowDeal(false)}>×</button></div><label>نوع معامله</label><select value={dealType} onChange={e=>setDealType(e.target.value)}><option>خرید ارز</option><option>فروش ارز</option><option>تبدیل ارز</option></select><label>مبلغ معامله</label><input value={amount} onChange={e=>setAmount(e.target.value)} placeholder="مثلاً ۱۰۰۰"/><label>ارز</label><select><option>USD — دالر آمریکا</option><option>EUR — یورو</option><option>PKR — کلدار پاکستان</option></select><div className="modal-actions"><button className="btn secondary" onClick={()=>setShowDeal(false)}>انصراف</button><button className="btn primary" onClick={()=>{setShowDeal(false);setAmount("");notify("این فرم نمایشی است؛ معامله در دیتابیس ثبت نشد.")}}>ادامه</button></div></div></div>}
