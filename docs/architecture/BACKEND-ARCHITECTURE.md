@@ -2320,3 +2320,45 @@ NEXORA will provide organization and branch work calendars to manage scheduled w
 - Synchronize calendar updates with versioning and explicit conflict handling; preserve publication and approval history rather than using last-write-wins for published calendars.
 - AI may summarize upcoming closures or identify scheduling conflicts for human review, but must not independently declare a public holiday or change an approved work calendar.
 - Validate official holiday sources, labor treatment of public holidays, overtime/pay entitlements, weekly rest requirements, and record-retention rules against current Afghan law and authoritative government announcements before production use.
+
+
+## Employee Leave Requests and Approval Management — Product Decision
+
+NEXORA will provide a controlled employee leave-request workflow integrated with work schedules, attendance, and payroll inputs. Leave approval records are operational HR records; approval alone must not create a payroll or accounting posting.
+
+### Leave types and request submission
+- Support configurable leave types, such as annual leave, sick leave, emergency leave, unpaid leave, maternity/paternity leave, and other organization-defined categories, subject to applicable law.
+- Allow employees to submit requests with leave type, start/end dates and times, partial-day duration where supported, reason or note, contact details during leave if policy requires, and optional supporting documents.
+- Support requests for consecutive days, hourly leave, and half-day leave where enabled by organizational policy.
+- Show the employee's applicable work calendar, scheduled shifts, weekends, and public holidays when calculating requested working days; clearly distinguish calendar days from working days.
+- Validate required fields, overlapping requests, available balances where configured, submission deadlines, and branch/role-specific policies.
+- Allow employees to view their own request history and current status without exposing other employees' private leave details.
+
+### Review and approval workflow
+- Support configurable statuses such as draft, submitted, awaiting manager review, awaiting HR review, approved, partially approved, rejected, withdrawn, cancelled, and completed.
+- Route requests to the appropriate branch manager, HR role, or additional approver according to organization policy and employee scope.
+- Support approval, rejection, request for clarification, and partial approval with recorded reason, actor, timestamp, and decision history.
+- Enforce maker-checker rules where required and prevent an employee from approving their own leave request.
+- Allow withdrawal or amendment requests under configurable rules; preserve the original request and all prior decisions.
+- Provide escalation and reminders for requests awaiting review, without automatically approving overdue requests.
+
+### Leave balances, documents, and attendance integration
+- Where leave balances are enabled, track opening entitlement, accruals, approved usage, adjustments, carry-over, expiry, and remaining balance by leave type and applicable period.
+- Make balance calculation rules configurable and versioned; distinguish estimated balances from HR-verified balances.
+- Store supporting documents in private protected storage with encryption, malware validation, file type/size limits, and restricted access. Sensitive medical information must have stricter permissions and must not appear in ordinary reports.
+- Once approved, reflect leave in the employee schedule and attendance view, distinguishing approved leave from absence, public holiday, rest day, and branch closure.
+- Preserve attendance history and prevent approved leave from silently rewriting already finalized attendance or payroll periods.
+- Provide approved leave summaries as inputs to payroll only after HR validation; payroll calculation and accounting posting remain separate controlled workflows.
+
+### Permissions, reporting, and notifications
+- Employees may create and view their own requests; designated managers and HR staff may review requests only within authorized organization/branch scopes.
+- Define separate permissions for viewing sensitive attachments, editing leave policies, adjusting balances, approving, rejecting, exporting, and auditing.
+- Notify employees and relevant approvers when a request is submitted, updated, decided, withdrawn, or approaching its start date.
+- Provide reports by employee, branch, leave type, period, status, utilization, pending requests, and staffing coverage, with privacy-aware aggregation.
+- Apply role and branch permissions to dashboards, search, exports, and document access; audit decisions, balance adjustments, attachment access, and exports.
+
+### Offline, AI, and legal safeguards
+- Permit offline request drafting/submission only where configured; mark locally recorded requests as pending synchronization until accepted by the authoritative server.
+- Use stable request IDs, idempotent synchronization, versioning, and explicit conflict review; never use last-write-wins to overwrite approvals, rejections, or verified leave balances.
+- AI may summarize leave coverage, identify schedule conflicts, and help draft explanations for human review, but must not approve/reject requests or alter leave balances.
+- Validate leave entitlements, categories, documentation requirements, privacy of medical data, public-holiday treatment, carry-over, and approval obligations against current Afghan labor law and approved organizational policy before production use.
