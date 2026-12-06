@@ -13,6 +13,14 @@ class ExchangeRateAdmin(admin.ModelAdmin):
     list_display = ("organization", "branch", "base_currency", "quote_currency", "buy_rate", "sell_rate", "effective_at", "is_active")
     list_filter = ("organization", "is_active")
 
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def get_readonly_fields(self, request, obj=None):
+        if obj:
+            return tuple(field.name for field in self.model._meta.fields)
+        return ()
+
 
 @admin.register(Customer)
 class CustomerAdmin(admin.ModelAdmin):
