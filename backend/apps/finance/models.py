@@ -127,6 +127,29 @@ class ExchangeTransaction(models.Model):
         ]
         indexes = [models.Index(fields=["organization", "branch", "created_at"]), models.Index(fields=["organization", "status"])]
 
+    def save(self, *args, **kwargs):
+        if self.pk:
+            previous = ExchangeTransaction.objects.filter(pk=self.pk).first()
+            if previous and previous.status != self.Status.DRAFT:
+                allowed_reversal = (
+                    previous.status == self.Status.POSTED
+                    and self.status == self.Status.REVERSED
+                    and self.reference == previous.reference
+                    and self.from_amount == previous.from_amount
+                    and self.to_amount == previous.to_amount
+                    and self.rate == previous.rate
+                    and self.from_currency_id == previous.from_currency_id
+                    and self.to_currency_id == previous.to_currency_id
+                    and self.branch_id == previous.branch_id
+                    and self.organization_id == previous.organization_id
+                )
+                if not allowed_reversal:
+                    raise ValueError("Posted transactions are immutable; use the reversal workflow.")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValueError("Exchange transactions cannot be deleted; use a reversal workflow.")
+
     def clean(self):
         from django.core.exceptions import ValidationError
         if self.branch_id and self.organization_id and self.branch.organization_id != self.organization_id:
@@ -160,6 +183,14 @@ class LedgerJournal(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["organization", "reference"], name="uniq_journal_reference_per_org")]
+
+    def save(self, *args, **kwargs):
+        if self.pk and LedgerJournal.objects.filter(pk=self.pk, status=self.Status.POSTED).exists():
+            raise ValueError("Posted journals are immutable.")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValueError("Journals cannot be deleted; use a reversal journal.")
 
 
 class LedgerEntry(models.Model):
