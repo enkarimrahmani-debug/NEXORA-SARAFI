@@ -11,7 +11,7 @@ PERMISSION_CATALOG = {
     "customers.view": "View customer records",
     "customers.manage": "Create and update customer records",
     "rates.view": "View exchange rates",
-    "rates.manage": "Create and deactivate exchange rates",
+    "rates.manage": "Manage exchange rates and approve rate overrides",
     "cashboxes.view": "View cashboxes and balances",
     "cashboxes.manage": "Manage cashboxes",
     "accounting.view": "View accounting records",
