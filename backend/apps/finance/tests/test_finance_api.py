@@ -4,6 +4,7 @@ from rest_framework.test import APIClient
 from apps.organizations.models import Organization, OrganizationMembership
 from apps.branches.models import Branch, UserBranchAccess
 from apps.finance.models import Currency, Customer
+from apps.finance.services import post_journal
 
 
 class FinanceAPITests(TestCase):
@@ -21,6 +22,13 @@ class FinanceAPITests(TestCase):
         from apps.finance.models import Cashbox
         self.usd_cashbox = Cashbox.objects.create(organization=self.org, branch=self.branch, code="USD-MAIN", name="USD Main", currency=self.usd)
         self.afn_cashbox = Cashbox.objects.create(organization=self.org, branch=self.branch, code="AFN-MAIN", name="AFN Main", currency=self.afn)
+        post_journal(
+            organization=self.org, branch=self.branch, reference="OPEN-AFN-API",
+            lines=[
+                {"account_code": f"CASHBOX:{self.afn_cashbox.id}", "currency": self.afn, "debit": "1000", "credit": "0"},
+                {"account_code": "OPENING_BALANCE", "currency": self.afn, "debit": "0", "credit": "1000"},
+            ],
+        )
         self.client = APIClient()
 
     def test_primary_admin_can_create_and_list_customer(self):
@@ -82,7 +90,7 @@ class FinanceAPITests(TestCase):
         balances = self.client.get(f"{base}/cashboxes/balances/")
         by_id = {item["cashbox_id"]: item for item in balances.data["cashboxes"]}
         self.assertEqual(by_id[str(self.usd_cashbox.id)]["balance"], "10")
-        self.assertEqual(by_id[str(self.afn_cashbox.id)]["balance"], "-700")
+        self.assertEqual(by_id[str(self.afn_cashbox.id)]["balance"], "300")
 
         reversed_response = self.client.post(
             f"{base}/transactions/{transaction_id}/action/",
@@ -94,7 +102,7 @@ class FinanceAPITests(TestCase):
         balances_after = self.client.get(f"{base}/cashboxes/balances/")
         by_id_after = {item["cashbox_id"]: item for item in balances_after.data["cashboxes"]}
         self.assertEqual(by_id_after[str(self.usd_cashbox.id)]["balance"], "0")
-        self.assertEqual(by_id_after[str(self.afn_cashbox.id)]["balance"], "0")
+        self.assertEqual(by_id_after[str(self.afn_cashbox.id)]["balance"], "1000")
 
         audit = self.client.get(f"{base}/audit-events/")
         self.assertEqual(audit.status_code, 200)
