@@ -92,7 +92,7 @@ function DashboardApp({user,onLogout}){
     <footer>© ۱۴۰۵ NEXORA SARAFI <span>{dashboardData?"اطلاعات داشبورد از API دریافت شده است":"در انتظار اتصال به اطلاعات سازمان"}</span></footer>
    </div>
   </main>
-  {showBranch&&<BranchCreateModal organization={organization} onClose={()=>setShowBranch(false)} onCreated={()=>{setShowBranch(false);setRefreshKey(v=>v+1);notify("شعبه جدید ایجاد شد.");}}/>}
+  {showBranch&&<BranchCreateModal organization={organization} onClose={()=>setShowBranch(false)} onCreated={branch=>{setShowBranch(false);setOrganization(current=>current?{...current,branches:[...(current.branches||[]),branch]}:current);setRefreshKey(v=>v+1);notify("شعبه جدید ایجاد شد.");}}/>}
   {showCashbox&&<CashboxCreateModal organization={organization} onClose={()=>setShowCashbox(false)} onCreated={()=>{setShowCashbox(false);setRefreshKey(v=>v+1);notify("صندوق و موجودی افتتاحیه ثبت شد.");}}/>}
   {showRate&&<RateCreateModal organization={organization} onClose={()=>setShowRate(false)} onCreated={()=>{setShowRate(false);setRefreshKey(v=>v+1);notify("نرخ ارز ثبت شد.");}}/>}
   {showCustomer&&<CustomerCreateModal organization={organization} onClose={()=>setShowCustomer(false)} onCreated={()=>{setShowCustomer(false);setRefreshKey(v=>v+1);notify("مشتری با موفقیت ثبت شد.");}}/>}
