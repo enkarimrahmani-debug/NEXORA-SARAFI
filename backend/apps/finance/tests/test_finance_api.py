@@ -108,3 +108,15 @@ class FinanceAPITests(TestCase):
         self.assertEqual(audit.status_code, 200)
         self.assertTrue(audit.data["integrity"]["valid"])
         self.assertEqual(len(audit.data["events"]), 2)
+
+
+    def test_cashbox_opening_balance_can_only_be_recorded_once(self):
+        self.client.force_authenticate(self.admin)
+        url = f"/api/organizations/{self.org.id}/cashboxes/{self.usd_cashbox.id}/opening-balance/"
+        first = self.client.post(url, {"amount": "500"}, format="json")
+        self.assertEqual(first.status_code, 201)
+        second = self.client.post(url, {"amount": "700"}, format="json")
+        self.assertEqual(second.status_code, 409)
+        balances = self.client.get(f"/api/organizations/{self.org.id}/cashboxes/balances/")
+        by_id = {item["cashbox_id"]: item for item in balances.data["cashboxes"]}
+        self.assertEqual(by_id[str(self.usd_cashbox.id)]["balance"], "500")
