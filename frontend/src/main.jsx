@@ -12,6 +12,7 @@ const deals = [{id:"NX-10482",name:"احمد رحیمی",type:"خرید دالر
 const money = (v) => new Intl.NumberFormat("en-US").format(v);
 function DashboardApp({user,onLogout}){
  const [page,setPage]=useState("dashboard"), [dark,setDark]=useState(true), [lang,setLang]=useState("دری"), [query,setQuery]=useState(""), [showDeal,setShowDeal]=useState(false), [toast,setToast]=useState("");
+ const [showCustomer,setShowCustomer]=useState(false), [showRate,setShowRate]=useState(false), [showCashbox,setShowCashbox]=useState(false);
 
  const [organization,setOrganization]=useState(null);
  const [organizations,setOrganizations]=useState([]);
