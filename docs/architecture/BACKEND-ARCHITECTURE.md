@@ -803,3 +803,32 @@ Security and implementation safeguards:
 - Any consequential action reached through scanning must use the normal authenticated workflow, permission checks, approval requirements, and human confirmation.
 - Use platform camera APIs with explicit user consent; do not continuously scan or activate the camera without a clear user action and visible indication.
 - Define supported barcode symbologies, QR payload format, signing/expiry strategy, and compatibility tests before implementation.
+
+
+## Executive Owner Dashboard — Product Decision
+
+NEXORA SARAFI will provide a dedicated executive dashboard for the primary organization administrator, accessible through the web application and supported mobile applications. The dashboard will consolidate organization-wide information while preserving strict role, organization, and branch authorization.
+
+Planned dashboard sections:
+- Organization-wide overview of branches, operational status, transaction activity, remittance activity, and key alerts.
+- Financial summaries including income/expense and profit/loss indicators, with accounting definitions, reporting currency, selected period, and reconciliation status clearly identified.
+- Cashbox and bank-account positions by branch and currency, with clear separation of posted, pending, cached, and unreconciled figures.
+- Branch comparison for transaction volumes, currency activity, cash positions, remittance performance, expenses, and approved operational indicators.
+- Employee and role activity summaries, approvals awaiting action, attendance/HR indicators where permitted, and security events.
+- Customer and agent operational summaries, subject to privacy and field-level access policies.
+- Notifications and prioritized alerts for pending approvals, cash discrepancies, expired rates, overdue settlements, synchronization conflicts, backup failures, and security issues.
+- Filters for date range, branch, currency, module, and status, with export actions restricted by permissions and recorded in the audit trail.
+- Configurable dashboard widgets and saved views, without allowing users to bypass the underlying report or data permissions.
+- Responsive layouts suitable for desktop, tablet, Android, and iOS; mobile may show a focused subset of complex analytical views.
+
+Data integrity and access safeguards:
+- The primary administrator may view consolidated organization data only within the organization they administer; cross-organization access is prohibited.
+- Branch administrators and employees must receive dashboards limited to their assigned branches, records, and granted permissions. The executive dashboard is not a privilege escalation mechanism.
+- Every metric must identify its definition, source, reporting currency, time range, and freshness where practical.
+- Distinguish authoritative posted ledger totals from provisional, cached, pending-sync, pending-approval, and unreconciled values.
+- Do not present unlike currencies as a single total without an explicit, documented conversion and reporting-currency policy.
+- Dashboard queries and exports must use server-side authorization, bounded filters, pagination/aggregation, and performance controls; sensitive exports must be audited.
+- AI-generated forecasts, anomaly indicators, and recommendations must be visibly distinguished from verified accounting facts and must include assumptions and uncertainty.
+- Dashboard data must be read-oriented; any action such as approval, reversal, rate activation, or settlement must open its normal separately authorized workflow with required confirmations and audit events.
+
+Exact KPI definitions, default widgets, refresh intervals, reporting currency rules, mobile widget selection, and dashboard export permissions remain to be validated with exchange operators before implementation.
