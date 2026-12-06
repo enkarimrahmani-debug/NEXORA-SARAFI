@@ -3,7 +3,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.branches.models import Branch, UserBranchAccess
-from apps.organizations.models import OrganizationMembership\nfrom apps.accounts.permissions import active_membership, effective_permission_codes, PERMISSION_CATALOG
+from apps.organizations.models import OrganizationMembership
+from apps.accounts.permissions import active_membership, effective_permission_codes, PERMISSION_CATALOG
 
 
 @api_view(["GET"])
