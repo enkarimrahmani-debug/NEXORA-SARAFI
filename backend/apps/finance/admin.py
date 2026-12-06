@@ -1,0 +1,46 @@
+from django.contrib import admin
+from .models import Currency, ExchangeRate, Customer, Cashbox, ExchangeTransaction, LedgerJournal, LedgerEntry
+
+
+@admin.register(Currency)
+class CurrencyAdmin(admin.ModelAdmin):
+    list_display = ("code", "name", "symbol", "is_active")
+    search_fields = ("code", "name")
+
+
+@admin.register(ExchangeRate)
+class ExchangeRateAdmin(admin.ModelAdmin):
+    list_display = ("organization", "branch", "base_currency", "quote_currency", "buy_rate", "sell_rate", "effective_at", "is_active")
+    list_filter = ("organization", "is_active")
+
+
+@admin.register(Customer)
+class CustomerAdmin(admin.ModelAdmin):
+    list_display = ("customer_no", "full_name", "phone", "organization", "status")
+    search_fields = ("customer_no", "full_name", "phone", "national_id")
+    list_filter = ("organization", "status")
+
+
+@admin.register(Cashbox)
+class CashboxAdmin(admin.ModelAdmin):
+    list_display = ("code", "name", "organization", "branch", "currency", "is_active")
+    list_filter = ("organization", "branch", "is_active")
+
+
+@admin.register(ExchangeTransaction)
+class ExchangeTransactionAdmin(admin.ModelAdmin):
+    list_display = ("reference", "kind", "organization", "branch", "from_amount", "from_currency", "to_amount", "to_currency", "status")
+    list_filter = ("organization", "branch", "kind", "status")
+    readonly_fields = ("id", "created_at", "posted_at")
+
+
+@admin.register(LedgerJournal)
+class LedgerJournalAdmin(admin.ModelAdmin):
+    list_display = ("reference", "organization", "branch", "status", "created_at", "posted_at")
+    readonly_fields = ("id", "created_at", "posted_at")
+
+
+@admin.register(LedgerEntry)
+class LedgerEntryAdmin(admin.ModelAdmin):
+    list_display = ("journal", "branch", "account_code", "currency", "debit", "credit")
+    readonly_fields = ("id", "created_at")
