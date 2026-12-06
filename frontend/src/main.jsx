@@ -468,10 +468,13 @@ function TransactionCreateModal({organization,preferredBranchId,onClose,onCreate
  React.useEffect(()=>{if(toCurrency===fromCurrency){const next=currencies.find(c=>c.code!==fromCurrency);setToCurrency(next?.code||"");}},[fromCurrency,currencies,toCurrency]);
  React.useEffect(()=>{
   const now=Date.now();
-  const matches=exchangeRates.filter(r=>r.base_currency===fromCurrency&&r.quote_currency===toCurrency&&(!r.effective_at||new Date(r.effective_at).getTime()<=now)&&(r.branch_id===branchId||r.branch_id===null));
-  matches.sort((a,b)=>(a.branch_id===branchId?-1:1)-(b.branch_id===branchId?-1:1)||new Date(b.effective_at)-new Date(a.effective_at));
-  const selected=matches[0];
-  if(selected)setRate(kind==="sell"?selected.sell_rate:selected.buy_rate);else setRate("");
+  const eligible=exchangeRates.filter(r=>(!r.effective_at||new Date(r.effective_at).getTime()<=now)&&(r.branch_id===branchId||r.branch_id===null));
+  const sortRates=(items)=>items.sort((a,b)=>(a.branch_id===branchId?-1:1)-(b.branch_id===branchId?-1:1)||new Date(b.effective_at)-new Date(a.effective_at));
+  const direct=sortRates(eligible.filter(r=>r.base_currency===fromCurrency&&r.quote_currency===toCurrency));
+  const inverse=sortRates(eligible.filter(r=>r.base_currency===toCurrency&&r.quote_currency===fromCurrency));
+  if(direct[0])setRate(kind==="sell"?direct[0].sell_rate:direct[0].buy_rate);
+  else if(inverse[0]){const sourceRate=kind==="sell"?inverse[0].buy_rate:inverse[0].sell_rate;setRate((1/Number(sourceRate)).toFixed(10));}
+  else setRate("");
  },[exchangeRates,fromCurrency,toCurrency,branchId,kind]);
  async function submit(e){
   e.preventDefault();setBusy(true);setError("");
