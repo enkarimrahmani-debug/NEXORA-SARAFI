@@ -366,3 +366,31 @@ Planned capabilities:
 - Where payroll is posted to accounting, generate balanced journal entries atomically and preserve immutable posted records.
 
 Exact payroll formulas, tax/social contribution handling, labor-law requirements, attendance devices/biometrics, leave entitlements, and document retention must be validated with qualified local HR/accounting/legal professionals before production. Biometric attendance, if ever considered, requires a separate privacy and necessity assessment and must not be assumed by default.
+
+
+## Executive Dashboard and AI Insights Decisions
+
+The product will provide role-aware dashboards tailored to the primary organization administrator, branch administrators, finance staff, cashiers, and other authorized roles.
+
+Primary organization dashboard:
+- Consolidated cashbox positions by branch and currency, without combining unlike currencies without an explicit conversion basis.
+- Today's transaction counts and volumes, with filters for date range, branch, currency, and transaction type.
+- Profit/loss indicators sourced from posted accounting data, with clear provisional/reconciled status.
+- Remittance counts and statuses, including pending approvals, payouts, and settlement exceptions.
+- Branch operating status and synchronization health for offline/branch-server deployments.
+- Alerts for cash discrepancies, overdue reconciliations, expired rates, pending approvals, backup failures, and security events.
+- Workforce summaries such as attendance and leave status, visible only to roles authorized for HR data.
+
+Branch dashboard:
+- Shows only the current branch's authorized operational, cash, transaction, remittance, and reconciliation information.
+- Displays branch sync status and pending/conflicted operations where relevant.
+
+Dashboard and AI controls:
+- Every card, chart, drill-down, and export must enforce the same server-side organization, branch, and permission rules as the underlying records.
+- Provide configurable widgets and date filters, while preserving safe defaults and clear definitions for each metric.
+- Distinguish live, cached, offline, pending-sync, and reconciled figures so users understand data freshness.
+- AI insights may summarize trends, explain anomalies, and recommend human review; each insight should show its evidence/time range and must not be presented as a confirmed fact when data is incomplete.
+- AI must not execute financial actions, alter rates, approve transactions, or modify accounting data.
+- Record access to sensitive dashboard data and AI-generated recommendations where appropriate under the audit policy.
+
+Metric definitions, refresh intervals, alert thresholds, role-specific layouts, and AI data-retention rules remain to be validated before implementation.
