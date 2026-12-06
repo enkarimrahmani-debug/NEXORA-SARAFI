@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.http import JsonResponse
 from django.urls import path
-from apps.organizations.api import my_context, organization_branches
+from apps.organizations.api import my_context, organization_branches, organization_members, organization_member_status
 from apps.accounts.auth_api import csrf_token, current_user, session_login, session_logout
 from apps.organizations.api import my_permissions
 from apps.accounts.role_api import organization_roles, assign_member_role
@@ -41,6 +41,8 @@ urlpatterns = [
     path("api/organizations/<uuid:organization_id>/cashboxes/<uuid:cashbox_id>/opening-balance/", cashbox_opening_balance_api, name="cashbox-opening-balance"),
     path("api/organizations/<uuid:organization_id>/audit-events/", audit_events_api, name="organization-audit-events"),
     path("api/organizations/<uuid:organization_id>/transactions/<uuid:transaction_id>/action/", exchange_transaction_action, name="exchange-transaction-action"),
+    path("api/organizations/<uuid:organization_id>/members/", organization_members, name="organization-members"),
+    path("api/organizations/<uuid:organization_id>/members/<uuid:membership_id>/status/", organization_member_status, name="organization-member-status"),
     path(
         "api/organizations/<uuid:organization_id>/branches/",
         organization_branches,
