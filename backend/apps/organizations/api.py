@@ -1,10 +1,14 @@
+from django.contrib.auth import get_user_model
+from django.db import transaction
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.branches.models import Branch, UserBranchAccess
 from apps.organizations.models import OrganizationMembership
-from apps.accounts.permissions import active_membership, effective_permission_codes, PERMISSION_CATALOG
+from apps.accounts.permissions import active_membership, effective_permission_codes, PERMISSION_CATALOG, has_permission
+from apps.accounts.models import MembershipRole
+from apps.finance.services import record_audit_event
 
 
 @api_view(["GET"])
@@ -111,3 +115,80 @@ def my_permissions(request):
         "permissions": codes,
         "catalog": [{"code": code, "description": description} for code, description in PERMISSION_CATALOG.items()],
     })
+
+
+@api_view(["GET", "POST"])
+@permission_classes([IsAuthenticated])
+@transaction.atomic
+def organization_members(request, organization_id):
+    membership = active_membership(request.user, organization_id)
+    if membership is None:
+        return Response({"detail": "Organization access denied."}, status=403)
+    if request.method == "GET":
+        if not has_permission(request.user, organization_id, "staff.view"):
+            return Response({"detail": "Staff view permission required."}, status=403)
+        members = OrganizationMembership.objects.filter(
+            organization_id=organization_id
+        ).select_related("user").prefetch_related("assigned_roles", "branch_access")
+        return Response({"members": [{
+            "membership_id": str(item.id),
+            "user_id": item.user_id,
+            "username": item.user.get_username(),
+            "email": item.user.email,
+            "full_name": item.user.get_full_name(),
+            "status": item.status,
+            "is_primary_admin": item.is_primary_admin,
+            "role_ids": [str(role.id) for role in item.assigned_roles.all()],
+            "branch_ids": [str(access.branch_id) for access in item.branch_access.all()],
+            "created_at": item.created_at,
+        } for item in members.order_by("created_at")[:500]]})
+    if not has_permission(request.user, organization_id, "staff.manage"):
+        return Response({"detail": "Staff management permission required."}, status=403)
+    user_id = request.data.get("user_id")
+    User = get_user_model()
+    user = User.objects.filter(pk=user_id).first() if user_id else None
+    if user is None:
+        return Response({"detail": "An existing user_id is required."}, status=400)
+    if OrganizationMembership.objects.filter(organization_id=organization_id, user=user).exists():
+        return Response({"detail": "This user already belongs to the organization."}, status=409)
+    created = OrganizationMembership.objects.create(
+        organization_id=organization_id, user=user,
+        status=OrganizationMembership.Status.ACTIVE, is_primary_admin=False,
+    )
+    record_audit_event(
+        organization=membership.organization, branch=None, actor=request.user,
+        action="organization.member_added", entity_type="membership", entity_id=created.id,
+        payload={"user_id": str(user.pk), "username": user.get_username()},
+    )
+    return Response({
+        "membership_id": str(created.id), "user_id": user.pk,
+        "username": user.get_username(), "status": created.status,
+    }, status=201)
+
+
+@api_view(["PATCH"])
+@permission_classes([IsAuthenticated])
+@transaction.atomic
+def organization_member_status(request, organization_id, membership_id):
+    actor_membership = active_membership(request.user, organization_id)
+    if actor_membership is None or not has_permission(request.user, organization_id, "staff.manage"):
+        return Response({"detail": "Staff management permission required."}, status=403)
+    target = OrganizationMembership.objects.filter(
+        id=membership_id, organization_id=organization_id
+    ).select_related("user").first()
+    if target is None:
+        return Response({"detail": "Membership not found."}, status=404)
+    if target.is_primary_admin:
+        return Response({"detail": "Primary administrator status cannot be changed here."}, status=400)
+    new_status = request.data.get("status")
+    if new_status not in (OrganizationMembership.Status.ACTIVE, OrganizationMembership.Status.SUSPENDED):
+        return Response({"detail": "status must be active or suspended."}, status=400)
+    old_status = target.status
+    target.status = new_status
+    target.save(update_fields=["status"])
+    record_audit_event(
+        organization=actor_membership.organization, branch=None, actor=request.user,
+        action="organization.member_status_changed", entity_type="membership", entity_id=target.id,
+        payload={"user_id": str(target.user_id), "from_status": old_status, "to_status": new_status},
+    )
+    return Response({"membership_id": str(target.id), "status": target.status})
