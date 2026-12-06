@@ -390,3 +390,46 @@ def currencies_api(request):
         "code": currency.code, "name": currency.name,
         "symbol": currency.symbol, "decimal_places": currency.decimal_places,
     } for currency in currencies]})
+
+
+@api_view(["GET", "PATCH"])
+@permission_classes([IsAuthenticated])
+def customer_detail_api(request, organization_id, customer_id):
+    permission = "customers.view" if request.method == "GET" else "customers.manage"
+    membership = _membership(request, organization_id, permission)
+    if membership is None:
+        return Response({"detail": "Customer access denied."}, status=403)
+    customer = Customer.objects.filter(id=customer_id, organization_id=organization_id).first()
+    if customer is None:
+        return Response({"detail": "Customer not found."}, status=404)
+    if request.method == "GET":
+        return Response({
+            "id": str(customer.id), "customer_no": customer.customer_no,
+            "full_name": customer.full_name, "phone": customer.phone,
+            "national_id": customer.national_id, "address": customer.address,
+            "status": customer.status, "created_at": customer.created_at,
+        })
+    data = request.data
+    allowed = ("customer_no", "full_name", "phone", "national_id", "address", "status")
+    for field in allowed:
+        if field not in data:
+            continue
+        value = data[field]
+        if field in ("customer_no", "full_name") and (not isinstance(value, str) or not value.strip()):
+            return Response({"detail": f"{field} cannot be empty."}, status=400)
+        if field == "status" and value not in Customer.Status.values:
+            return Response({"detail": "Invalid customer status."}, status=400)
+        if field in ("phone", "national_id", "address") and not isinstance(value, str):
+            return Response({"detail": f"{field} must be text."}, status=400)
+        setattr(customer, field, value.strip() if isinstance(value, str) else value)
+    if Customer.objects.filter(
+        organization_id=organization_id, customer_no=customer.customer_no
+    ).exclude(pk=customer.pk).exists():
+        return Response({"detail": "Customer number already exists."}, status=409)
+    customer.save(update_fields=list(allowed))
+    record_audit_event(
+        organization=membership.organization, branch=None, actor=request.user,
+        action="customer.updated", entity_type="customer", entity_id=customer.id,
+        payload={"customer_no": customer.customer_no, "status": customer.status},
+    )
+    return Response({"id": str(customer.id), "customer_no": customer.customer_no, "full_name": customer.full_name, "status": customer.status})
