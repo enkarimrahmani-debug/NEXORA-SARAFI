@@ -107,7 +107,7 @@ class FinanceAPITests(TestCase):
         audit = self.client.get(f"{base}/audit-events/")
         self.assertEqual(audit.status_code, 200)
         self.assertTrue(audit.data["integrity"]["valid"])
-        self.assertEqual(len(audit.data["events"]), 2)
+        self.assertEqual(len(audit.data["events"]), 3)
 
 
     def test_cashbox_opening_balance_can_only_be_recorded_once(self):
