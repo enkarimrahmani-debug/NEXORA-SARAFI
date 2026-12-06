@@ -1703,3 +1703,45 @@ NEXORA will support tracking of incoming and outgoing cheques and other configur
 - AI may flag suspicious duplicates, unusual return patterns, or approaching due dates for human review, but may not clear, cancel, issue, or settle a cheque autonomously.
 
 Bank-specific fields, instrument categories, status transitions, clearing policy, retention, and accounting mappings remain configurable decisions to validate before production.
+
+
+## Customer Funds Held in Safekeeping (Amanat) — Product Decision
+
+NEXORA will support a controlled safekeeping/amanat register for funds that an exchange is explicitly authorized to hold on behalf of a customer or other identified owner. Safekeeping is a distinct custody obligation, not an exchange transaction, revenue item, deposit product, or proof that funds are available for the exchange's own use. This feature must remain disabled until the exchange's legal authority, contractual basis, and applicable Afghan requirements have been reviewed.
+
+### Amanat record and ownership
+- Record the beneficial owner/depositor, authorized recipient or beneficiary where applicable, responsible organization and branch, receiving employee, purpose/reference, amount, currency, receipt date/time, agreed return/release date, and documented terms.
+- Support partial or full receipt and release only through explicitly linked, authorized events; retain the original amount and complete remaining-custody balance.
+- Attach signed acknowledgements, receipts, agreements, and supporting documents in private encrypted storage with malware validation, role-based access, retention rules, and document-access audit.
+- Generate unique amanat references and customer-facing receipts in Dari, Pashto, or English, clearly identifying the funds as held in safekeeping and stating the recorded terms and current status.
+- Do not treat an unidentified owner, unclear source of funds, or incomplete acceptance record as a valid completed safekeeping arrangement.
+
+### Custody lifecycle and controls
+- Support draft, awaiting approval, received/held, partially released, released/returned, disputed, blocked/on-hold, and closed states as appropriate.
+- Record each receipt, custody transfer, release, return, dispute, hold, and correction as an append-only event with actor, timestamp, branch, device, reason, evidence, and correlation/idempotency reference.
+- Require authorization and, according to configurable thresholds, independent approval before accepting, transferring, or releasing funds. The person initiating a sensitive release must not approve their own request where separation of duties applies.
+- Verify the recipient's authority and identity under the exchange's approved procedures before release; record acknowledgement and supporting evidence. A QR code or receipt reference is only a record locator, not proof of identity or authorization.
+- Support due-date reminders, overdue custody alerts, unclaimed-funds review, dispute escalation, and documented exception handling. Never automatically release funds because a due date has passed.
+- Prevent use, lending, netting, pledging, or transfer of safeguarded customer funds for the exchange's own expenses or obligations unless a separately reviewed lawful arrangement explicitly permits it.
+
+### Accounting, reconciliation, and financial integrity
+- Keep safekeeping liabilities and custody records separate from exchange revenue, customer credit, ordinary cashbox availability, and the exchange's own working capital.
+- Define an approved accounting policy for custody assets and corresponding liabilities, including whether funds are held in a segregated cashbox/bank account and how each currency is reconciled.
+- Record the exact location/custodian of physical funds or the designated bank/custody account, with denomination/currency breakdowns where needed and controlled handover records.
+- Reconcile the safekeeping subledger to physical counts, cashbox custody records, and bank statements. Display shortages, excesses, overdue items, and unresolved differences prominently; do not silently adjust discrepancies.
+- Use atomic, balanced accounting postings where required by the approved policy, immutable posted records, linked reversals/adjustments, Decimal amounts, currency-specific precision, and idempotency keys.
+- Partial release must reduce the remaining custody obligation exactly once and must never exceed the unreleased balance. Do not combine different currencies without an explicit authorized conversion transaction.
+
+### Offline, security, reporting, and AI boundaries
+- Offline receipt/release requests must carry unique operation IDs and remain visibly pending until accepted by the authoritative server. High-risk releases may require online confirmation according to organization policy.
+- Prevent concurrent branches/devices from releasing the same held balance; enforce remaining-balance checks atomically at the authoritative server.
+- Enforce organization, branch, role, and record-level permissions for viewing, accepting, transferring, releasing, disputing, exporting, and reconciling amanat records.
+- Provide reports for funds held by owner, branch, currency, custody location, age, due/overdue date, partial release, disputes, and reconciliation status. Reports and exports must distinguish held funds from the exchange's available funds.
+- AI may summarize custody exposure, flag overdue items or unusual movements, and recommend review. AI must not accept, transfer, release, pledge, net, or otherwise move safeguarded funds or change their ownership/status autonomously.
+
+### Legal and operational validation
+- Before enabling this feature, obtain qualified Afghan legal/compliance advice and confirm whether the exchange may lawfully accept and hold each proposed type of customer funds, what disclosures/contracts are required, and what segregation, safeguarding, reporting, AML/CTF, tax, and retention rules apply.
+- Do not market or model amanat as a bank deposit, guaranteed investment, escrow service, or regulated custody product unless the relevant authorization and legal basis have been verified.
+- Define permitted purposes, maximum holding periods/limits, unclaimed-funds handling, fees (if any), dispute process, and release verification policy before production.
+
+The safekeeping feature is a recordkeeping and control capability only; it does not itself grant an exchange legal authority to receive, custody, or transfer customer funds.
