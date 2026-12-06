@@ -3101,3 +3101,29 @@ Authorized staff shall be able to transfer funds between cashboxes within the sa
 ## Initial Cashbox Balances and Opening Entries
 
 During organization/branch onboarding or controlled migration to NEXORA, authorized staff shall record the opening physical balance of each cashbox separately by currency, as of a clearly defined opening date and time. The workflow must capture cashbox, branch, currency, counted amount, counting staff, reviewer/approver, supporting notes/documents, and the source of the opening figure. Opening balances must be posted through approved balanced opening journal entries and linked cashbox ledger movements; they must not be inserted as editable balance fields. Require independent review/approval and reconciliation where configured, prevent duplicate opening entries, and preserve immutable audit evidence. Opening figures must distinguish verified physical cash from estimated, unverified, in-transit, or pending amounts. Corrections after posting must use approved reversal/adjustment entries. Offline opening records remain drafts/pending until authoritative server validation.
+
+
+## ثبت دریافت و پرداخت پول نقد
+
+### هدف
+ثبت دریافت و پرداخت نقدی روزمره در هر صندوق صرافی، با اتصال کامل به مشتری، کارمند مسئول و اسناد حسابداری.
+
+### اطلاعات هر رویداد
+- نوع عملیات: دریافت نقدی یا پرداخت نقدی.
+- سازمان، شعبه و صندوق مربوط.
+- مبلغ و ارز؛ پشتیبانی از چند ارز در یک صندوق با مانده جداگانه.
+- مشتری مرتبط، در صورت وجود؛ عملیات بدون مشتری نیز فقط با دلیل مجاز ثبت شود.
+- دلیل/شرح عملیات، تاریخ و زمان، کارمند ثبت‌کننده و شماره مرجع یکتا.
+- رسید قابل چاپ و مشاهده مجدد؛ رسید بازچاپ‌شده با نشان «نسخه چاپی مجدد».
+- وضعیت عملیات: پیش‌نویس، در انتظار تأیید، ثبت‌شده یا برگشت‌خورده.
+
+### کنترل‌ها و حسابداری
+- کنترل دسترسی بر اساس سازمان، شعبه، صندوق و نقش کاربر در backend.
+- بررسی موجودی قابل استفاده پیش از پرداخت؛ جلوگیری از پرداخت بیش از موجودی، مگر در چارچوب مجوز و سیاست مصوب.
+- ثبت مالی و تغییر مانده صندوق به‌صورت اتمیک؛ عدم ثبت دوباره با idempotency key و مرجع یکتا.
+- ثبت دریافت/پرداخت در حسابداری دوطرفه با حساب مقابل مناسب؛ عدم اعتباردهی دوباره به رویداد واحد.
+- العمليات النهائية غير قابلة للتعديل أو الحذف؛ التصحيح عبر reversal/adjustment مرتبط بالأصل.
+- امکان الزام تأیید مدیر برای پرداخت‌ها یا دریافت‌های حساس طبق سیاست سازمان.
+- ثبت کامل audit شامل صندوق، کاربر، دستگاه، زمان، دلیل و نتیجه؛ بدون ثبت رمزها یا اسرار.
+- در حالت آفلاین، رویداد فقط به‌عنوان محلی/در انتظار همگام‌سازی نمایش داده شود؛ تا تأیید سرور مرجع، پرداخت نهایی یا موجودی قطعی اعلام نشود.
+- گزارش‌گیری و فیلتر بر اساس تاریخ، نوع عملیات، ارز، صندوق، شعبه، مشتری و کارمند.
