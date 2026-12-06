@@ -71,7 +71,7 @@ function DashboardApp({user,onLogout}){
   <main className="main">
    <header className="topbar"><div className="crumb"><span>{organization?.name||"NEXORA"}</span><b>/</b><strong>{title}</strong></div><div className="top-actions"><span className="date">یک‌شنبه، ۱۵ قوس ۱۴۰۵</span><button className="icon-btn" onClick={()=>setDark(!dark)} title="تغییر پوسته">{dark?"☼":"☾"}</button><select value={lang} onChange={e=>setLang(e.target.value)} aria-label="زبان"><option>دری</option><option>پشتو</option><option>English</option></select><button className="icon-btn notice" onClick={()=>notify("اعلان تازه‌ای وجود ندارد")}>♧<i/></button></div></header>
    <div className="content">
-    <div className="page-heading"><div><div className="eyebrow">مرکز مدیریت مالی</div><h1>{title}</h1><p>{organization?`خوش آمدید؛ اطلاعات ${organization.name} از سرور دریافت می‌شود.`:"برای این حساب هنوز سازمان فعالی ثبت نشده است."}</p>{dataLoading&&<small>در حال دریافت اطلاعات زنده…</small>}{dataError&&<small className="auth-error">{dataError}</small>}</div><div className="heading-actions"><button className="btn secondary" onClick={()=>notify("گزارش آماده چاپ نیست؛ این نسخه نمایشی است")}>⇩ <span>دریافت گزارش</span></button>{page==="dashboard"||page==="transactions"?<button className="btn primary" onClick={()=>setShowDeal(true)}>＋ <span>ثبت معامله جدید</span></button>:page==="customers"?<button className="btn primary" onClick={()=>setShowCustomer(true)}>＋ <span>ثبت مشتری</span></button>:page==="rates"?<button className="btn primary" onClick={()=>setShowRate(true)}>＋ <span>ثبت نرخ ارز</span></button>:<button className="btn primary" onClick={()=>notify("فرم این بخش در مرحله بعد تکمیل می‌شود.")}>＋ <span>افزودن مورد</span></button> }</div></div>
+    <div className="page-heading"><div><div className="eyebrow">مرکز مدیریت مالی</div><h1>{title}</h1><p>{organization?`خوش آمدید؛ اطلاعات ${organization.name} از سرور دریافت می‌شود.`:"برای این حساب هنوز سازمان فعالی ثبت نشده است."}</p>{dataLoading&&<small>در حال دریافت اطلاعات زنده…</small>}{dataError&&<small className="auth-error">{dataError}</small>}</div><div className="heading-actions"><button className="btn secondary" onClick={()=>notify("گزارش آماده چاپ نیست؛ این نسخه نمایشی است")}>⇩ <span>دریافت گزارش</span></button>{page==="dashboard"||page==="transactions"?<button className="btn primary" onClick={()=>setShowDeal(true)}>＋ <span>ثبت معامله جدید</span></button>:page==="customers"?<button className="btn primary" onClick={()=>setShowCustomer(true)}>＋ <span>ثبت مشتری</span></button>:page==="rates"?<button className="btn primary" onClick={()=>setShowRate(true)}>＋ <span>ثبت نرخ ارز</span></button>:page==="cash"?<button className="btn primary" onClick={()=>setShowCashbox(true)}>＋ <span>ایجاد صندوق</span></button>:<button className="btn primary" onClick={()=>notify("فرم این بخش در مرحله بعد تکمیل می‌شود.")}>＋ <span>افزودن مورد</span></button> }</div></div>
     {!organization&&!dataLoading?<OrganizationSetup onCreated={async()=>{const response=await fetch("/api/me/context/",{credentials:"same-origin"});const context=await response.json();setOrganizations(context.organizations||[]);setOrganization(context.organizations?.[0]||null);}}/>:page==="dashboard"?<>
      <div className="stats">
       <Stat icon="⇄" label="معاملات امروز" value={number(dashboardData?.summary?.transactions_today)} suffix="معامله" trend="زنده" sub="بر اساس ثبت سرور" />
@@ -88,6 +88,7 @@ function DashboardApp({user,onLogout}){
     <footer>© ۱۴۰۵ NEXORA SARAFI <span>{dashboardData?"اطلاعات داشبورد از API دریافت شده است":"در انتظار اتصال به اطلاعات سازمان"}</span></footer>
    </div>
   </main>
+  {showCashbox&&<CashboxCreateModal organization={organization} onClose={()=>setShowCashbox(false)} onCreated={()=>{setShowCashbox(false);setRefreshKey(v=>v+1);notify("صندوق و موجودی افتتاحیه ثبت شد.");}}/>}
   {showRate&&<RateCreateModal organization={organization} onClose={()=>setShowRate(false)} onCreated={()=>{setShowRate(false);setRefreshKey(v=>v+1);notify("نرخ ارز ثبت شد.");}}/>}
   {showCustomer&&<CustomerCreateModal organization={organization} onClose={()=>setShowCustomer(false)} onCreated={()=>{setShowCustomer(false);setRefreshKey(v=>v+1);notify("مشتری با موفقیت ثبت شد.");}}/>}
   {showDeal&&<TransactionCreateModal organization={organization} onClose={()=>setShowDeal(false)} onCreated={()=>{setShowDeal(false);setRefreshKey(v=>v+1);notify("معامله به‌صورت پیش‌نویس در دیتابیس ثبت شد.");}}/>}
@@ -215,6 +216,71 @@ function ModulePage({page,query,setQuery,notify,organization,refreshKey,onRefres
 
 
 
+
+
+
+function CashboxCreateModal({organization,onClose,onCreated}){
+ const [branches,setBranches]=useState([]);
+ const [currencies,setCurrencies]=useState([]);
+ const [branchId,setBranchId]=useState("");
+ const [currency,setCurrency]=useState("AFN");
+ const [code,setCode]=useState("");
+ const [name,setName]=useState("");
+ const [opening,setOpening]=useState("");
+ const [loading,setLoading]=useState(true);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState("");
+ React.useEffect(()=>{
+  let active=true;
+  (async()=>{
+   try{
+    const [branchResponse,currencyResponse]=await Promise.all([
+     fetch(`/api/organizations/${organization.id}/branches/`,{credentials:"same-origin"}),
+     fetch("/api/currencies/",{credentials:"same-origin"})
+    ]);
+    const [branchData,currencyData]=await Promise.all([branchResponse.json(),currencyResponse.json()]);
+    if(!branchResponse.ok||!currencyResponse.ok)throw new Error(branchData.detail||currencyData.detail||"بارگذاری اطلاعات ناموفق بود.");
+    if(!active)return;
+    setBranches(branchData.branches||[]);setCurrencies(currencyData.currencies||[]);
+    setBranchId(branchData.branches?.[0]?.id||"");
+    setCurrency(currencyData.currencies?.find(c=>c.code==="AFN")?.code||currencyData.currencies?.[0]?.code||"");
+   }catch(err){if(active)setError(err.message||"بارگذاری فرم ناموفق بود.");}
+   finally{if(active)setLoading(false);}
+  })();
+  return ()=>{active=false;};
+ },[organization?.id]);
+ async function submit(e){
+  e.preventDefault();setBusy(true);setError("");
+  try{
+   const csrfResponse=await fetch("/api/auth/csrf/",{credentials:"same-origin"});
+   const csrf=await csrfResponse.json();
+   const payload={branch_id:branchId,currency,code,name};
+   if(opening.trim())payload.opening_balance=opening;
+   const response=await fetch(`/api/organizations/${organization.id}/cashboxes/`,{
+    method:"POST",credentials:"same-origin",
+    headers:{"Content-Type":"application/json","X-CSRFToken":csrf.csrfToken},
+    body:JSON.stringify(payload)
+   });
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.detail||"ایجاد صندوق انجام نشد.");
+   onCreated(data);
+  }catch(err){setError(err.message||"خطا در ایجاد صندوق.");}
+  finally{setBusy(false);}
+ }
+ return <div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&!busy&&onClose()}>
+  <form className="modal" onSubmit={submit}>
+   <div className="modal-head"><div><h2>ایجاد صندوق جدید</h2><p>صندوق به یک شعبه و یک ارز مشخص وابسته است.</p></div><button type="button" className="icon-btn" onClick={onClose}>×</button></div>
+   {loading?<p>در حال دریافت شعبه‌ها و ارزها…</p>:<>
+    <label>شعبه</label><select value={branchId} onChange={e=>setBranchId(e.target.value)} required>{branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select>
+    <label>ارز صندوق</label><select value={currency} onChange={e=>setCurrency(e.target.value)}>{currencies.map(c=><option key={c.code} value={c.code}>{c.code} · {c.name}</option>)}</select>
+    <div className="form-grid"><div><label>کد صندوق</label><input value={code} onChange={e=>setCode(e.target.value)} required/></div><div><label>نام صندوق</label><input value={name} onChange={e=>setName(e.target.value)} required/></div></div>
+    <label>موجودی افتتاحیه (اختیاری)</label><input type="number" min="0" step="any" value={opening} onChange={e=>setOpening(e.target.value)} placeholder="در صورت نیاز وارد کنید"/>
+   </>}
+   {error&&<div className="auth-error" role="alert">{error}</div>}
+   <div className="modal-actions"><button type="button" className="btn secondary" onClick={onClose} disabled={busy}>انصراف</button><button className="btn primary" disabled={busy||loading||!branches.length||!currencies.length}>{busy?"در حال ایجاد…":"ایجاد صندوق"}</button></div>
+  </form>
+ </div>;
+}
 
 function RateCreateModal({organization,onClose,onCreated}){
  const [branches,setBranches]=useState([]);
