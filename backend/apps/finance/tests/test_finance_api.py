@@ -120,3 +120,23 @@ class FinanceAPITests(TestCase):
         balances = self.client.get(f"/api/organizations/{self.org.id}/cashboxes/balances/")
         by_id = {item["cashbox_id"]: item for item in balances.data["cashboxes"]}
         self.assertEqual(by_id[str(self.usd_cashbox.id)]["balance"], "500")
+
+
+    def test_customer_can_be_updated_only_inside_its_organization(self):
+        customer = Customer.objects.create(
+            organization=self.org, customer_no="C-EDIT", full_name="Before Update",
+        )
+        self.client.force_authenticate(self.admin)
+        url = f"/api/organizations/{self.org.id}/customers/{customer.id}/"
+        response = self.client.patch(url, {"full_name": "After Update", "status": "blocked"}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["full_name"], "After Update")
+        self.assertEqual(response.data["status"], "blocked")
+        other_customer = Customer.objects.create(
+            organization=self.other_org, customer_no="C-OTHER", full_name="Other Tenant",
+        )
+        denied = self.client.patch(
+            f"/api/organizations/{self.org.id}/customers/{other_customer.id}/",
+            {"full_name": "Cross Tenant"}, format="json",
+        )
+        self.assertEqual(denied.status_code, 404)
