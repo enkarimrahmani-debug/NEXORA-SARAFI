@@ -15,6 +15,7 @@ function DashboardApp({user,onLogout}){
  const [dealType,setDealType]=useState("خرید ارز");
  const [amount,setAmount]=useState("");
  const [organization,setOrganization]=useState(null);
+ const [organizations,setOrganizations]=useState([]);
  const [dashboardData,setDashboardData]=useState(null);
  const [dataLoading,setDataLoading]=useState(true);
  const [dataError,setDataError]=useState("");
@@ -22,21 +23,31 @@ function DashboardApp({user,onLogout}){
   let active=true;
   (async()=>{
    try{
-    const contextResponse=await fetch("/api/me/context/",{credentials:"same-origin"});
-    const context=await contextResponse.json().catch(()=>({}));
-    if(!contextResponse.ok)throw new Error(context.detail||"دریافت اطلاعات سازمان ناموفق بود.");
-    const first=context.organizations?.[0];
-    if(!first){if(active){setOrganization(null);setDashboardData(null);}return;}
-    if(active)setOrganization(first);
-    const response=await fetch(`/api/organizations/${first.id}/dashboard/`,{credentials:"same-origin"});
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(data.detail||"دریافت داشبورد ناموفق بود.");
-    if(active)setDashboardData(data);
+    const response=await fetch("/api/me/context/",{credentials:"same-origin"});
+    const context=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(context.detail||"دریافت اطلاعات سازمان ناموفق بود.");
+    const list=context.organizations||[];
+    if(active){setOrganizations(list);setOrganization(list[0]||null);}
    }catch(error){if(active)setDataError(error.message||"خطا در دریافت اطلاعات.");}
    finally{if(active)setDataLoading(false);}
   })();
   return ()=>{active=false;};
  },[]);
+ React.useEffect(()=>{
+  if(!organization?.id){setDashboardData(null);return;}
+  let active=true;
+  setDataLoading(true);setDataError("");
+  (async()=>{
+   try{
+    const response=await fetch(`/api/organizations/${organization.id}/dashboard/`,{credentials:"same-origin"});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.detail||"دریافت داشبورد ناموفق بود.");
+    if(active)setDashboardData(data);
+   }catch(error){if(active)setDataError(error.message||"خطا در دریافت داشبورد.");}
+   finally{if(active)setDataLoading(false);}
+  })();
+  return ()=>{active=false;};
+ },[organization?.id]);
  const liveRates=(dashboardData?.latest_rates||[]).map(r=>({c:r.base_currency+" / "+r.quote_currency,n:"نرخ ثبت‌شده",buy:r.buy_rate,sell:r.sell_rate,change:"—"}));
  const liveDeals=(dashboardData?.recent_transactions||[]).map(t=>({
   id:t.reference,name:t.customer_name||"مشتری بدون ثبت",
@@ -53,7 +64,7 @@ function DashboardApp({user,onLogout}){
  return <div className={dark?"app dark":"app light"} dir="rtl">
   <aside className="sidebar">
    <div className="brand"><div className="brand-mark">N</div><div><b>NEXORA</b><small>SARAFI MANAGEMENT</small></div></div>
-   <div className="org-switch"><div className="org-avatar">ص</div><div className="org-meta"><b>{organization?.name||"سازمان انتخاب نشده"}</b><small>{organization?.branches?.length||0} شعبه قابل دسترسی</small></div><span>⌄</span></div>
+   <div className="org-switch"><div className="org-avatar">ص</div><div className="org-meta"><b>{organization?.name||"سازمان انتخاب نشده"}</b><small>{organization?.branches?.length||0} شعبه قابل دسترسی</small></div><select aria-label="انتخاب سازمان" value={organization?.id||""} onChange={e=>setOrganization(organizations.find(item=>item.id===e.target.value)||null)}><option value="">انتخاب</option>{organizations.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
    <nav>{nav.map(g=><section className="nav-group" key={g.group}><label>{g.group}</label>{g.items.map(i=>menu(...i))}</section>)}</nav>
    <div className="sidebar-bottom"><div className="sync"><span className="pulse"/> سیستم آنلاین است <small>آخرین همگام‌سازی: همین حالا</small></div><button className="profile" onClick={onLogout}><div className="user-avatar">A</div><div><b>{[user?.first_name,user?.last_name].filter(Boolean).join(" ")||user?.username||"کاربر"}</b><small>{user?.is_superuser?"مدیر کل سیستم":user?.is_staff?"کارمند سیستم":"کاربر سازمان"}</small></div><span>•••</span></button></div>
   </aside>
@@ -61,7 +72,7 @@ function DashboardApp({user,onLogout}){
    <header className="topbar"><div className="crumb"><span>{organization?.name||"NEXORA"}</span><b>/</b><strong>{title}</strong></div><div className="top-actions"><span className="date">یک‌شنبه، ۱۵ قوس ۱۴۰۵</span><button className="icon-btn" onClick={()=>setDark(!dark)} title="تغییر پوسته">{dark?"☼":"☾"}</button><select value={lang} onChange={e=>setLang(e.target.value)} aria-label="زبان"><option>دری</option><option>پشتو</option><option>English</option></select><button className="icon-btn notice" onClick={()=>notify("اعلان تازه‌ای وجود ندارد")}>♧<i/></button></div></header>
    <div className="content">
     <div className="page-heading"><div><div className="eyebrow">مرکز مدیریت مالی</div><h1>{title}</h1><p>{organization?`خوش آمدید؛ اطلاعات ${organization.name} از سرور دریافت می‌شود.`:"برای این حساب هنوز سازمان فعالی ثبت نشده است."}</p>{dataLoading&&<small>در حال دریافت اطلاعات زنده…</small>}{dataError&&<small className="auth-error">{dataError}</small>}</div><div className="heading-actions"><button className="btn secondary" onClick={()=>notify("گزارش آماده چاپ نیست؛ این نسخه نمایشی است")}>⇩ <span>دریافت گزارش</span></button>{page==="dashboard"||page==="transactions"?<button className="btn primary" onClick={()=>setShowDeal(true)}>＋ <span>ثبت معامله جدید</span></button>:<button className="btn primary" onClick={()=>notify("این عملیات پس از اتصال به دیتابیس فعال می‌شود.")}>＋ <span>افزودن مورد</span></button> }</div></div>
-    {page==="dashboard"?<>
+    {!organization&&!dataLoading?<OrganizationSetup onCreated={async()=>{const response=await fetch("/api/me/context/",{credentials:"same-origin"});const context=await response.json();setOrganizations(context.organizations||[]);setOrganization(context.organizations?.[0]||null);}}/>:page==="dashboard"?<>
      <div className="stats">
       <Stat icon="⇄" label="معاملات امروز" value={number(dashboardData?.summary?.transactions_today)} suffix="معامله" trend="زنده" sub="بر اساس ثبت سرور" />
       <Stat icon="▣" label="صندوق‌های فعال" value={number(dashboardData?.summary?.active_cashboxes)} suffix="صندوق" trend="زنده" sub="در شعب قابل دسترسی" />
@@ -106,6 +117,41 @@ function ModulePage({page,query,setQuery,notify}){
   <div className="module-note">این داده‌ها فقط برای نمایش چیدمان هستند؛ هیچ تغییر یا عملیات مالی در دیتابیس ثبت نمی‌شود.</div></section>
   <div className="module-shortcuts"><button className="btn secondary" onClick={()=>notify("فیلترهای پیشرفته در مرحله بعد اضافه می‌شود.")}>تنظیم فیلترها</button><button className="btn secondary" onClick={()=>notify("خروجی فایل پس از اتصال API فعال می‌شود.")}>دریافت خروجی</button></div>
  </div>
+}
+
+
+
+function OrganizationSetup({onCreated}){
+ const [name,setName]=useState("");
+ const [branch,setBranch]=useState("شعبه مرکزی");
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState("");
+ async function submit(e){
+  e.preventDefault();setBusy(true);setError("");
+  try{
+   const csrfResponse=await fetch("/api/auth/csrf/",{credentials:"same-origin"});
+   const csrf=await csrfResponse.json();
+   const response=await fetch("/api/organizations/",{
+    method:"POST",credentials:"same-origin",
+    headers:{"Content-Type":"application/json","X-CSRFToken":csrf.csrfToken},
+    body:JSON.stringify({name,main_branch_name:branch})
+   });
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.detail||"ساخت سازمان انجام نشد.");
+   await onCreated();
+  }catch(err){setError(err.message||"خطا در ساخت سازمان.");}
+  finally{setBusy(false);}
+ }
+ return <section className="panel" style={{maxWidth:620,margin:"30px auto",padding:28}}>
+  <h2>ساخت سازمان صرافی</h2>
+  <p>برای شروع کار NEXORA، نام صرافی و شعبه نخست را ثبت کنید. شما مدیر اصلی این سازمان خواهید شد.</p>
+  <form onSubmit={submit} style={{display:"grid",gap:12}}>
+   <label>نام صرافی</label><input value={name} onChange={e=>setName(e.target.value)} required placeholder="مثلاً صرافی آریانا"/>
+   <label>نام شعبه نخست</label><input value={branch} onChange={e=>setBranch(e.target.value)} required/>
+   {error&&<div className="auth-error">{error}</div>}
+   <button className="btn primary" disabled={busy}>{busy?"در حال ساخت…":"ایجاد سازمان و شروع کار"}</button>
+  </form>
+ </section>;
 }
 
 function Stat({icon,label,value,suffix,trend,sub}){return <div className="stat-card"><div className="stat-top"><span>{label}</span><i>{icon}</i></div><div className="stat-value">{value}<small>{suffix}</small></div><div className="stat-bottom"><b>{trend}</b><span>{sub}</span></div></div>}
