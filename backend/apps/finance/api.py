@@ -1,6 +1,7 @@
 from decimal import Decimal, InvalidOperation
 from django.utils.dateparse import parse_datetime
 from django.db.models import Q, Sum
+from django.db import transaction
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -8,7 +9,7 @@ from rest_framework.response import Response
 from apps.accounts.permissions import active_membership, can_access_branch, has_permission
 from apps.branches.models import Branch
 from apps.finance.models import Currency, ExchangeRate, Customer, Cashbox, ExchangeTransaction, LedgerEntry, LedgerJournal
-from apps.finance.services import post_exchange_transaction, reverse_exchange_transaction
+from apps.finance.services import post_exchange_transaction, reverse_exchange_transaction, post_journal, record_audit_event
 
 
 def _membership(request, organization_id, permission):
@@ -335,3 +336,47 @@ def audit_events_api(request, organization_id):
             "created_at": event.created_at,
         } for event in events.order_by("-created_at")[:250]],
     })
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def cashbox_opening_balance_api(request, organization_id, cashbox_id):
+    membership = _membership(request, organization_id, "accounting.post")
+    if membership is None:
+        return Response({"detail": "Opening balance permission denied."}, status=403)
+    try:
+        amount = _decimal(request.data.get("amount"), "amount")
+    except ValueError as exc:
+        return Response({"detail": str(exc)}, status=400)
+    with transaction.atomic():
+        box = Cashbox.objects.select_for_update().filter(
+            id=cashbox_id, organization_id=organization_id, is_active=True
+        ).select_related("branch", "currency").first()
+        if box is None or not can_access_branch(membership, box.branch):
+            return Response({"detail": "Cashbox not found."}, status=404)
+        quantum = Decimal("1").scaleb(-box.currency.decimal_places)
+        if amount != amount.quantize(quantum):
+            return Response({"detail": "Amount exceeds the currency decimal precision."}, status=400)
+        account_code = f"CASHBOX:{box.id}"
+        if LedgerEntry.objects.filter(
+            journal__organization_id=organization_id,
+            account_code=account_code,
+            currency=box.currency,
+        ).exists():
+            return Response({"detail": "Opening balance has already been recorded for this cashbox."}, status=409)
+        journal = post_journal(
+            organization=membership.organization, branch=box.branch,
+            reference=f"OPEN-{box.code}",
+            description=f"Opening balance for cashbox {box.code}",
+            created_by=request.user,
+            lines=[
+                {"account_code": account_code, "currency": box.currency, "debit": amount, "credit": 0, "memo": "Cashbox opening balance"},
+                {"account_code": "OPENING_BALANCE", "currency": box.currency, "debit": 0, "credit": amount, "memo": "Opening balance offset"},
+            ],
+        )
+        record_audit_event(
+            organization=membership.organization, branch=box.branch, actor=request.user,
+            action="cashbox.opening_balance_recorded", entity_type="cashbox",
+            entity_id=box.id, payload={"journal_id": str(journal.id), "amount": str(amount), "currency": box.currency_id},
+        )
+    return Response({"cashbox_id": str(box.id), "journal_id": str(journal.id), "opening_balance": str(amount)}, status=201)
