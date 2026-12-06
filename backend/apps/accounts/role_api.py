@@ -36,7 +36,7 @@ def organization_roles(request, organization_id):
     code = request.data.get("code")
     codes = request.data.get("permissions", [])
     if not isinstance(name, str) or not name.strip() or not isinstance(code, str) or not code.strip():
-        return Response({"detail:": "Non-empty name and code are required."}, status=400)
+        return Response({"detail": "Non-empty name and code are required."}, status=400)
     if not isinstance(codes, list) or any(not isinstance(item, str) for item in codes):
         return Response({"detail": "permissions must be a list of permission codes."}, status=400)
     unknown = sorted(set(codes) - set(PERMISSION_CATALOG))
