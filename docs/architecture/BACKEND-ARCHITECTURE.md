@@ -129,3 +129,17 @@ The following require explicit product/legal/operational decisions:
 - Whether users can belong to multiple organizations and branches simultaneously.
 
 **This document is an architecture baseline, not a claim of regulatory compliance or a finalized database schema.**
+
+## User and Branch Access Decisions
+
+The confirmed product rules are:
+
+- Each user account belongs to exactly one exchange organization.
+- A user may be assigned to one or more branches within that same organization.
+- The primary organization administrator can manage all branches, users, and organization-wide settings.
+- A branch administrator can manage users and operational access only within their own branch.
+- Employees receive only the permissions explicitly granted to them.
+- Authorization must be enforced server-side on every relevant request; hiding UI controls is not a security boundary.
+- Cross-organization access is prohibited.
+
+Implementation note: model organization ownership and branch-scoped memberships/permissions explicitly. Enforce organization and branch scoping in querysets and service-layer authorization checks. Do not rely solely on frontend filtering.
