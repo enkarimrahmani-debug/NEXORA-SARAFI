@@ -1,0 +1,51 @@
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from rest_framework.test import APIClient
+
+from apps.branches.models import Branch, UserBranchAccess
+from apps.organizations.models import Organization, OrganizationMembership
+
+
+class OrganizationContextAPITests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.admin = User.objects.create_user(username="orgadmin", password="test-pass-123")
+        self.staff = User.objects.create_user(username="branchstaff", password="test-pass-123")
+        self.outsider = User.objects.create_user(username="outsider", password="test-pass-123")
+        self.org = Organization.objects.create(name="Test Exchange", slug="test-exchange", status="active")
+        self.other_org = Organization.objects.create(name="Other Exchange", slug="other-exchange", status="active")
+        self.admin_membership = OrganizationMembership.objects.create(
+            organization=self.org, user=self.admin, status="active", is_primary_admin=True
+        )
+        self.staff_membership = OrganizationMembership.objects.create(
+            organization=self.org, user=self.staff, status="active", is_primary_admin=False
+        )
+        self.branch_a = Branch.objects.create(organization=self.org, name="Central", code="CEN")
+        self.branch_b = Branch.objects.create(organization=self.org, name="West", code="WST")
+        self.other_branch = Branch.objects.create(organization=self.other_org, name="Other", code="OTH")
+        UserBranchAccess.objects.create(membership=self.staff_membership, branch=self.branch_a)
+        self.client = APIClient()
+
+    def test_primary_admin_sees_all_organization_branches(self):
+        self.client.force_authenticate(self.admin)
+        response = self.client.get(f"/api/organizations/{self.org.id}/branches/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual({item["id"] for item in response.data["branches"]}, {
+            str(self.branch_a.id), str(self.branch_b.id)
+        })
+
+    def test_branch_staff_sees_only_assigned_branch(self):
+        self.client.force_authenticate(self.staff)
+        response = self.client.get("/api/me/context/")
+        self.assertEqual(response.status_code, 200)
+        branches = response.data["organizations"][0]["branches"]
+        self.assertEqual([item["id"] for item in branches], [str(self.branch_a.id)])
+
+    def test_user_without_membership_is_denied(self):
+        self.client.force_authenticate(self.outsider)
+        response = self.client.get(f"/api/organizations/{self.org.id}/branches/")
+        self.assertEqual(response.status_code, 403)
+
+    def test_anonymous_user_must_authenticate(self):
+        response = self.client.get("/api/me/context/")
+        self.assertEqual(response.status_code, 403)
