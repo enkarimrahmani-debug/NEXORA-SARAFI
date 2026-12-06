@@ -12,7 +12,6 @@ const deals = [{id:"NX-10482",name:"احمد رحیمی",type:"خرید دالر
 const money = (v) => new Intl.NumberFormat("en-US").format(v);
 function DashboardApp({user,onLogout}){
  const [page,setPage]=useState("dashboard"), [dark,setDark]=useState(true), [lang,setLang]=useState("دری"), [query,setQuery]=useState(""), [showDeal,setShowDeal]=useState(false), [toast,setToast]=useState("");
- const [dealType,setDealType]=useState("خرید ارز");
 
  const [organization,setOrganization]=useState(null);
  const [organizations,setOrganizations]=useState([]);
