@@ -1162,3 +1162,36 @@ Data integrity and compliance safeguards:
 - Version currency metadata and rate configurations so historic records remain interpretable.
 - Apply permissions, approval workflows, audit trails, idempotency, and offline synchronization protections to currency changes and conversions.
 - Confirm supported currency codes, local cash-denomination practices, and applicable regulatory/accounting requirements during domain validation before production.
+
+## Internal Support and Customer Service Center — Product Decision
+
+NEXORA SARAFI will include an in-app support center for employees and authorized users of each exchange organization. It will let users submit problems, service requests, and suggestions, and let authorized support staff and administrators manage them through a traceable workflow.
+
+Ticket types and content:
+- Categories include technical issue, account/access request, data or synchronization issue, how-to question, feature request, and general suggestion.
+- Each ticket has a unique reference, subject, description, category, priority, status, creation/update timestamps, requester, and authorized organization/branch context.
+- Users may attach permitted screenshots, documents, or diagnostic references; uploads must pass file validation and malware scanning and follow private-document access rules.
+- Users can view their own tickets and permitted replies; managers can view only tickets within their assigned support scope.
+- Support staff can request clarification, add internal notes, assign ownership, set priority, link related incidents, and record resolution details.
+- Workflow statuses include new, open, waiting for user, in progress, escalated, resolved, and closed, with controlled reopening and status history.
+- Support service targets and escalation rules may be configured by category and severity; targets must be visible and must not be presented as guaranteed response times unless staffed and approved.
+- Users receive in-app notifications when ticket status changes or a response is added; optional email or push channels require separate configuration and privacy review.
+- Provide searchable FAQs and contextual help links so users can find existing guidance before submitting a new request.
+- Support Dari, Pashto, and English for the interface, ticket categories, templates, and responses.
+
+Administration and reporting:
+- Provide queues, assignment, filters, tags, saved views, and workload dashboards for authorized support teams.
+- Track first response, resolution duration, reopen rate, ticket volume, category trends, and user feedback, subject to privacy and role permissions.
+- Allow organization administrators to manage internal support scope for their own organization, while platform-level support access is separately permissioned and audited.
+- Provide export only to authorized roles, with sensitive fields minimized and export actions audited.
+
+Security and privacy:
+- Enforce strict tenant and role boundaries; one organization's support personnel must never see another organization's tickets or attachments.
+- Distinguish public replies visible to the requester from private internal notes.
+- Do not request passwords, OTPs, recovery codes, private keys, or unnecessary Tazkira/customer financial information in ticket text or attachments.
+- Sanitize attachments and diagnostic references; redact secrets and sensitive personal/financial data from diagnostic context before linking it to tickets.
+- Audit ticket viewing where sensitive, assignment, permission changes, exports, attachment access, and status transitions.
+- Define retention, deletion/legal-hold, support access approval, and escalation policies before production.
+- Support workflows must not provide a bypass for financial approvals, access controls, or transaction authorization.
+
+The distinction between platform support for NEXORA itself and each exchange organization's internal IT/helpdesk support must remain explicit in permissions, data ownership, and operational design.
