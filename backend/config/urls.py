@@ -6,7 +6,7 @@ from apps.accounts.auth_api import csrf_token, current_user, session_login, sess
 from apps.organizations.api import my_permissions
 from apps.accounts.role_api import organization_roles, assign_member_role
 from apps.branches.access_api import member_branch_assignments
-from apps.finance.api import customers_api, exchange_rates_api, cashboxes_api, exchange_transactions_api, accounting_balances_api, exchange_transaction_action, cashbox_balances_api, audit_events_api, cashbox_opening_balance_api
+from apps.finance.api import customers_api, exchange_rates_api, cashboxes_api, exchange_transactions_api, accounting_balances_api, exchange_transaction_action, cashbox_balances_api, audit_events_api, cashbox_opening_balance_api, currencies_api
 
 
 def health_check(request):
@@ -20,6 +20,7 @@ def health_check(request):
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/health/", health_check, name="health-check"),
+    path("api/currencies/", currencies_api, name="currencies"),
     path("api/auth/csrf/", csrf_token, name="csrf-token"),
     path("api/auth/login/", session_login, name="session-login"),
     path("api/auth/me/", current_user, name="current-user"),
