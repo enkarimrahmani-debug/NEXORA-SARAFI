@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Currency, ExchangeRate, Customer, Cashbox, ExchangeTransaction, LedgerJournal, LedgerEntry
+from .models import Currency, ExchangeRate, Customer, Cashbox, ExchangeTransaction, LedgerJournal, LedgerEntry, AuditEvent
 
 
 @admin.register(Currency)
@@ -44,3 +44,23 @@ class LedgerJournalAdmin(admin.ModelAdmin):
 class LedgerEntryAdmin(admin.ModelAdmin):
     list_display = ("journal", "branch", "account_code", "currency", "debit", "credit")
     readonly_fields = ("id", "created_at")
+
+
+@admin.register(AuditEvent)
+class AuditEventAdmin(admin.ModelAdmin):
+    list_display = ("created_at", "organization", "branch", "actor", "action", "entity_type", "entity_id")
+    list_filter = ("organization", "action", "entity_type")
+    search_fields = ("entity_id", "event_hash", "previous_hash")
+    readonly_fields = (
+        "id", "organization", "branch", "actor", "action", "entity_type",
+        "entity_id", "payload", "previous_hash", "event_hash", "created_at",
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
