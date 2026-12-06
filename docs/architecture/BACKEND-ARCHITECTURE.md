@@ -1661,3 +1661,45 @@ NEXORA will support controlled transactions where settlement is not completed at
 - AI may summarize exposure, identify unusual overdue patterns, and suggest collection prioritization for human review. AI must not approve credit, alter limits or terms, charge fees, restructure obligations, write off balances, or collect funds autonomously.
 
 Credit eligibility criteria, permitted charge types, repayment allocation order, default and restructuring policies, approval limits, and offline authority remain configurable decisions requiring operator and legal validation before production.
+
+
+## Cheque and Negotiable Payment Instrument Management — Product Decision
+
+NEXORA will support tracking of incoming and outgoing cheques and other configurable paper/electronic payment instruments where permitted by the organization's banking relationships and applicable law. A cheque record is a payment instrument lifecycle record; creating or receiving a cheque must not be treated as confirmed cash, bank settlement, or completed repayment until the relevant clearing/settlement evidence is recorded.
+
+### Instrument registration and custody
+- Support incoming cheques received from customers or counterparties and outgoing cheques issued by the organization, with clear direction and ownership.
+- Record cheque/instrument number, issuing and drawee bank, branch, account reference in masked form, drawer/payee, issue date, due/presentation date, amount, currency, related customer/vendor/transaction/repayment, receiving or issuing branch, and responsible staff.
+- Support scanned front/back images or PDF attachments where lawful and necessary; store privately with encryption, malware validation, access controls, retention rules, and document-access audit events.
+- Track physical custody, location, handover, deposit/presentation, return, and release with actor, timestamp, and receipt/evidence references.
+- Avoid storing online banking passwords, PINs, OTPs, full card data, or other authentication secrets. Mask sensitive bank account identifiers in ordinary views.
+
+### Lifecycle and status management
+- Provide configurable statuses such as received/issued, under review, held in custody, deposited/presented, clearing, cleared/paid, partially settled where supported, returned/bounced, cancelled before presentation, stopped, expired/stale, disputed, and closed.
+- Record every status transition as an append-only event with reason, actor, timestamp, branch, evidence, and related bank statement/reconciliation reference.
+- Support due-date calendars, configurable advance reminders, overdue alerts, and escalation to authorized staff.
+- Support cheque replacement, re-presentation, return handling, and dispute workflows without deleting the original instrument history.
+- Require authorized review and approval for cancellation, release, write-off, or exceptional status changes.
+
+### Accounting and settlement integration
+- Link incoming cheques to customer receivables, credit repayments, vendor/customer settlements, or other approved obligations; link outgoing cheques to approved payables, expenses, payroll, or transfers.
+- Distinguish instrument face value from funds actually cleared and available. Do not increase available cashbox/bank balance merely because a cheque was entered or deposited.
+- Define accounting treatment for cheques in hand, cheques issued but not presented, clearing, returned instruments, bank charges, and replacement instruments in the reviewed chart-of-accounts policy.
+- Create ledger entries only at the appropriate accounting lifecycle events, using atomic balanced posting, currency precision, idempotency, and immutable posted records.
+- Reconcile cleared/returned instruments against imported or manually entered bank statement lines and retain discrepancy resolution history.
+- For partial settlement or multiple instruments against one obligation, maintain explicit allocations and prevent over-allocation or duplicate settlement.
+
+### Controls, reports, and offline behavior
+- Restrict instrument creation, custody transfer, deposit, status changes, cancellation, and reconciliation by role and branch permissions; require approval for high-value or exceptional events.
+- Record instrument access, attachments, custody changes, approvals, exports, and settlement events in the tamper-evident audit trail.
+- Provide reports for incoming/outgoing instruments, due soon, overdue, clearing, cleared, returned/bounced, outstanding exposure, custody location, and bank reconciliation differences.
+- Offline users may register a received instrument or prepare a custody event only within configured permissions; show it as pending sync until the authoritative server accepts it.
+- Do not mark an instrument cleared, settle a customer debt, or update authoritative bank balances based solely on an offline entry; require authoritative reconciliation evidence.
+- Use unique instrument references and idempotency keys to prevent duplicate records and duplicate accounting effects.
+
+### Legal and operational validation
+- Cheque formats, presentation periods, stale-date rules, return reasons, negotiability, electronic instrument support, and legal consequences vary by jurisdiction and bank. Configure these rules only after review with relevant Afghan banks, qualified local counsel, and applicable authorities.
+- Do not assume a cheque is guaranteed, immediately payable, or equivalent to cash. Customer disclosures and operational procedures must make clearing risk and pending status clear.
+- AI may flag suspicious duplicates, unusual return patterns, or approaching due dates for human review, but may not clear, cancel, issue, or settle a cheque autonomously.
+
+Bank-specific fields, instrument categories, status transitions, clearing policy, retention, and accounting mappings remain configurable decisions to validate before production.
