@@ -169,6 +169,8 @@ def cashboxes_api(request, organization_id):
         quantum = Decimal("1").scaleb(-currency.decimal_places)
         if opening_balance is not None and opening_balance != opening_balance.quantize(quantum):
             return Response({"detail": "Opening balance exceeds currency decimal precision."}, status=400)
+    if opening_balance is not None and not has_permission(request.user, organization_id, "accounting.post"):
+        return Response({"detail": "accounting.post permission is required to record an opening balance."}, status=403)
     cashbox = Cashbox.objects.create(organization_id=organization_id, branch=branch, currency=currency, code=code.strip(), name=name.strip())
     record_audit_event(
         organization=membership.organization, branch=branch, actor=request.user,
