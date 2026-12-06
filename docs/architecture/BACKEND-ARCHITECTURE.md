@@ -2686,3 +2686,37 @@ NEXORA will provide a controlled lost-and-found register for money, documents, a
 - AI may help detect possible matches or summarize evidence for an authorized human reviewer, but must not decide ownership, reject a claim, or authorize release.
 - Define procedures for suspected stolen property, sensitive identity documents, cash, hazardous/prohibited items, and referral to competent authorities.
 - Obtain Afghan legal review of finder obligations, custody periods, reporting duties, claimant verification, unclaimed property, privacy, and any required notification to authorities before production use.
+
+
+## Customer Receivables, Payables, and Debt Aging — Product Decision
+
+NEXORA will provide a customer balance and debt-management workflow for lawful exchange-related receivables and payables. It must remain distinct from customer current-account ledgers, credit/instalment contracts, and the general ledger while reconciling to them through explicit references.
+
+### Balance records and lifecycle
+- Record each obligation against a verified customer and organization, with branch attribution, unique reference, originating transaction/document, reason, responsible employee, creation date, due date, status, and notes.
+- Store amount and currency separately for every obligation; never aggregate unlike currencies without an explicitly selected, timestamped conversion basis.
+- Distinguish amounts owed by the customer from amounts owed to the customer, and distinguish principal, approved fees, adjustments, and settled amounts.
+- Support partial payments, partial settlements, credit notes, approved write-offs where lawful, extensions, disputes, and linked reversals without deleting the original obligation.
+- Calculate outstanding balances from immutable, idempotent ledger events; prevent duplicate payment allocation and over-settlement.
+- Support configurable due-date terms and aging buckets, with clear states for not due, due soon, overdue, disputed, partially settled, and closed.
+
+### Collection, settlement, and customer communication
+- Record each collection or payment with date/time, currency, method, receiving/paying cashbox or bank account, receipt/reference, actor, and linked accounting entry.
+- Allow allocation of one payment across multiple obligations only through an explicit, reviewable allocation record.
+- Generate customer statements showing opening balance, new obligations, payments, adjustments, and closing balance per currency and period.
+- Provide configurable reminders for upcoming and overdue balances; notifications must not reveal sensitive financial details to unauthorized recipients.
+- Record customer acknowledgements, disputes, promises to pay, and follow-up outcomes without treating a promise as payment.
+- Require authorized approval for write-offs, material extensions, disputed adjustments, and other sensitive actions.
+
+### Reconciliation, reports, and controls
+- Reconcile customer receivables/payables to customer current-account records where applicable, cashboxes, bank movements, and the double-entry general ledger.
+- Provide aging reports by customer, branch, currency, due date, responsible employee, and status; distinguish gross balances from disputed and provisionally pending amounts.
+- Apply the same tenant, branch, field-level, and export permissions to statements and reports as to source records.
+- Audit creation, allocation, collection, settlement, adjustment, approval, statement generation, and export.
+- Never recognize an outstanding receivable as collected cash or an unsettled payable as paid.
+
+### Offline, AI, and legal safeguards
+- Offline entry may be queued as pending; authoritative payment acceptance, allocation, write-off, and ledger posting require server-side validation and idempotent processing.
+- Conflicting payments or allocations require explicit reconciliation; never use last-write-wins for financial events.
+- AI may summarize aging trends or suggest follow-up priorities, but must not contact customers autonomously, change contractual terms, approve write-offs, or collect/transfer funds.
+- Validate the legal basis, disclosure, collection, limitation, privacy, and record-retention rules applicable in Afghanistan before production use.
