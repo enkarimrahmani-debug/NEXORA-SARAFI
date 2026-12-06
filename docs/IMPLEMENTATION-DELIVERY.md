@@ -79,3 +79,8 @@ This is an initial implementation foundation, not the complete exchange platform
 ## Finance foundation increment
 
 The finance domain models are now registered: currency catalog, organization/branch-scoped exchange rates, customers, cashboxes, exchange transactions, ledger journals, and ledger entries. Atomic journal posting validates debit/credit equality per currency. See `docs/FINANCE-FOUNDATION.md` for constraints and outstanding work. Generate and apply finance migrations locally before running the backend. These changes have not yet been executed or tested.
+
+
+## Finance API increment
+
+Added tenant-scoped customer, exchange-rate, cashbox, and draft exchange-transaction endpoints, plus a branch-scoped accounting balance report derived from posted ledger entries. Added initial tests for tenant isolation, draft-only transaction creation, exchange-rate creation, and accounting report aggregation. These tests have been committed but have not been run. Finance database migrations still need to be generated and applied in the local environment.
