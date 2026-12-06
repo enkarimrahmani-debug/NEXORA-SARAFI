@@ -61,3 +61,7 @@ Hash chaining is tamper-evident, not a substitute for database permissions, exte
 
 - Cashbox opening balances can be recorded once through `POST /api/organizations/{organization_id}/cashboxes/{cashbox_id}/opening-balance/`, requiring `accounting.post`. The opening entry is journaled against `OPENING_BALANCE` and included in the audit chain.
 - Exchange posting locks the relevant cashbox records and refuses to pay out more than the destination cashbox's ledger-derived available balance, reducing concurrent overspending risk.
+
+## Currency catalog
+
+The authenticated endpoint `GET /api/currencies/` returns the active shared currency catalog. A management command seeds the initial currencies commonly used by exchange businesses, including AFN, USD, EUR, PKR, IRR, AED, SAR, GBP, TRY, CNY, INR, CAD, AUD, CHF, RUB, KWD, QAR, and JPY. Run `python manage.py seed_currencies` after applying migrations. The catalog is shared across organizations; tenant-specific rates remain organization/branch scoped.
