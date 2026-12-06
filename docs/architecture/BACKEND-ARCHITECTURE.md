@@ -1932,3 +1932,46 @@ NEXORA will support negotiated wholesale foreign-exchange deals between an excha
 - Validate counterparty due diligence, AML/CTF and sanctions controls where applicable, reporting, tax, documentation, record retention, and cross-border restrictions with qualified Afghan advisers and relevant authorities.
 - Define contract templates, delivery deadlines, default/late-delivery remedies, dispute resolution, rate conventions, fees, and settlement evidence before production.
 - This module is an operational recordkeeping and control capability; it does not grant permission to conduct unlicensed FX or money-transfer activity.
+
+
+## Inter-Exchange Safekeeping and Entrusted Funds — Product Decision
+
+NEXORA will support recording funds or foreign currency temporarily entrusted by one approved exchange counterparty to another, where the arrangement is lawful and contractually authorized. This is a custody/obligation record, not a completed exchange transaction, loan, deposit product, or permission to provide a regulated custody service.
+
+### Entrustment record and evidence
+- Record a unique reference, entrusting organization, receiving counterparty, authorized representatives, responsible branches and employees, amount, currency, denomination breakdown where relevant, purpose, custody location, delivery date/time, agreed return/delivery date, and contract terms.
+- Identify the legal owner and the party authorized to receive the funds back; do not assume that the person delivering funds is necessarily the beneficial owner.
+- Record the condition and verification of funds at handover, including counted amount, discrepancies, witnesses, and supporting evidence.
+- Generate a bilingual/trilingual receipt in Dari, Pashto, or English that clearly states the currency, amount, parties, purpose, custody status, reference, and agreed conditions.
+- Attach signed acknowledgements, agreements, and supporting documents in private encrypted storage with malware validation, restricted access, versioning, retention, and document-access audit.
+- Require acknowledgement by authorized representatives of both parties; a draft or one-sided receipt must not be presented as mutually confirmed custody.
+
+### Custody lifecycle and return
+- Support draft, awaiting approval, awaiting counterparty acknowledgement, accepted/in custody, partially returned where explicitly agreed, returned, disputed, blocked/on-hold, overdue, and closed states.
+- Record every handover, custody-location change, partial return, full return, discrepancy, hold, and dispute as an append-only event with actor, timestamp, evidence, reason, and correlation reference.
+- Verify the authority and identity of the person receiving returned funds under the approved procedures; a QR code or receipt reference is only a record locator, not proof of identity or entitlement.
+- Support return by installments only when the agreement permits it, with remaining custody balance recalculated atomically and over-return prevented.
+- Send due-date and overdue alerts, but never automatically release or transfer funds when a date expires.
+- Handle lost, damaged, short, excess, counterfeit-suspected, or disputed funds through documented investigation and approval workflows; never silently adjust the entrusted amount.
+- Corrections after acceptance require linked adjustment/reversal events and supporting evidence, not deletion or rewriting of the original handover.
+
+### Accounting, reconciliation, and protection
+- Keep entrusted assets and corresponding custody obligations distinct from the receiving exchange's own working capital, revenue, customer balances, credit, and ordinary available cash.
+- Define the approved accounting treatment for each arrangement, including custody location, asset recognition, liability recognition, and any segregation requirements.
+- Reconcile entrusted amounts by counterparty, currency, location, age, and status against physical counts, cashbox custody records, and bank statements where applicable.
+- Record and investigate shortages, excesses, and overdue returns; do not automatically net entrusted funds against unrelated debts or settlement balances.
+- Use Decimal amounts, currency-specific precision, immutable posted accounting entries where applicable, atomic posting, unique references, and idempotency keys.
+- Do not combine or convert currencies unless a separate, explicitly authorized FX transaction is agreed, disclosed, and recorded.
+
+### Permissions, offline controls, and AI boundaries
+- Separate permissions for creating, approving, acknowledging, viewing documents, recording handovers, returning funds, placing/releasing holds, resolving disputes, reconciling, and exporting.
+- Require maker-checker approval for configurable value/risk thresholds and prohibit self-approval where separation of duties applies.
+- Log all access, approvals, acknowledgements, custody movements, returns, adjustments, disputes, and exports in the append-only audit trail.
+- Offline handover/return records must remain visibly pending until the authoritative server validates them. Prevent concurrent branches/devices from recording conflicting returns or custody balances; use unique operation IDs and explicit conflict resolution, never last-write-wins.
+- AI may summarize outstanding custody obligations, identify overdue items, and flag unusual movements for human review. It must not accept, release, transfer, pledge, net, or otherwise move entrusted funds or close a custody obligation autonomously.
+
+### Legal and contractual validation
+- Before activation, verify that both parties are legally authorized to enter the specific custody arrangement and validate required contracts, disclosures, segregation, insurance (if any), AML/CTF controls, tax, reporting, dispute handling, and retention with qualified Afghan advisers and relevant authorities.
+- Define permitted purposes, custody locations, handover verification, return deadlines, fees (if any), responsibility for loss, and dispute resolution in a signed agreement.
+- Do not market this capability as banking, escrow, guaranteed safekeeping, or a regulated custody product unless the required legal authorization has been verified.
+- This module records custody obligations and evidence; it does not itself grant legal authority to hold or transfer funds.
