@@ -69,3 +69,5 @@ The authenticated endpoint `GET /api/currencies/` returns the active shared curr
 Customer records also support tenant-scoped retrieval and PATCH updates at `/api/organizations/{organization_id}/customers/{customer_id}/`. Updates validate customer status and organization-local customer-number uniqueness, and append an audit event.
 
 A branch-scoped transaction summary is available at `GET /api/organizations/{organization_id}/reports/transactions/summary/` with optional `branch_id`, `from_date`, and `to_date` filters (ISO `YYYY-MM-DD`). It groups transaction counts and source/destination totals by kind, status, and currency pair.
+
+Customer creation/update, exchange-rate creation, cashbox creation, and draft transaction creation are also written to the audit chain; financial writes and their audit events are grouped in database transactions where implemented.
