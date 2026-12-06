@@ -1037,3 +1037,30 @@ Security and availability safeguards:
 - Define retention, alert delivery channels, escalation rules, false-positive handling, and emergency administrator procedures before production.
 
 Exact rate limits, lockout durations, risk scoring, alert recipients, and recovery verification methods remain configurable security decisions to validate during implementation and security review.
+
+## Enhanced Backup, Pre-Change Snapshots, and Point-in-Time Recovery — Product Decision
+
+NEXORA SARAFI will extend its backup and disaster-recovery design with protected pre-change snapshots and recovery to a selected point in time where the database and deployment topology support it.
+
+Planned capabilities:
+- Retain the previously defined scheduled daily, weekly, and monthly backups, plus authorized manual backups.
+- Support configurable pre-change backups or snapshots before designated high-impact operations, such as approved schema migrations, major version upgrades, bulk data imports, and controlled administrative changes.
+- Define which operations require a pre-change snapshot, who may initiate or bypass it, and what happens if the snapshot fails; critical changes should be blocked when required protection is unavailable.
+- Provide point-in-time recovery where technically supported, using consistent base backups and database transaction logs/WAL or equivalent mechanisms. Clearly distinguish this from restoring an ordinary periodic backup.
+- Allow authorized administrators to select a verified recovery point, review its timestamp and scope, and perform a controlled restore with integrity checks and an explicit confirmation workflow.
+- Preserve backup manifests, checksums, creation status, database/schema version, encryption metadata, and restore-test results.
+- Support retention tiers and configurable retention periods, with protection against unauthorized alteration or premature deletion of backup sets.
+- Support local backup operation while offline and optional encrypted off-site/cloud replication when connectivity is available.
+- Document recovery procedures for shared organization servers and independent branch servers, including how restored branch data is reconciled with the authoritative organization state.
+- Provide regular automated restore tests in an isolated environment where feasible; a successful backup job alone must not be treated as proof that recovery will work.
+- Display backup age, last successful completion, integrity status, replication status, and last restore-test result to authorized administrators.
+
+Safety, integrity, and operational safeguards:
+- Financially consistent backups must not capture partially committed transactions or unbalanced ledger state.
+- A restore must never silently overwrite newer authoritative financial records. Recovery planning must account for operations created after the selected recovery point and require controlled reconciliation before normal posting resumes.
+- Point-in-time recovery is a database/deployment capability, not a promise that every offline device or every branch topology can be rewound independently without consequences.
+- Encrypt backups in transit and at rest, protect keys separately from backup storage, and restrict restore privileges more tightly than ordinary backup viewing.
+- Record backup creation, verification, export, retention/deletion, restore initiation, restore completion/failure, and post-restore reconciliation in the audit trail.
+- Define RPO/RTO targets, snapshot triggers, transaction-log retention, storage capacity, key custody, and disaster-recovery responsibilities before production.
+
+Exact pre-change triggers, recovery-point granularity, retention periods, RPO/RTO targets, and branch reconciliation procedures remain to be validated through deployment-specific disaster-recovery design and restore testing.
