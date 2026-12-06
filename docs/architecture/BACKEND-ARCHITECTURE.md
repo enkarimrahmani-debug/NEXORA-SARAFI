@@ -1848,3 +1848,43 @@ NEXORA will support controlled domestic transfers between customers through part
 - Define service-level expectations, branch settlement procedures, failed-payout handling, unclaimed funds, customer notifications, and dispute resolution before launch.
 
 This module coordinates domestic customer transfers across branches while preserving authorization, customer-funds protection, accounting integrity, and an auditable payout chain.
+
+
+## External Agent and Correspondent Settlement Management — Product Decision
+
+NEXORA will provide a controlled settlement subledger and periodic reconciliation workflow for balances between an exchange organization and each approved external remittance agent or correspondent exchange. This capability complements international remittance processing; it does not itself authorize cross-border money transmission or correspondent relationships.
+
+### Counterparty balances and settlement cycles
+- Maintain a separate relationship ledger for each organization, agent/correspondent, branch or agreed settlement scope, and currency. Show amounts receivable, payable, in-transit, disputed, overdue, and settled separately.
+- Support configurable settlement periods and cycles (for example, daily, weekly, monthly, or contract-specific), cut-off times, due dates, grace periods, and settlement currencies.
+- Include linked remittances, collections, payouts, returns, approved fees, commissions, adjustments, and other contractually permitted items in a settlement statement. Each line must retain its source transaction reference and calculation basis.
+- Calculate gross amounts, fees/commissions, approved adjustments, net payable/receivable, and closing balance transparently. Never combine different currencies or perform implicit FX netting.
+- Support versioned agent commission and fee agreements with effective dates. Recalculate only unfinalized statements when an agreement changes; preserve the terms and calculations used by finalized statements.
+
+### Settlement batches and lifecycle
+- Generate draft settlement batches for a selected counterparty, currency, scope, and period; identify included, excluded, unmatched, duplicate, and disputed items.
+- Support review, approval, statement issuance, counterparty acknowledgement, payment/receipt recording, partial settlement where contractually allowed, and closure.
+- Use explicit states such as draft, under review, awaiting approval, approved, statement issued, acknowledged, partially settled, settled, disputed, rejected, and closed.
+- Require authorized human approval before finalizing a batch or recording settlement completion. Apply maker-checker separation for configurable thresholds and sensitive adjustments.
+- Record settlement method and evidence (for example, bank transfer reference or documented cash settlement), settlement date, responsible staff, and receiving/paying account or cashbox where applicable.
+- Permit corrections only through linked adjustment/reversal entries and a new statement version; never silently edit a finalized statement or erase its history.
+
+### Reconciliation and dispute handling
+- Compare NEXORA's records with counterparty statements and imported supporting records; support matching by unique remittance reference, amount, currency, date, and agreed identifiers.
+- Flag missing entries, duplicate claims, amount or fee differences, FX differences, late items, and unmatched payments for human investigation.
+- Provide dispute cases with reason, evidence, owner, status, communications log, resolution decision, and approval trail.
+- Do not automatically write off, net, waive, or settle a discrepancy. Require documented authorization and retain the original disputed amount and resolution history.
+- Provide period opening balance, activity, adjustments, payments/receipts, closing balance, aging, and a downloadable statement in supported formats.
+
+### Accounting, security, and offline controls
+- Reconcile the settlement subledger to remittance records, agent commission liabilities/expenses, cashboxes, bank accounts, and the general ledger under an approved accounting policy.
+- Use Decimal amounts, currency-specific precision, immutable posted entries, atomic accounting effects, unique references, and idempotency keys to prevent duplicate settlement posting.
+- Enforce organization, branch, counterparty, and role permissions for viewing statements, creating batches, approving adjustments, recording payments, resolving disputes, and exporting data.
+- Log batch creation, statement issuance, acknowledgement, approval, payment/receipt, adjustment, dispute, reconciliation, and export events in the append-only audit trail.
+- Offline-created settlement records and payment evidence must remain visibly pending until validated by the authoritative server. Do not allow duplicate settlement or conflicting batch closure across branches/devices; use explicit conflict resolution, never last-write-wins.
+- AI may summarize exposure, aging, and reconciliation anomalies or recommend items for review; it must not approve batches, change commission terms, waive debts, settle balances, or initiate payments.
+
+### Legal and contractual validation
+- Validate each correspondent arrangement, permitted settlement method/currency, cross-border payment restrictions, AML/CTF checks, sanctions screening where applicable, tax treatment, record retention, and reporting duties with qualified Afghan legal/compliance advisers and relevant authorities.
+- Define contract-specific settlement cycles, fees, exchange-rate basis, dispute windows, evidence standards, and responsibility for transfer costs before activation.
+- This module records and controls contractual settlement obligations; it does not confer licensing or regulatory permission to conduct a remittance or foreign-exchange service.
