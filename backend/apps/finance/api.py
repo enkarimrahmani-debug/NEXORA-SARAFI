@@ -159,11 +159,15 @@ def cashboxes_api(request, organization_id):
     opening_balance = None
     if data.get("opening_balance") not in (None, ""):
         try:
-            opening_balance = _decimal(data.get("opening_balance"), "opening_balance")
-        except ValueError as exc:
-            return Response({"detail": str(exc)}, status=400)
+            raw_opening = Decimal(str(data.get("opening_balance")))
+            if not raw_opening.is_finite() or raw_opening < 0:
+                raise ValueError("opening_balance cannot be negative.")
+            if raw_opening > 0:
+                opening_balance = raw_opening
+        except (InvalidOperation, ValueError) as exc:
+            return Response({"detail": str(exc) or "Invalid opening balance."}, status=400)
         quantum = Decimal("1").scaleb(-currency.decimal_places)
-        if opening_balance != opening_balance.quantize(quantum):
+        if opening_balance is not None and opening_balance != opening_balance.quantize(quantum):
             return Response({"detail": "Opening balance exceeds currency decimal precision."}, status=400)
     cashbox = Cashbox.objects.create(organization_id=organization_id, branch=branch, currency=currency, code=code.strip(), name=name.strip())
     record_audit_event(
