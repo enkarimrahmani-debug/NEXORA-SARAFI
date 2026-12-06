@@ -84,7 +84,7 @@ function DashboardApp({user,onLogout}){
       <section className="panel rates-panel"><div className="panel-head"><div><h3>نرخ ارزها</h3><p>آخرین نرخ‌های ثبت‌شده در سرور</p></div><button className="text-btn" onClick={()=>setPage("rates")}>مشاهده همه ←</button></div><div className="rate-list">{liveRates.map(r=><div className="rate-row" key={r.c}><div className="currency-badge">{r.c.slice(0,1)}</div><div className="rate-name"><b>{r.c}</b><small>{r.n}</small></div><div className="rate-values"><b>{r.buy}</b><small>خرید / {r.sell} فروش</small></div><span className={r.change.includes("−")?"down":"up"}>{r.change}</span></div>)}</div><div className="rate-foot">{liveRates.length?"نرخ‌ها از دیتابیس سازمان دریافت شده‌اند.":"هنوز نرخی برای این سازمان ثبت نشده است."}</div></section>
      </div>
      <section className="panel transactions-panel"><div className="panel-head"><div><h3>آخرین معاملات</h3><p>معاملات واقعی ثبت‌شده در سرور</p></div><div className="table-tools"><input placeholder="جست‌وجوی مشتری یا شماره..." value={query} onChange={e=>setQuery(e.target.value)}/><button className="text-btn" onClick={()=>setPage("transactions")}>تمام معاملات ←</button></div></div><Deals rows={filtered}/></section>
-    </>:<ModulePage page={page} query={query} setQuery={setQuery} notify={notify} organization={organization} refreshKey={refreshKey} />}
+    </>:<ModulePage page={page} query={query} setQuery={setQuery} notify={notify} organization={organization} refreshKey={refreshKey} onRefresh={()=>setRefreshKey(v=>v+1)} />}
     <footer>© ۱۴۰۵ NEXORA SARAFI <span>{dashboardData?"اطلاعات داشبورد از API دریافت شده است":"در انتظار اتصال به اطلاعات سازمان"}</span></footer>
    </div>
   </main>
@@ -104,7 +104,7 @@ const moduleRows = {
  staff:{desc:"مدیریت کاربران، نقش‌ها و سطح دسترسی",search:"جست‌وجوی نام کارمند",headers:["نام کارمند","نام کاربری","نقش","شعبه","آخرین ورود","وضعیت"],rows:[["احمد رحمانی","admin","مدیر اصلی","همه شعب","امروز","فعال"],["فرید احمدی","fahmadi","مدیر شعبه","مرکزی","امروز","فعال"],["مریم محمدی","mmohammadi","صندوق‌دار","کارته نو","دیروز","فعال"]]},
  settings:{desc:"تنظیمات عمومی سازمان و ترجیحات سیستم",search:"",headers:["تنظیم","مقدار فعلی","توضیح"],rows:[["نام سازمان","صرافی نمونه","نام نمایشی سازمان"],["زبان پیش‌فرض","دری","زبان رابط کاربری"],["منطقه زمانی","Asia/Kabul","زمان محلی افغانستان"],["واحد پول پایه","AFN","واحد گزارش‌دهی"]]}
 };
-function ModulePage({page,query,setQuery,notify,organization,refreshKey}){
+function ModulePage({page,query,setQuery,notify,organization,refreshKey,onRefresh}){
  const data=moduleRows[page]||moduleRows.transactions;
  const [filter,setFilter]=useState("همه");
  const [remote,setRemote]=useState(null);
@@ -128,10 +128,11 @@ function ModulePage({page,query,setQuery,notify,organization,refreshKey}){
     let result;
     if(page==="transactions"){
      const data=await get(base+"/transactions/");
-     result={headers:["شماره","مشتری","نوع معامله","مقدار","مقدار دریافتی","تاریخ","وضعیت"],rows:(data.transactions||[]).map(t=>[
-      t.reference,t.customer_id||"—",t.kind==="buy"?"خرید":t.kind==="sell"?"فروش":"تبدیل",
-      t.from_amount+" "+t.from_currency,t.to_amount+" "+t.to_currency,date(t.created_at),status(t.status)
-     ])};
+     result={headers:["شماره","مشتری","نوع معامله","مقدار","مقدار دریافتی","تاریخ","وضعیت","عملیات"],rows:(data.transactions||[]).map(t=>{
+      const row=[t.reference,t.customer_id||"—",t.kind==="buy"?"خرید":t.kind==="sell"?"فروش":"تبدیل",
+       t.from_amount+" "+t.from_currency,t.to_amount+" "+t.to_currency,date(t.created_at),status(t.status)];
+      row._id=t.id;row._status=t.status;return row;
+     })};
     }else if(page==="customers"){
      const data=await get(base+"/customers/");
      result={headers:["کد مشتری","نام مشتری","شماره تماس","شناسه","تاریخ ثبت","وضعیت"],rows:(data.customers||[]).map(c=>[
@@ -176,6 +177,23 @@ function ModulePage({page,query,setQuery,notify,organization,refreshKey}){
   })();
   return ()=>{active=false;};
  },[page,organization?.id,refreshKey]);
+ async function transactionAction(row,action){
+  try{
+   let reason="";
+   if(action==="reverse"){reason=window.prompt("دلیل برگشت معامله را وارد کنید:")||"";if(!reason.trim())return;}
+   const csrfResponse=await fetch("/api/auth/csrf/",{credentials:"same-origin"});
+   const csrf=await csrfResponse.json();
+   const response=await fetch(`/api/organizations/${organization.id}/transactions/${row._id}/action/`,{
+    method:"POST",credentials:"same-origin",
+    headers:{"Content-Type":"application/json","X-CSRFToken":csrf.csrfToken},
+    body:JSON.stringify(action==="post"?{action}:{action,reason})
+   });
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(result.detail||"عملیات انجام نشد.");
+   notify(action==="post"?"معامله در دفتر مالی ثبت شد.":"معامله با سند معکوس برگشت داده شد.");
+   onRefresh();
+  }catch(err){notify(err.message||"خطا در عملیات معامله.");}
+ }
  const activeRows=remote?.rows??data.rows;
  const headers=remote?.headers??data.headers;
  const rows=activeRows.filter(row=>row.join(" ").toLowerCase().includes(query.toLowerCase())).filter(row=>filter==="همه"||row[row.length-1]===filter);
@@ -184,7 +202,7 @@ function ModulePage({page,query,setQuery,notify,organization,refreshKey}){
   <div className="module-intro"><div className="module-icon">{icon}</div><div><h2>{nav.flatMap(g=>g.items).find(i=>i[0]===page)?.[2]}</h2><p>{data.desc}</p></div></div>
   <div className="stats module-stats"><Stat icon="▤" label="تعداد موارد" value={String(activeRows.length).padStart(2,"0")} suffix="مورد" trend={loading?"در حال دریافت":remote?"زنده":"نمونه"} sub={remote?"دریافت‌شده از API":"این بخش هنوز به API وصل نشده"}/><Stat icon="◷" label="وضعیت اتصال" value={loading?"…":remote?"API":"Demo"} suffix="" trend={error?"خطا":"سازمان"} sub={error||"داده‌های محدود به دسترسی کاربر"}/><Stat icon="⌂" label="دامنه اطلاعات" value="سازمانی" suffix="" trend="چندشعبه‌ای" sub="با جداسازی دسترسی شعبه‌ها"/></div>
   <section className="panel"><div className="panel-head"><div><h3>فهرست {nav.flatMap(g=>g.items).find(i=>i[0]===page)?.[2]}</h3><p>{loading?"در حال دریافت اطلاعات از سرور…":error|| (remote?"اطلاعات واقعی از پایگاه داده سازمان":"اطلاعات نمونه برای بخش‌های در حال توسعه")}</p></div><div className="table-tools">{data.search&&<input placeholder={data.search} value={query} onChange={e=>setQuery(e.target.value)}/>}<select value={filter} onChange={e=>setFilter(e.target.value)}><option>همه</option><option>فعال</option><option>ثبت‌شده</option><option>پیش‌نویس</option><option>تعلیق‌شده</option><option>برگشت‌شده</option></select></div></div>
-  <div className="table-wrap"><table><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((row,i)=><tr key={i}>{row.map((v,j)=><td key={j}>{j===row.length-1?<span className={["فعال","ثبت‌شده","متوازن"].includes(v)?"pill done":"pill pending"}>{v}</span>:<b className={j===0?"mono":""}>{v}</b>}</td>)}</tr>)}</tbody></table>{!rows.length&&<div className="empty">{loading?"در حال دریافت…":"موردی با این مشخصات پیدا نشد."}</div>}</div>
+  <div className="table-wrap"><table><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((row,i)=><tr key={row._id||i}>{row.map((v,j)=><td key={j}>{j===row.length-1?<span className={["فعال","ثبت‌شده","متوازن"].includes(v)?"pill done":"pill pending"}>{v}</span>:<b className={j===0?"mono":""}>{v}</b>}</td>)}{page==="transactions"&&<td>{row._status==="draft"?<button className="table-action" onClick={()=>transactionAction(row,"post")}>ثبت نهایی</button>:row._status==="posted"?<button className="table-action danger" onClick={()=>transactionAction(row,"reverse")}>برگشت</button>:<span>—</span>}</td>}</tr>)}</tbody></table>{!rows.length&&<div className="empty">{loading?"در حال دریافت…":"موردی با این مشخصات پیدا نشد."}</div>}</div>
   <div className="module-note">{error?"دریافت اطلاعات با خطا روبه‌رو شد.":remote?"این اطلاعات از API دریافت شده و بر اساس دسترسی سازمان و شعبه محدود شده است.":"این بخش هنوز به API کامل متصل نشده است."}</div></section>
   <div className="module-shortcuts"><button className="btn secondary" onClick={()=>notify("فیلترهای پیشرفته در مرحله بعد اضافه می‌شود.")}>تنظیم فیلترها</button><button className="btn secondary" onClick={()=>notify("خروجی فایل پس از تکمیل گزارش‌گیری فعال می‌شود.")}>دریافت خروجی</button></div>
  </div>
