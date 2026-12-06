@@ -3,6 +3,8 @@ from django.test import TestCase
 from rest_framework.test import APIClient
 from apps.organizations.models import Organization, OrganizationMembership
 from apps.branches.models import Branch, UserBranchAccess
+from apps.accounts.models import Role, Permission, RolePermission, MembershipRole
+from apps.finance.models import ExchangeRate
 from apps.finance.models import Currency, Customer
 from apps.finance.services import post_journal
 
@@ -165,3 +167,36 @@ class FinanceAPITests(TestCase):
         self.assertEqual(response.data["summary"]["transactions_total"], 0)
         self.assertEqual(response.data["summary"]["active_cashboxes"], 2)
         self.assertIn("latest_rates", response.data)
+
+
+    def test_staff_transaction_must_use_configured_buy_rate(self):
+        staff = get_user_model().objects.create_user(username="rate-limited-staff", password="test-pass-123")
+        membership = OrganizationMembership.objects.create(
+            organization=self.org, user=staff, status="active", is_primary_admin=False,
+        )
+        UserBranchAccess.objects.create(membership=membership, branch=self.branch)
+        role = Role.objects.create(organization=self.org, name="Cashier", code="cashier-rate-test")
+        for code in ("transactions.create", "rates.view", "branches.view", "cashboxes.view", "customers.view"):
+            permission, _ = Permission.objects.get_or_create(code=code, defaults={"description": code})
+            RolePermission.objects.create(role=role, permission=permission)
+        MembershipRole.objects.create(membership=membership, role=role)
+        ExchangeRate.objects.create(
+            organization=self.org, branch=self.branch, base_currency=self.usd,
+            quote_currency=self.afn, buy_rate="70", sell_rate="71",
+            effective_at="2026-12-06T10:00:00+04:30",
+        )
+        self.client.force_authenticate(staff)
+        url = f"/api/organizations/{self.org.id}/transactions/"
+        payload = {
+            "branch_id": str(self.branch.id), "reference": "TX-RATE-1", "kind": "buy",
+            "from_currency": "USD", "to_currency": "AFN",
+            "from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(self.afn_cashbox.id),
+            "from_amount": "1", "rate": "71", "to_amount": "71",
+        }
+        rejected = self.client.post(url, payload, format="json")
+        self.assertEqual(rejected.status_code, 400)
+        payload["reference"] = "TX-RATE-2"
+        payload["rate"] = "70"
+        payload["to_amount"] = "70"
+        accepted = self.client.post(url, payload, format="json")
+        self.assertEqual(accepted.status_code, 201)
