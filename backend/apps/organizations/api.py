@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.db.models import Q
 from django.utils.text import slugify
 import uuid
 from rest_framework.decorators import api_view, permission_classes
@@ -302,3 +303,26 @@ def create_organization(request):
         "slug": organization.slug, "membership_id": str(membership.id),
         "main_branch": {"id": str(branch.id), "name": branch.name, "code": branch.code},
     }, status=201)
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def available_organization_users(request, organization_id):
+    membership = active_membership(request.user, organization_id)
+    if membership is None or not has_permission(request.user, organization_id, "staff.manage"):
+        return Response({"detail": "Staff management permission required."}, status=403)
+    term = request.query_params.get("q", "").strip()
+    if len(term) < 2:
+        return Response({"users": []})
+    User = get_user_model()
+    existing_ids = OrganizationMembership.objects.filter(
+        organization_id=organization_id
+    ).values_list("user_id", flat=True)
+    users = User.objects.filter(is_active=True).exclude(pk__in=existing_ids).filter(
+        Q(username__icontains=term) | Q(email__icontains=term) |
+        Q(first_name__icontains=term) | Q(last_name__icontains=term)
+    ).order_by("username")[:20]
+    return Response({"users": [{
+        "id": user.pk, "username": user.get_username(),
+        "email": user.email, "full_name": user.get_full_name(),
+    } for user in users]})
