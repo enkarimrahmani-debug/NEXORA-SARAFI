@@ -324,3 +324,26 @@ Planned capabilities:
 - Complete audit history for journal creation, approval, posting, reversal, and period operations.
 
 Accounting policies must define the functional currency, treatment of foreign-currency balances, exchange differences, rounding, chart-of-account templates, fiscal year, and statutory reporting formats. These must be reviewed by qualified accounting professionals and validated against applicable Afghan requirements before production. The system must not claim statutory compliance until that validation is complete.
+
+
+## Multi-Branch Organization Management Decisions
+
+Each exchange organization may create and manage multiple branches, without an artificial product-level branch-count limit. Practical deployment and licensing limits may be configured separately.
+
+Each branch will have its own:
+- Name, branch code, address, contact details, and operational status.
+- Assigned branch administrator, employees, roles, and branch-scoped permissions.
+- Cashboxes and currency-specific cash balances.
+- Transactions, customer activity visibility according to policy, remittances, and operational records.
+- Branch-level financial and operational reports, reconciliations, and audit history.
+- Local server assignment and synchronization status where branch-dedicated deployment is used.
+
+Organization-wide capabilities:
+- The primary organization administrator can view consolidated dashboards and authorized reports across all branches.
+- Authorized administrators can compare branch performance, cash positions, transaction volumes, income/expenses, and reconciliation exceptions.
+- Transfers between branches must be represented as linked, auditable financial operations with approval, in-transit/received states where appropriate, and corresponding accounting entries.
+- Branch access is always scope-checked server-side; branch administrators and employees cannot access other branches unless explicitly granted an organization-level permission.
+- Branch closure or deactivation must preserve historical records and must not delete financial history.
+- Consolidated totals must use defined accounting currency-conversion and reporting-date policies; different currencies must not be added together without an explicit conversion basis.
+
+Branch codes, required contact fields, branch opening/closing workflows, transfer approvals, reporting consolidation rules, and any deployment limits remain configurable decisions to validate before implementation.
