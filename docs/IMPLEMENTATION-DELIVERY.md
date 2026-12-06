@@ -99,3 +99,8 @@ Added shared currency catalog API and seed command, customer detail/update API, 
 ## Organization staff management increment
 
 Added tenant-scoped staff listing, linking an existing user account to an organization as a member, and activating/suspending non-primary memberships. Staff listing returns assigned roles and branch IDs; the existing role and branch-assignment endpoints complete the initial access-management flow. New membership and status changes are audited. Invitation emails and self-service invitation acceptance are not yet implemented.
+
+
+## Organization and branch administration increment
+
+Added authenticated staff listing, adding an existing user to an organization, suspending/reactivating non-primary memberships, branch creation, branch editing/deactivation, and audit records for these actions. Branch reads and writes now use explicit permission checks, and non-primary members can only edit branches assigned to them. Self-service invitations and email delivery remain outstanding.
