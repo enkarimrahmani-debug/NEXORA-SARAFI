@@ -82,6 +82,28 @@ class Cashbox(models.Model):
         ordering = ["name"]
         constraints = [models.UniqueConstraint(fields=["organization", "code"], name="uniq_cashbox_code_per_org")]
 
+    def save(self, *args, **kwargs):
+        if self.pk:
+            previous = Cashbox.objects.filter(pk=self.pk).first()
+            if previous:
+                has_financial_history = (
+                    LedgerEntry.objects.filter(account_code=f"CASHBOX:{self.pk}").exists()
+                    or ExchangeTransaction.objects.filter(
+                        models.Q(from_cashbox_id=self.pk) | models.Q(to_cashbox_id=self.pk)
+                    ).exists()
+                )
+                if has_financial_history and (
+                    self.organization_id != previous.organization_id
+                    or self.branch_id != previous.branch_id
+                    or self.currency_id != previous.currency_id
+                    or self.code != previous.code
+                ):
+                    raise ValueError("Cashbox organization, branch, currency and code are locked after financial use.")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValueError("Cashboxes cannot be deleted; deactivate them instead.")
+
     def clean(self):
         from django.core.exceptions import ValidationError
         if self.branch_id and self.organization_id and self.branch.organization_id != self.organization_id:
