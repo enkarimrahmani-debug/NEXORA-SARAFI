@@ -4,6 +4,7 @@ from rest_framework.test import APIClient
 
 from apps.branches.models import Branch, UserBranchAccess
 from apps.organizations.models import Organization, OrganizationMembership
+from apps.accounts.models import Role
 
 
 class OrganizationContextAPITests(TestCase):
@@ -98,6 +99,11 @@ class OrganizationContextAPITests(TestCase):
         self.assertEqual(context.data["organizations"][0]["name"], "New Exchange")
         self.assertTrue(context.data["organizations"][0]["is_primary_admin"])
         self.assertEqual(len(context.data["organizations"][0]["branches"]), 1)
+        created_org_id = response.data["organization_id"]
+        self.assertEqual(
+            set(Role.objects.filter(organization_id=created_org_id).values_list("code", flat=True)),
+            {"branch-manager", "cashier", "accountant", "employee"},
+        )
 
 
     def test_staff_manager_can_search_existing_unassigned_users(self):
