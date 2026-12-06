@@ -1401,3 +1401,58 @@ NEXORA SARAFI will provide a controlled release and update system for the web ap
 - Financial operations must remain governed by server/API compatibility and authoritative posting rules; an outdated offline client must not bypass approval, licensing, or sync conflict controls.
 
 Release cadence, support windows, emergency patch policy, maintenance windows, rollback objectives, and supported-version policy remain operational decisions to define before production.
+
+
+## Exchange Organization Registration, Verification, and Onboarding — Product Decision
+
+NEXORA SARAFI will provide a controlled onboarding workflow for new exchange organizations. Public registration creates an application/request only; it must not automatically grant production access, create a trusted tenant, or issue an active license before required checks and approvals are complete.
+
+### Public application and intake
+- Provide a multilingual registration/application flow in Dari, Pashto, and English with correct RTL/LTR behavior.
+- Collect only necessary initial business contact and organization information, such as proposed legal/business name, authorized contact, contact channels, operating location, and requested deployment/plan.
+- Explain purpose, privacy notice, consent/notice requirements, expected review process, and how submitted information will be used.
+- Validate fields server-side, protect against spam and automated abuse, rate-limit submissions, and use generic responses that do not disclose account existence.
+- Do not collect passwords, OTPs, recovery codes, private keys, banking PINs, or unnecessary customer transaction information through the public form.
+- Any required license or identity evidence must be requested through a secure, private, access-controlled upload workflow with file validation, malware scanning, encryption, and retention rules—not ordinary email or public links.
+
+### Application review and verification
+- Track application states such as draft, submitted, under review, clarification requested, approved, rejected, withdrawn, and archived.
+- Assign applications to authorized onboarding reviewers; support checklists, internal notes, requests for additional evidence, and recorded decisions.
+- Define configurable verification checks for business identity, authorized representative, relevant operating/license documentation, duplicate organization detection, and any applicable legal/compliance review.
+- Require reason codes and reviewer identity for approval, rejection, or return for clarification; high-impact approvals may require dual review.
+- Do not represent NEXORA's onboarding review as a substitute for government licensing or legal/regulatory approval.
+- Keep verification requirements configurable and subject to validation with qualified local counsel and relevant Afghan authorities.
+
+### Tenant creation and initial administrator
+- Create the production organization/tenant only after the required approval gates pass.
+- Generate a unique organization identifier and establish the tenant's ownership, deployment mode, default language/timezone, and initial configuration.
+- Invite the designated primary organization administrator through a secure, expiring, single-use invitation flow.
+- The administrator must set their own password through the secure invitation process and enroll in mandatory MFA according to platform policy; never create or email a shared default password.
+- Record acceptance, administrator activation, role assignment, and organization setup in the audit trail.
+- Enforce tenant isolation from the first created record and test that no other organization can access the new tenant's data.
+
+### Subscription and license activation
+- Link the approved organization to an approved plan, trial, contract, and entitlement set.
+- Issue a cryptographically signed license only after the authorized activation conditions are met; bind it to the approved organization and deployment enrollment.
+- Distinguish application approval, tenant activation, payment status, subscription status, and license-validation status.
+- Support manual payment verification and optional provider integrations without assuming a specific payment API is available.
+- Provide clear activation instructions, invoice/receipt records, renewal terms, and administrator visibility into plan limits and expiry.
+- Trial or promotional access must have explicit terms, effective dates, entitlements, and audit history.
+
+### Provisioning and first-run setup
+- Provide a guided setup checklist for organization profile, branches, currencies, roles, cashboxes, accounting configuration, rates, backup destination, devices, and synchronization topology.
+- Use safe defaults and prevent production financial operations until required accounting and security configuration is complete.
+- Offer optional import/migration assistance with validation, duplicate detection, preview, backup, reconciliation, and explicit customer approval.
+- Provide training/help resources and a secure support channel for onboarding questions.
+- Verify health checks, backup readiness, license validity, and initial administrator access before marking onboarding complete.
+
+### Security, privacy, audit, and lifecycle
+- Keep public prospect data separate from tenant operational and financial databases until controlled provisioning.
+- Apply least privilege to sales, verification, onboarding, billing, and platform administration roles; no single role receives unrestricted access by default.
+- Encrypt sensitive application evidence at rest and in transit; restrict viewing/download and audit every sensitive access.
+- Define retention, deletion, legal hold, data-subject requests, and secure disposal for rejected, withdrawn, and inactive applications.
+- Record application submission, evidence access, reviewer actions, approval decisions, tenant provisioning, invitation events, license issuance, and activation in tamper-evident audit logs.
+- Provide controlled suspension, cancellation, and offboarding workflows that preserve customer data ownership, historical financial records, and authorized export/backup rights.
+- Publish clear onboarding criteria, privacy terms, service limitations, and escalation routes before launch.
+
+The exact evidence checklist, verification service levels, trial policy, payment rules, legal review requirements, and activation criteria must be finalized before production launch.
