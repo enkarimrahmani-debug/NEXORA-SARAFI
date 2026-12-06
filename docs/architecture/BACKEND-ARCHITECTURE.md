@@ -1795,3 +1795,56 @@ NEXORA will support customer-specific account ledgers so an exchange can record 
 - Any customer portal or mobile access is a separate product decision and must not be assumed by this ledger capability.
 
 This module records customer obligations and approved movements; it does not itself authorize NEXORA or an exchange customer to accept deposits, hold funds, or provide payment services.
+
+
+## Internal Customer-to-Customer Transfers Across Branches — Product Decision
+
+NEXORA will support controlled domestic transfers between customers through participating branches of the same exchange organization, where the exchange is legally authorized to provide the service. A transfer is a linked, traceable obligation and payout workflow; it must not be treated as completed merely because a sender submitted a request or a branch recorded a draft.
+
+### Transfer creation and instructions
+- Record a unique transfer reference, sender and recipient customer records, verified contact/identity references as required, originating and destination branches, amount, currency, permitted fee, exchange/rate details only if applicable, purpose, creation channel, responsible staff, and timestamps.
+- Support configurable transfer instructions and customer receipt in Dari, Pashto, and English, clearly showing sender, recipient, principal, fee, total collected, destination branch, status, and reference.
+- Validate sender funds/settlement method, recipient details, transaction limits, customer due diligence, sanctions/risk controls where applicable, and branch authority before accepting the transfer.
+- Allow sender to select an eligible destination branch; branch availability, operating status, currency capability, cash liquidity, and service limits should be checked before confirmation where possible.
+- Do not expose a recipient's sensitive profile or account details to the sender beyond the minimum information needed to confirm the intended beneficiary.
+
+### Lifecycle, payout, and confirmation
+- Support explicit states such as draft, awaiting approval, accepted, funded, dispatched/available for payout, partially paid where policy allows, paid, rejected, cancelled, expired, on hold, disputed, and reversed.
+- Keep state transitions append-only with actor, branch, timestamp, reason, evidence, and correlation reference.
+- Verify the recipient's identity and authority at the payout branch using approved procedures; a transfer code, QR code, SMS, or receipt alone is not proof of identity or entitlement.
+- Record payout amount, currency, recipient acknowledgement/signature or permitted evidence, paying employee, cashbox/bank source, and payout time.
+- Support partial payout only if explicitly enabled by policy, with exact remaining amount and approval controls; prevent overpayment and duplicate payout.
+- Allow cancellation/refund only through authorized workflows before payout or through a documented reversal/compensation process after relevant settlement events. Never delete the original transfer.
+- Support holds, disputes, incorrect beneficiary correction, expiry, and unclaimed transfer escalation with controlled review; never automatically pay or refund solely because a timer expires.
+
+### Fees, accounting, and reconciliation
+- Configure fee schedules by organization, branch, channel, currency, amount bands, and effective dates, with approval/version history and customer disclosure.
+- Do not hard-code fees or charges. Any fee must be permitted by applicable law, contractually disclosed, and reflected transparently on receipts and statements.
+- Keep principal, fee, taxes (if legally applicable), amount collected, amount payable, and any exchange-rate conversion as separate fields and accounting components.
+- Post sender collection, transfer liability, fee revenue (only when earned under approved accounting policy), and recipient payout using balanced, atomic accounting entries and explicit lifecycle events.
+- Reconcile transfer records to originating and destination cashboxes/bank accounts, customer account ledgers, and general ledger; identify in-transit, unpaid, partially paid, returned, and disputed amounts.
+- Use immutable posted records, linked reversals/adjustments, Decimal precision, currency validation, and idempotency keys. Prevent duplicate funding, fee recognition, or payout.
+- For cross-currency transfers, require an explicitly approved conversion event with a snapshotted rate, disclosed spread/fees, and customer consent; never silently convert or aggregate unlike currencies.
+
+### Cross-branch coordination and offline synchronization
+- Maintain one authoritative transfer identity and state history across all branches and deployment topologies.
+- Reserve or otherwise account for the sender's funds according to a documented policy when a transfer is accepted; prevent concurrent use of the same funds.
+- The destination branch must receive an authenticated, versioned payout instruction and confirm local capacity before disbursing funds.
+- Offline-created requests and payout attempts remain visibly pending until the authoritative server validates and accepts them. Offline mode must not allow two branches to pay the same transfer.
+- Use globally unique transfer/operation IDs, idempotent APIs, ordered state transitions, and explicit conflict/reconciliation queues. Never use last-write-wins for transfer state, funding, or payout.
+- Define safe offline limits, reservation semantics, authority ownership, branch-server recovery, and customer messaging for pending transfers before enabling offline payout.
+
+### Permissions, monitoring, and reporting
+- Separate permissions for create, fund, approve, dispatch, hold, release, pay, cancel, refund/reverse, reconcile, and export.
+- Apply maker-checker controls for configurable high-value, unusual, or risk-sensitive transfers and prohibit self-approval where separation of duties is required.
+- Maintain audit records for customer-data access, identity checks, fee overrides, state changes, approvals, payout evidence, exports, and exceptions.
+- Provide reports for transfers by branch, staff, customer, currency, status, amount, fee, age, payout delay, in-transit liability, disputes, and reconciliation differences.
+- Apply AML/CTF transaction monitoring and escalation rules defined by the exchange's approved compliance program; restrict risk details to authorized roles.
+- AI may summarize transfer status, flag anomalies, and prioritize human review. AI must not approve, fund, route, hold-release, cancel, refund, or pay a transfer autonomously.
+
+### Legal and operational validation
+- Before production, validate the exchange's authority to conduct each domestic transfer activity, permitted customer categories, limits, identity checks, records, fee disclosures, AML/CTF controls, complaint handling, and retention obligations with qualified Afghan advisers and relevant authorities.
+- The feature is an operational recordkeeping workflow and does not grant the exchange permission to offer services outside its license or approved operating model.
+- Define service-level expectations, branch settlement procedures, failed-payout handling, unclaimed funds, customer notifications, and dispute resolution before launch.
+
+This module coordinates domestic customer transfers across branches while preserving authorization, customer-funds protection, accounting integrity, and an auditable payout chain.
