@@ -20,6 +20,7 @@ function DashboardApp({user,onLogout}){
  const [dataLoading,setDataLoading]=useState(true);
  const [dataError,setDataError]=useState("");
  const [refreshKey,setRefreshKey]=useState(0);
+ const [selectedBranchId,setSelectedBranchId]=useState("");
  React.useEffect(()=>{
   let active=true;
   (async()=>{
@@ -40,7 +41,8 @@ function DashboardApp({user,onLogout}){
   setDataLoading(true);setDataError("");
   (async()=>{
    try{
-    const response=await fetch(`/api/organizations/${organization.id}/dashboard/`,{credentials:"same-origin"});
+    const dashboardUrl="/api/organizations/"+organization.id+"/dashboard/"+(selectedBranchId?"?branch_id="+encodeURIComponent(selectedBranchId):"");
+    const response=await fetch(dashboardUrl,{credentials:"same-origin"});
     const data=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(data.detail||"دریافت داشبورد ناموفق بود.");
     if(active)setDashboardData(data);
@@ -48,7 +50,8 @@ function DashboardApp({user,onLogout}){
    finally{if(active)setDataLoading(false);}
   })();
   return ()=>{active=false;};
- },[organization?.id,refreshKey]);
+ },[organization?.id,selectedBranchId,refreshKey]);
+ React.useEffect(()=>{setSelectedBranchId("");},[organization?.id]);
  const liveRates=(dashboardData?.latest_rates||[]).map(r=>({c:r.base_currency+" / "+r.quote_currency,n:"نرخ ثبت‌شده",buy:r.buy_rate,sell:r.sell_rate,change:"—"}));
  const liveDeals=(dashboardData?.recent_transactions||[]).map(t=>({
   id:t.reference,name:t.customer_name||"مشتری بدون ثبت",
@@ -70,7 +73,7 @@ function DashboardApp({user,onLogout}){
    <div className="sidebar-bottom"><div className="sync"><span className="pulse"/> اتصال به سرور فعال است <small>همگام‌سازی آفلاین در مرحله توسعه</small></div><button className="profile" onClick={onLogout}><div className="user-avatar">A</div><div><b>{[user?.first_name,user?.last_name].filter(Boolean).join(" ")||user?.username||"کاربر"}</b><small>{user?.is_superuser?"مدیر کل سیستم":user?.is_staff?"کارمند سیستم":"کاربر سازمان"}</small></div><span>•••</span></button></div>
   </aside>
   <main className="main">
-   <header className="topbar"><div className="crumb"><span>{organization?.name||"NEXORA"}</span><b>/</b><strong>{title}</strong></div><div className="top-actions"><span className="date">{new Date().toLocaleDateString("fa-AF",{weekday:"long",year:"numeric",month:"long",day:"numeric"})}</span><button className="icon-btn" onClick={()=>setDark(!dark)} title="تغییر پوسته">{dark?"☼":"☾"}</button><button className="icon-btn" onClick={()=>notify("رابط فعلاً به زبان دری است؛ پشتو و انگلیسی در مرحله بعد اضافه می‌شوند.")}>دری</button><button className="icon-btn notice" onClick={()=>notify("اعلان تازه‌ای وجود ندارد")}>♧<i/></button></div></header>
+   <header className="topbar"><div className="crumb"><span>{organization?.name||"NEXORA"}</span><b>/</b><strong>{title}</strong></div><div className="top-actions"><span className="date">{new Date().toLocaleDateString("fa-AF",{weekday:"long",year:"numeric",month:"long",day:"numeric"})}</span><select aria-label="انتخاب شعبه" value={selectedBranchId} onChange={e=>setSelectedBranchId(e.target.value)}><option value="">تمام شعب</option>{(organization?.branches||[]).map(branch=><option key={branch.id} value={branch.id}>{branch.name}</option>)}</select><button className="icon-btn" onClick={()=>setDark(!dark)} title="تغییر پوسته">{dark?"☼":"☾"}</button><button className="icon-btn" onClick={()=>notify("رابط فعلاً به زبان دری است؛ پشتو و انگلیسی در مرحله بعد اضافه می‌شوند.")}>دری</button><button className="icon-btn notice" onClick={()=>notify("اعلان تازه‌ای وجود ندارد")}>♧<i/></button></div></header>
    <div className="content">
     <div className="page-heading"><div><div className="eyebrow">مرکز مدیریت مالی</div><h1>{title}</h1><p>{organization?`خوش آمدید؛ اطلاعات ${organization.name} از سرور دریافت می‌شود.`:"برای این حساب هنوز سازمان فعالی ثبت نشده است."}</p>{dataLoading&&<small>در حال دریافت اطلاعات زنده…</small>}{dataError&&<small className="auth-error">{dataError}</small>}</div><div className="heading-actions"><button className="btn secondary" onClick={()=>notify("گزارش آماده چاپ نیست؛ این نسخه نمایشی است")}>⇩ <span>دریافت گزارش</span></button>{page==="dashboard"||page==="transactions"?<button className="btn primary" onClick={()=>setShowDeal(true)}>＋ <span>ثبت معامله جدید</span></button>:page==="customers"?<button className="btn primary" onClick={()=>setShowCustomer(true)}>＋ <span>ثبت مشتری</span></button>:page==="rates"?<button className="btn primary" onClick={()=>setShowRate(true)}>＋ <span>ثبت نرخ ارز</span></button>:page==="cash"?<button className="btn primary" onClick={()=>setShowCashbox(true)}>＋ <span>ایجاد صندوق</span></button>:page==="branches"?<button className="btn primary" onClick={()=>setShowBranch(true)}>＋ <span>ایجاد شعبه</span></button>:<button className="btn primary" onClick={()=>notify("فرم این بخش در مرحله بعد تکمیل می‌شود.")}>＋ <span>افزودن مورد</span></button> }</div></div>
     {!organization&&!dataLoading?<OrganizationSetup onCreated={async()=>{const response=await fetch("/api/me/context/",{credentials:"same-origin"});const context=await response.json();setOrganizations(context.organizations||[]);setOrganization(context.organizations?.[0]||null);}}/>:page==="dashboard"?<>
@@ -85,7 +88,7 @@ function DashboardApp({user,onLogout}){
       <section className="panel rates-panel"><div className="panel-head"><div><h3>نرخ ارزها</h3><p>آخرین نرخ‌های ثبت‌شده در سرور</p></div><button className="text-btn" onClick={()=>setPage("rates")}>مشاهده همه ←</button></div><div className="rate-list">{liveRates.map(r=><div className="rate-row" key={r.c}><div className="currency-badge">{r.c.slice(0,1)}</div><div className="rate-name"><b>{r.c}</b><small>{r.n}</small></div><div className="rate-values"><b>{r.buy}</b><small>خرید / {r.sell} فروش</small></div><span className={r.change.includes("−")?"down":"up"}>{r.change}</span></div>)}</div><div className="rate-foot">{liveRates.length?"نرخ‌ها از دیتابیس سازمان دریافت شده‌اند.":"هنوز نرخی برای این سازمان ثبت نشده است."}</div></section>
      </div>
      <section className="panel transactions-panel"><div className="panel-head"><div><h3>آخرین معاملات</h3><p>معاملات واقعی ثبت‌شده در سرور</p></div><div className="table-tools"><input placeholder="جست‌وجوی مشتری یا شماره..." value={query} onChange={e=>setQuery(e.target.value)}/><button className="text-btn" onClick={()=>setPage("transactions")}>تمام معاملات ←</button></div></div><Deals rows={filtered}/></section>
-    </>:<ModulePage page={page} query={query} setQuery={setQuery} notify={notify} organization={organization} refreshKey={refreshKey} onRefresh={()=>setRefreshKey(v=>v+1)} />}
+    </>:<ModulePage page={page} query={query} setQuery={setQuery} notify={notify} organization={organization} branchId={selectedBranchId} refreshKey={refreshKey} onRefresh={()=>setRefreshKey(v=>v+1)} />}
     <footer>© ۱۴۰۵ NEXORA SARAFI <span>{dashboardData?"اطلاعات داشبورد از API دریافت شده است":"در انتظار اتصال به اطلاعات سازمان"}</span></footer>
    </div>
   </main>
@@ -93,7 +96,7 @@ function DashboardApp({user,onLogout}){
   {showCashbox&&<CashboxCreateModal organization={organization} onClose={()=>setShowCashbox(false)} onCreated={()=>{setShowCashbox(false);setRefreshKey(v=>v+1);notify("صندوق و موجودی افتتاحیه ثبت شد.");}}/>}
   {showRate&&<RateCreateModal organization={organization} onClose={()=>setShowRate(false)} onCreated={()=>{setShowRate(false);setRefreshKey(v=>v+1);notify("نرخ ارز ثبت شد.");}}/>}
   {showCustomer&&<CustomerCreateModal organization={organization} onClose={()=>setShowCustomer(false)} onCreated={()=>{setShowCustomer(false);setRefreshKey(v=>v+1);notify("مشتری با موفقیت ثبت شد.");}}/>}
-  {showDeal&&<TransactionCreateModal organization={organization} onClose={()=>setShowDeal(false)} onCreated={()=>{setShowDeal(false);setRefreshKey(v=>v+1);notify("معامله به‌صورت پیش‌نویس در دیتابیس ثبت شد.");}}/>}
+  {showDeal&&<TransactionCreateModal organization={organization} preferredBranchId={selectedBranchId} onClose={()=>setShowDeal(false)} onCreated={()=>{setShowDeal(false);setRefreshKey(v=>v+1);notify("معامله به‌صورت پیش‌نویس در دیتابیس ثبت شد.");}}/>}
   {toast&&<div className="toast">✓ {toast}</div>}
  </div>
 }
@@ -109,7 +112,7 @@ const moduleRows = {
  staff:{desc:"مدیریت کاربران، نقش‌ها و سطح دسترسی",search:"جست‌وجوی نام کارمند",headers:["نام کارمند","نام کاربری","نقش","شعبه","آخرین ورود","وضعیت"],rows:[["احمد رحمانی","admin","مدیر اصلی","همه شعب","امروز","فعال"],["فرید احمدی","fahmadi","مدیر شعبه","مرکزی","امروز","فعال"],["مریم محمدی","mmohammadi","صندوق‌دار","کارته نو","دیروز","فعال"]]},
  settings:{desc:"تنظیمات عمومی سازمان و ترجیحات سیستم",search:"",headers:["تنظیم","مقدار فعلی","توضیح"],rows:[["نام سازمان","صرافی نمونه","نام نمایشی سازمان"],["زبان پیش‌فرض","دری","زبان رابط کاربری"],["منطقه زمانی","Asia/Kabul","زمان محلی افغانستان"],["واحد پول پایه","AFN","واحد گزارش‌دهی"]]}
 };
-function ModulePage({page,query,setQuery,notify,organization,refreshKey,onRefresh}){
+function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey,onRefresh}){
  const data=moduleRows[page]||moduleRows.transactions;
  const [filter,setFilter]=useState("همه");
  const [remote,setRemote]=useState(null);
@@ -120,6 +123,7 @@ function ModulePage({page,query,setQuery,notify,organization,refreshKey,onRefres
   let active=true;
   setRemote({headers:data.headers,rows:[]});setLoading(true);setError("");
   const base=`/api/organizations/${organization.id}`;
+  const branchQuery=branchId?`?branch_id=${encodeURIComponent(branchId)}`:"";
   const get=async(path)=>{
    const response=await fetch(path,{credentials:"same-origin"});
    const result=await response.json().catch(()=>({}));
@@ -132,7 +136,7 @@ function ModulePage({page,query,setQuery,notify,organization,refreshKey,onRefres
    try{
     let result;
     if(page==="transactions"){
-     const data=await get(base+"/transactions/");
+     const data=await get(base+"/transactions/"+branchQuery);
      result={headers:["شماره","مشتری","نوع معامله","مقدار","مقدار دریافتی","تاریخ","وضعیت","عملیات"],rows:(data.transactions||[]).map(t=>{
       const row=[t.reference,t.customer_id||"—",t.kind==="buy"?"خرید":t.kind==="sell"?"فروش":"تبدیل",
        t.from_amount+" "+t.from_currency,t.to_amount+" "+t.to_currency,date(t.created_at),status(t.status)];
@@ -144,18 +148,18 @@ function ModulePage({page,query,setQuery,notify,organization,refreshKey,onRefres
       c.customer_no,c.full_name,c.phone||"—",c.national_id||"—",date(c.created_at),status(c.status)
      ])};
     }else if(page==="rates"){
-     const data=await get(base+"/rates/");
+     const data=await get(base+"/rates/"+branchQuery);
      result={headers:["جفت ارز","نام","نرخ خرید","نرخ فروش","زمان اعتبار","وضعیت"],rows:(data.rates||[]).map(r=>[
       r.base_currency+" / "+r.quote_currency,"—",r.buy_rate,r.sell_rate,date(r.effective_at),"فعال"
      ])};
     }else if(page==="cash"){
-     const [boxes,balanceData]=await Promise.all([get(base+"/cashboxes/"),get(base+"/cashboxes/balances/")]);
+     const [boxes,balanceData]=await Promise.all([get(base+"/cashboxes/"+branchQuery),get(base+"/cashboxes/balances/"+branchQuery)]);
      const balances=new Map((balanceData.cashboxes||[]).map(b=>[b.cashbox_id,b.balance]));
      result={headers:["نام صندوق","شعبه","مسئول","ارز","موجودی","وضعیت"],rows:(boxes.cashboxes||[]).map(b=>[
       b.name,b.branch_id,"—",b.currency,balances.get(b.id)||"0",b.is_active?"فعال":"غیرفعال"
      ])};
     }else if(page==="accounting"){
-     const data=await get(base+"/accounting/balances/");
+     const data=await get(base+"/accounting/balances/"+branchQuery);
      result={headers:["کد حساب","ارز","بدهکار","بستانکار","مانده بدهکار","وضعیت"],rows:(data.balances||[]).map(b=>[
       b.account_code,b.currency,b.debit,b.credit,b.net_debit,"ثبت‌شده"
      ])};
@@ -171,7 +175,7 @@ function ModulePage({page,query,setQuery,notify,organization,refreshKey,onRefres
       String((m.branch_ids||[]).length),date(m.created_at),status(m.status)
      ])};
     }else if(page==="reports"){
-     const data=await get(base+"/reports/transactions/summary/");
+     const data=await get(base+"/reports/transactions/summary/"+branchQuery);
      result={headers:["نوع","وضعیت","جفت ارز","تعداد","مجموع خروجی","مجموع دریافتی"],rows:(data.summary||[]).map(r=>[
       r.kind,status(r.status),r.from_currency+" / "+r.to_currency,String(r.count),r.total_from,r.total_to
      ])};
@@ -181,7 +185,7 @@ function ModulePage({page,query,setQuery,notify,organization,refreshKey,onRefres
    finally{if(active)setLoading(false);}
   })();
   return ()=>{active=false;};
- },[page,organization?.id,refreshKey]);
+ },[page,organization?.id,branchId,refreshKey]);
  async function transactionAction(row,action){
   try{
    let reason="";
@@ -417,7 +421,7 @@ function CustomerCreateModal({organization,onClose,onCreated}){
  </div>;
 }
 
-function TransactionCreateModal({organization,onClose,onCreated}){
+function TransactionCreateModal({organization,preferredBranchId,onClose,onCreated}){
  const [branches,setBranches]=useState([]);
  const [currencies,setCurrencies]=useState([]);
  const [cashboxes,setCashboxes]=useState([]);
@@ -449,14 +453,14 @@ function TransactionCreateModal({organization,onClose,onCreated}){
     const currencyList=currencyData.currencies||[];
     setBranches(branchList);setCurrencies(currencyList);
     setCashboxes(cashboxData.cashboxes||[]);setCustomers(customerData.customers||[]);setExchangeRates(rateData.rates||[]);
-    setBranchId(branchList[0]?.id||"");
+    setBranchId(branchList.some(b=>b.id===preferredBranchId)?preferredBranchId:(branchList[0]?.id||""));
     setFromCurrency(currencyList.find(c=>c.code==="USD")?.code||currencyList[0]?.code||"");
     setToCurrency(currencyList.find(c=>c.code==="AFN")?.code||currencyList[1]?.code||"");
    }catch(err){if(active)setError(err.message||"بارگذاری فرم انجام نشد.");}
    finally{if(active)setLoading(false);}
   })();
   return ()=>{active=false;};
- },[organization?.id]);
+ },[organization?.id,preferredBranchId]);
  const sourceBoxes=cashboxes.filter(c=>c.branch_id===branchId&&c.currency===fromCurrency&&c.is_active);
  const destinationBoxes=cashboxes.filter(c=>c.branch_id===branchId&&c.currency===toCurrency&&c.is_active);
  React.useEffect(()=>{if(!sourceBoxes.some(c=>c.id===fromCashboxId))setFromCashboxId(sourceBoxes[0]?.id||"");},[branchId,fromCurrency,cashboxes,fromCashboxId]);
