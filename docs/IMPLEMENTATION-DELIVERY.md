@@ -106,3 +106,8 @@ Added tenant-scoped staff listing, linking an existing user account to an organi
 Added authenticated staff listing, adding an existing user to an organization, suspending/reactivating non-primary memberships, branch creation, branch editing/deactivation, and audit records for these actions. Branch reads and writes now use explicit permission checks, and non-primary members can only edit branches assigned to them. Self-service invitations and email delivery remain outstanding.
 
 Role assignment changes are now audited, and organization administrators can remove a role assignment with `DELETE /api/organizations/{organization_id}/members/{membership_id}/roles/` using a `role_id` body. Role creation and assignment remain organization-scoped.
+
+
+## Dashboard and organization onboarding increment
+
+Added authenticated organization onboarding (creates the organization, primary administrator membership, and initial branch), multiple-organization selection in the frontend, a first-run organization setup form, and a live dashboard API connection for summary counts, recent transactions, and latest rates. The dashboard no longer relies on hard-coded demo values for those connected sections. Other module pages and the historical chart remain presentation placeholders pending their dedicated APIs.
