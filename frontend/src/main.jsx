@@ -383,6 +383,7 @@ function TransactionCreateModal({organization,onClose,onCreated}){
  const [currencies,setCurrencies]=useState([]);
  const [cashboxes,setCashboxes]=useState([]);
  const [customers,setCustomers]=useState([]);
+ const [exchangeRates,setExchangeRates]=useState([]);
  const [branchId,setBranchId]=useState("");
  const [kind,setKind]=useState("exchange");
  const [fromCurrency,setFromCurrency]=useState("");
@@ -401,14 +402,14 @@ function TransactionCreateModal({organization,onClose,onCreated}){
    try{
     const base=`/api/organizations/${organization.id}`;
     const get=async(path)=>{const r=await fetch(path,{credentials:"same-origin"});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||"دریافت اطلاعات ناموفق بود.");return d;};
-    const [branchData,currencyData,cashboxData,customerData]=await Promise.all([
-     get(base+"/branches/"),get("/api/currencies/"),get(base+"/cashboxes/"),get(base+"/customers/")
+    const [branchData,currencyData,cashboxData,customerData,rateData]=await Promise.all([
+     get(base+"/branches/"),get("/api/currencies/"),get(base+"/cashboxes/"),get(base+"/customers/"),get(base+"/rates/")
     ]);
     if(!active)return;
     const branchList=branchData.branches||[];
     const currencyList=currencyData.currencies||[];
     setBranches(branchList);setCurrencies(currencyList);
-    setCashboxes(cashboxData.cashboxes||[]);setCustomers(customerData.customers||[]);
+    setCashboxes(cashboxData.cashboxes||[]);setCustomers(customerData.customers||[]);setExchangeRates(rateData.rates||[]);
     setBranchId(branchList[0]?.id||"");
     setFromCurrency(currencyList.find(c=>c.code==="USD")?.code||currencyList[0]?.code||"");
     setToCurrency(currencyList.find(c=>c.code==="AFN")?.code||currencyList[1]?.code||"");
@@ -422,6 +423,13 @@ function TransactionCreateModal({organization,onClose,onCreated}){
  React.useEffect(()=>{if(!sourceBoxes.some(c=>c.id===fromCashboxId))setFromCashboxId(sourceBoxes[0]?.id||"");},[branchId,fromCurrency,cashboxes,fromCashboxId]);
  React.useEffect(()=>{if(!destinationBoxes.some(c=>c.id===toCashboxId))setToCashboxId(destinationBoxes[0]?.id||"");},[branchId,toCurrency,cashboxes,toCashboxId]);
  React.useEffect(()=>{if(toCurrency===fromCurrency){const next=currencies.find(c=>c.code!==fromCurrency);setToCurrency(next?.code||"");}},[fromCurrency,currencies,toCurrency]);
+ React.useEffect(()=>{
+  const now=Date.now();
+  const matches=exchangeRates.filter(r=>r.base_currency===fromCurrency&&r.quote_currency===toCurrency&&(!r.effective_at||new Date(r.effective_at).getTime()<=now)&&(r.branch_id===branchId||r.branch_id===null));
+  matches.sort((a,b)=>(a.branch_id===branchId?-1:1)-(b.branch_id===branchId?-1:1)||new Date(b.effective_at)-new Date(a.effective_at));
+  const selected=matches[0];
+  if(selected)setRate(kind==="sell"?selected.sell_rate:selected.buy_rate);
+ },[exchangeRates,fromCurrency,toCurrency,branchId,kind]);
  async function submit(e){
   e.preventDefault();setBusy(true);setError("");
   try{
