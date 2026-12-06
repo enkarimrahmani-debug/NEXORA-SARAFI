@@ -1255,3 +1255,59 @@ NEXORA SARAFI will include a secure subscription and license-management platform
 - Define commercial prices, plan names, limits, local tax treatment, payment methods, contractual terms, and applicable legal requirements separately before launch.
 
 This licensing design is critical: subscription enforcement must never compromise customer data ownership, financial ledger correctness, auditability, or safe business continuity.
+
+## NEXORA Platform Owner and Central Operations Console — Product Decision
+
+NEXORA SARAFI will provide a separate, highly secured central administration console for the NEXORA platform owner and authorized platform operations team. This console is distinct from each exchange organization's own administration dashboard and must not grant platform staff unrestricted access to customer financial or identity data.
+
+### Organization and tenant lifecycle
+- View and manage registered exchange organizations, onboarding status, verification status, deployment model, configured branches, and organization-level service health.
+- Create, activate, suspend, archive, or deactivate tenant access through controlled workflows with reason codes, authorization, and audit history.
+- Maintain organization contact and subscription administration metadata with strict access boundaries.
+- Support organization onboarding, license activation, deployment enrollment, migration, and controlled offboarding/export processes.
+- Display tenant-level usage and health summaries without exposing unnecessary transaction, customer, or Tazkira details.
+
+### Subscription, license, and billing operations
+- View subscription plan, entitlements, license state, expiry, grace period, usage limits, renewals, invoices, payment records, and outstanding balances.
+- Issue, renew, update, suspend, revoke, and re-issue signed licenses through the licensing service and controlled approval workflows.
+- Manage plan catalog, configurable pricing, add-ons, trials, discounts, and organization-specific agreements with effective dates and audit history.
+- Record and reconcile manual payments; integrate optional payment providers only through approved provider abstractions.
+- Track subscription revenue and billing operational metrics, separately from customer exchange organizations' financial ledgers.
+- Require dual control or elevated approval for high-impact actions such as license revocation, large discounts, payment adjustments, and tenant suspension.
+
+### Platform support and incident operations
+- View platform support tickets, assign authorized support agents, manage escalation, and monitor response/resolution metrics.
+- View aggregated application health, incident counts, server availability, API health, database/storage status, backup status, and synchronization health.
+- Investigate diagnostic events using sanitized metadata and correlation IDs; access sensitive diagnostic bundles only with explicit permission and audited justification.
+- Maintain incident ownership, notes, remediation history, and links to releases or operational changes.
+- Send platform-wide or tenant-scoped service notices with approval, localization, and delivery/audit status.
+
+### Usage analytics and operational reporting
+- Provide aggregated dashboards for registered organizations, active subscriptions, plan distribution, renewals, payment collection, active users/devices, enabled modules, support volume, and service health.
+- Support time-range filters, trend analysis, export controls, and role-scoped reporting.
+- Distinguish live, delayed, cached, offline-reported, and reconciled telemetry; never present stale/offline data as live.
+- Minimize collected telemetry and avoid central collection of customer transaction contents unless a separately approved, lawful, necessary support process requires narrowly scoped access.
+
+### Platform configuration and release management
+- Manage platform-wide feature availability, plan entitlements, maintenance notices, supported client versions, and staged rollout policies.
+- Track deployments, release versions, migration status, and compatibility across web, Android, iOS, and customer-operated local servers.
+- Provide maintenance windows and controlled operational announcements.
+- Ensure feature flags and platform configuration cannot bypass tenant authorization or financial approval rules.
+
+### Access control and separation of duties
+- Use dedicated platform roles such as platform owner, subscription manager, billing operator, support agent, security operator, and read-only auditor, with granular permissions.
+- Enforce strong authentication, mandatory MFA for privileged roles, short-lived sessions, device/session controls, and step-up authentication for sensitive actions.
+- Apply least privilege and separation of duties; no single support or billing role receives unrestricted access by default.
+- Customer organization administrators retain control over their own users, branches, and business records; platform staff cannot silently assume tenant administrator identity.
+- Any exceptional, time-limited support access to tenant data requires a documented reason, customer authorization where applicable, explicit scope, expiry, and immutable audit trail.
+
+### Security, privacy, and resilience
+- Isolate platform control-plane data from tenant operational databases and ledgers.
+- Record all privileged actions, access grants, tenant lifecycle changes, exports, license changes, billing adjustments, and configuration changes in tamper-evident audit records.
+- Protect administrative APIs with server-side authorization, rate limits, input validation, and monitoring.
+- Never expose passwords, TOTP seeds, recovery codes, private signing keys, payment credentials, or unredacted secrets in the console or logs.
+- Provide secure break-glass procedures with time limits, alerts, approvals, and post-incident review.
+- Design for central service outages: customer local deployments must continue under their valid offline entitlements and continuity policy; central console availability must not be a single point of failure for local financial operations.
+- Define data residency, privacy notices, support access policy, retention, incident response, and legal obligations before production.
+
+The central console is the NEXORA platform control plane; it must remain logically and operationally separate from exchange organizations' day-to-day financial management systems.
