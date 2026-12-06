@@ -130,6 +130,8 @@ class ExchangeTransaction(models.Model):
     def save(self, *args, **kwargs):
         if self.pk:
             previous = ExchangeTransaction.objects.filter(pk=self.pk).first()
+            if previous and previous.status == self.Status.DRAFT and self.status != self.Status.DRAFT:
+                raise ValueError("Use the transaction posting service to post a draft.")
             if previous and previous.status != self.Status.DRAFT:
                 allowed_reversal = (
                     previous.status == self.Status.POSTED
@@ -191,8 +193,12 @@ class LedgerJournal(models.Model):
         constraints = [models.UniqueConstraint(fields=["organization", "reference"], name="uniq_journal_reference_per_org")]
 
     def save(self, *args, **kwargs):
-        if self.pk and LedgerJournal.objects.filter(pk=self.pk, status=self.Status.POSTED).exists():
-            raise ValueError("Posted journals are immutable.")
+        if self.pk:
+            previous = LedgerJournal.objects.filter(pk=self.pk).first()
+            if previous and previous.status == self.Status.POSTED:
+                raise ValueError("Posted journals are immutable.")
+            if previous and previous.status == self.Status.DRAFT and self.status == self.Status.POSTED:
+                raise ValueError("Use the journal posting service to post a draft.")
         return super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
