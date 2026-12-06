@@ -2720,3 +2720,43 @@ NEXORA will provide a customer balance and debt-management workflow for lawful e
 - Conflicting payments or allocations require explicit reconciliation; never use last-write-wins for financial events.
 - AI may summarize aging trends or suggest follow-up priorities, but must not contact customers autonomously, change contractual terms, approve write-offs, or collect/transfer funds.
 - Validate the legal basis, disclosure, collection, limitation, privacy, and record-retention rules applicable in Afghanistan before production use.
+
+
+## Customer Receivables, Payables, and Outstanding Balance Management — Product Decision
+
+NEXORA will provide a customer balance and settlement view for amounts lawfully owed by or payable to customers. This module must use the authoritative accounting/customer-ledger records and must not create an unauthorized deposit, lending, or wallet product.
+
+### Balance records and currency separation
+- Show customer receivables and payables separately, with every balance identified by its currency; never add unlike currencies without an explicitly selected, timestamped conversion basis.
+- Link each balance item to its originating transaction, remittance, approved credit arrangement, refund, adjustment, or other documented source.
+- Record original amount, currency, reason/reference, creation date, due date, responsible branch, status, and applicable agreement or approval.
+- Distinguish gross amount, settled amount, outstanding amount, disputed amount, overdue amount, and pending/unposted activity.
+- Use the customer current-account ledger and double-entry general ledger as the authoritative sources; do not maintain an independently editable balance that can drift from ledger entries.
+
+### Payments, partial settlement, and reconciliation
+- Support full and partial settlements with date, amount, currency, payment method, receipt/reference, receiving branch, and responsible user.
+- Prevent a payment in one currency from silently settling an obligation in another currency; any conversion must use an approved, recorded rate and explicit customer agreement/policy.
+- Support allocation of one payment across eligible items only through an explicit, auditable allocation workflow.
+- Handle refunds, reversals, write-offs, waivers, and corrections through separate permissioned approval workflows and linked immutable ledger entries.
+- Reconcile settlements with cashboxes, bank accounts, customer current accounts, remittances, and general ledger postings.
+- Enforce atomic posting, balanced accounting, stable references, and idempotency to prevent duplicate payment or settlement.
+
+### Due dates, reminders, disputes, and statements
+- Provide configurable due-date reminders and overdue alerts to authorized staff; customer-facing messages require approved templates and lawful contact preferences.
+- Support payment plans only when supported by a separately approved agreement and applicable legal authority.
+- Allow customers or staff to raise a dispute, attach evidence, pause collection reminders where policy requires, and track review and resolution.
+- Generate customer statements by date range and currency, showing opening balance, charges, payments, adjustments, and closing balance.
+- Clearly label balances as posted, pending, disputed, overdue, or unreconciled; cached/offline information must show its freshness and authority status.
+
+### Permissions, reporting, and audit
+- Apply organization, branch, customer relationship, and field-level permissions to view, create, allocate, approve, adjust, export, and communicate about balances.
+- Provide aging reports by customer, branch, currency, due-date band, source, and status, with privacy-safe summaries.
+- Audit balance item creation, source links, payment allocation, approvals, reversals, disputes, statement generation, exports, and customer communications.
+- Never allow silent deletion or direct editing of posted receivables, payables, settlements, or accounting entries.
+
+### Offline, AI, and legal safeguards
+- Offline capture may remain pending; authoritative approval, payment posting, settlement, write-off, and balance finalization require server-side validation.
+- Use stable operation IDs, version checks, and idempotent synchronization. Conflicting payment allocations or settlements require explicit reconciliation, never last-write-wins.
+- AI may summarize aging trends and identify unusual balances for human review, but must not collect funds, approve credit, waive debt, determine liability, or post adjustments.
+- Validate Afghan legal, DAB, AML/CTF, consumer-protection, tax, privacy, and contractual requirements before enabling customer debt/credit collection workflows in production.
+- Do not describe customer balances as bank deposits or guaranteed stored-value accounts unless separately authorized by law.
