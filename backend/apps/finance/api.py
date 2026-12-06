@@ -200,3 +200,38 @@ def exchange_transactions_api(request, organization_id):
         created_by=request.user, status=ExchangeTransaction.Status.DRAFT,
     )
     return Response({"id": str(txn.id), "reference": txn.reference, "status": txn.status}, status=201)
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def accounting_balances_api(request, organization_id):
+    """Derive balances from posted ledger entries; never trust cached cashbox totals."""
+    membership = _membership(request, organization_id, "accounting.view")
+    if membership is None:
+        return Response({"detail": "Accounting access denied."}, status=403)
+    from django.db.models import Sum, F, ExpressionWrapper, DecimalField
+    from apps.finance.models import LedgerEntry, LedgerJournal
+
+    entries = LedgerEntry.objects.filter(
+        journal__organization_id=organization_id,
+        journal__status=LedgerJournal.Status.POSTED,
+    ).select_related("currency", "journal", "branch")
+    if not membership.is_primary_admin:
+        allowed = membership.branch_access.values_list("branch_id", flat=True)
+        entries = entries.filter(branch_id__in=allowed)
+    branch_id = request.query_params.get("branch_id")
+    if branch_id:
+        branch = _branch_for(membership, branch_id)
+        if branch is None:
+            return Response({"detail": "Branch access denied."}, status=403)
+        entries = entries.filter(branch=branch)
+    grouped = entries.values("account_code", "currency_id").annotate(
+        debit_total=Sum("debit"), credit_total=Sum("credit")
+    ).order_by("account_code", "currency_id")
+    return Response({"balances": [{
+        "account_code": item["account_code"],
+        "currency": item["currency_id"],
+        "debit": str(item["debit_total"] or 0),
+        "credit": str(item["credit_total"] or 0),
+        "net_debit": str((item["debit_total"] or 0) - (item["credit_total"] or 0)),
+    } for item in grouped]})
