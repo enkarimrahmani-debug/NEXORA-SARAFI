@@ -2786,3 +2786,33 @@ Calculation and record controls:
 - Validate fee disclosure, exchange-rate presentation, receipt requirements, and all applicable Afghan legal, DAB, AML/CTF, tax, and consumer-protection requirements before production use.
 
 The precise fee policy, whether fees are paid by the sender or recipient, supported cross-currency payout patterns, and rounding conventions remain configurable product decisions to confirm with exchange operators and qualified local advisers.
+
+
+## Remittance Payout Methods and Payment Reconciliation — Product Decision
+
+The remittance workflow will support multiple payout/settlement methods, subject to the exchange's lawful authority, available infrastructure, and organization policy:
+
+- Cash payout from an authorized branch cashbox.
+- Bank-account payout or settlement through an exchange-owned/authorized bank account.
+- Electronic payment services or payment-provider integrations, only where an approved provider, supported integration, and applicable legal authorization exist.
+
+For every payout or settlement attempt, record:
+- Remittance reference, recipient, branch, responsible user, and payment method.
+- Amount and currency, with any conversion or fee breakdown linked to the approved remittance calculation.
+- Cashbox or bank account used, or the payment provider and its transaction reference, as applicable.
+- Initiation, confirmation, settlement, failure, rejection, cancellation, or reversal timestamps and statuses.
+- Receipt/reference evidence and reconciliation outcome, with sensitive provider data minimized and protected.
+
+Payment-state and accounting controls:
+- Distinguish initiated, pending, provider-confirmed, settled, failed, rejected, cancelled, reversed, and disputed states as appropriate to each method.
+- A payment request or provider response that is not authoritative confirmation must not be treated as completed payout. Define provider-specific confirmation and settlement semantics before enabling an integration.
+- Do not mark a remittance fully paid until the required authoritative confirmation and reconciliation checks have succeeded. Support partial payout only when organization policy and the applicable remittance arrangement permit it; preserve the remaining payable balance.
+- Post cash, bank, and electronic settlement effects atomically with the corresponding accounting entries, using stable references and idempotency keys to prevent duplicate payouts or postings.
+- Reconcile bank statements and provider settlement reports against remittance records, cashbox movements, and the general ledger. Handle fees, reversals, chargebacks, and delayed settlement as explicit linked events.
+- Offline devices may capture a payout intent as pending, but must not claim authoritative electronic or bank settlement without confirmation from the responsible authoritative system. Prevent duplicate payout on retry or synchronization.
+- Preserve immutable posted events; correct errors through linked reversal/adjustment workflows and retain the original receipt and audit history.
+- Apply role/branch permissions, maker-checker approval where required, and audit payment initiation, confirmation, settlement, failure, reversal, reconciliation, and receipt reprint.
+- Never store bank passwords, PINs, OTPs, payment-card secrets, or provider authentication secrets in ordinary remittance records or logs. Use approved secure integration credential handling.
+- AI may summarize payment status or flag reconciliation anomalies for human review, but must not initiate payments, approve payouts, release funds, or mark a payment settled.
+
+Provider availability, supported payment rails, settlement timing, transaction limits, chargeback handling, fees, and Afghan legal/DAB/AML/CTF requirements must be verified with the relevant banks, licensed providers, and qualified local advisers before production use.
