@@ -98,3 +98,12 @@ class OrganizationContextAPITests(TestCase):
         self.assertEqual(context.data["organizations"][0]["name"], "New Exchange")
         self.assertTrue(context.data["organizations"][0]["is_primary_admin"])
         self.assertEqual(len(context.data["organizations"][0]["branches"]), 1)
+
+
+    def test_staff_manager_can_search_existing_unassigned_users(self):
+        self.client.force_authenticate(self.admin)
+        response = self.client.get(
+            f"/api/organizations/{self.org.id}/available-users/?q=outsider"
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([item["id"] for item in response.data["users"]], [self.outsider.id])
