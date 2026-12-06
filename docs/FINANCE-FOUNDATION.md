@@ -75,3 +75,5 @@ Customer creation/update, exchange-rate creation, cashbox creation, and draft tr
 The organization dashboard endpoint `GET /api/organizations/{organization_id}/dashboard/` returns tenant/branch-scoped transaction counts, active customer and cashbox counts, recent transactions, and latest exchange rates. Optional `branch_id` narrows branch-specific data while organization-wide customers and global rates remain visible.
 
 Reversal locks the involved cashboxes and checks that the original source cashbox still holds the amount being returned. If those funds have already been spent, the reversal is rejected rather than silently creating a negative cashbox balance; an authorized adjustment workflow is needed first.
+
+Transaction creation now checks the latest effective rate for the exact currency pair, preferring a branch-specific rate over an organization-wide rate. Staff without `rates.manage` must use the configured buy rate for BUY, sell rate for SELL, or one of those two rates for EXCHANGE. Users with rate-management permission can enter an approved override; this override is recorded in the transaction audit event.
