@@ -347,3 +347,22 @@ Organization-wide capabilities:
 - Consolidated totals must use defined accounting currency-conversion and reporting-date policies; different currencies must not be added together without an explicit conversion basis.
 
 Branch codes, required contact fields, branch opening/closing workflows, transfer approvals, reporting consolidation rules, and any deployment limits remain configurable decisions to validate before implementation.
+
+
+## Human Resources and Employee Management Decisions
+
+The system will include an HR module for organization-wide employee records with branch-scoped assignments and permissions.
+
+Planned capabilities:
+- Employee profiles with contact details, job title, employment status, hire date, assigned organization/branch, and relevant employment documents.
+- Employment contracts and salary/pay-grade records with restricted access to sensitive compensation information.
+- Attendance records, check-in/check-out, shifts, lateness, absences, and configurable attendance methods.
+- Leave requests, leave types, balances, approval workflows, and leave history.
+- Overtime requests, approvals, calculations, and reports under organization policy.
+- Payroll-period preparation, salary calculations, allowances, deductions, advances, and payment records, with configurable rules and authorized review.
+- Employee performance and activity reports based on defined, transparent indicators; avoid treating raw activity counts as a complete measure of performance.
+- Role-scoped HR access, with sensitive personal and salary data limited to explicitly authorized users.
+- Audit trails for changes to employee records, attendance corrections, leave decisions, salary changes, and payroll actions.
+- Where payroll is posted to accounting, generate balanced journal entries atomically and preserve immutable posted records.
+
+Exact payroll formulas, tax/social contribution handling, labor-law requirements, attendance devices/biometrics, leave entitlements, and document retention must be validated with qualified local HR/accounting/legal professionals before production. Biometric attendance, if ever considered, requires a separate privacy and necessity assessment and must not be assumed by default.
