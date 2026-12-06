@@ -2208,3 +2208,40 @@ NEXORA will provide a configurable exchange-rate board for displaying approved b
 - AI may summarize rate movements or suggest presentation choices, but cannot publish, approve, or change rates.
 - Validate display and print content against the same approved rate source used by the transaction workflow; the rate board is informational and does not itself reserve or guarantee a rate.
 
+## Cashier Performance and Daily Activity Reports — Product Decision
+
+NEXORA will provide separate, permission-controlled daily and period-based activity reports for each cashier. These reports support operational oversight and reconciliation; performance indicators must be interpreted in context and must not replace formal accounting, audit, or investigation procedures.
+
+### Cashier activity metrics
+- Report transaction counts, completed transaction volumes, and buy/sell totals, grouped by currency and transaction type.
+- Show transaction statuses separately, including posted/completed, pending approval, pending synchronization, reversed/refunded, and cancelled; cancelled or reversed transactions must not be counted as completed business volume.
+- Show cashier-attributed fees and realized profit only where the accounting model can reliably attribute them; clearly state calculation basis, reporting currency, exchange-rate conversion method, and reporting period.
+- Show opening and closing cashbox balances by currency, cash inflows/outflows, approved cashbox transfers, and expected closing balances.
+- Show physical count results, overages/shortages, unresolved differences, and linked reconciliation cases.
+- Provide comparisons across days, shifts, cashiers, and branches where the viewer has the required permissions.
+
+### Attribution and operational controls
+- Attribute each transaction and cashbox movement to the authenticated actor who performed it, while retaining separate fields for approver, posting actor, device, branch, and any delegated or supervised action.
+- Preserve immutable transaction and audit history; corrections must use linked reversal or adjustment records rather than editing historical activity.
+- Distinguish cashier activity from accounting ownership and profit attribution; do not assume that transaction volume equals profit or employee performance.
+- Support configurable shifts and cashier handover records, including opening count, closing count, cashbox responsibility, and acknowledgements by the outgoing/incoming cashier.
+- Allow authorized supervisors to review and approve cash-count discrepancies, with evidence, reason codes, resolution status, and audit trail.
+
+### Reports, exports, and access
+- Provide daily, weekly, monthly, custom-period, and shift-based reports with filters for branch, cashier, currency, transaction type, and status.
+- Provide printable reports and controlled PDF/Excel/CSV exports, including generated timestamp, reporting period, selected filters, and reporting currency where applicable.
+- Enforce organization, branch, role, and field-level permissions on dashboards, drilldowns, search, and exports. Cashiers see only their authorized own activity; supervisors see permitted branch activity; organization administrators can view consolidated activity.
+- Record report generation and sensitive exports in the append-only audit trail.
+
+### Offline, reconciliation, and AI safeguards
+- Mark locally recorded, pending-sync, and server-reconciled activity distinctly; never present pending offline totals as final reconciled balances.
+- Use stable transaction identifiers and idempotent synchronization to prevent duplicate activity or double counting.
+- Reconcile cashier reports against cashbox ledgers and the general ledger; disclose unresolved differences and excluded records.
+- AI may summarize trends and flag unusual activity for human review, showing evidence and time range.
+- AI must not independently accuse staff, determine misconduct, alter balances, approve discrepancies, or change compensation.
+
+### Policy and fairness
+- Document metric definitions and apply them consistently across branches and reporting periods.
+- Account for shift length, assigned duties, currency mix, branch traffic, approved leave, and system downtime when comparing employees.
+- Restrict sensitive employee reports to authorized roles and follow applicable Afghan employment, privacy, and records-retention requirements.
+
