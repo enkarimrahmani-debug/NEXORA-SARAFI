@@ -1094,3 +1094,34 @@ Security, privacy, and reliability safeguards:
 - Define severity levels, alert escalation, retention, support access, telemetry opt-in, and incident response procedures before production.
 
 Exact monitoring technology, log retention, remote telemetry policy, support workflow, and severity/alert thresholds remain to be finalized during operations and security design.
+
+## Global Smart Search — Product Decision
+
+NEXORA SARAFI will provide a unified search experience across the web, Android, and iOS applications. It will help each user quickly locate records they are authorized to access, without weakening organization, branch, role, or record-level permissions.
+
+Supported searchable record types include:
+- Customers and their permitted profile fields.
+- Transactions, remittances, receipts, and related references.
+- Employees, users, branches, and agents/representatives.
+- Documents and attachments, including permitted KYC document metadata.
+- Cashboxes, accounts, suppliers, contracts, assets, expenses, and other operational records as the relevant modules become available.
+
+Search behavior and user experience:
+- A single global search entry point with categorized results and clear record-type labels.
+- Search by supported identifiers and fields, such as customer name, phone number where permitted, transaction/reference number, receipt number, remittance code, employee name, branch name, and document title.
+- Filters for record type, branch (only where authorized), date range, status, currency, and other relevant metadata.
+- Recent searches and recently opened records stored with appropriate privacy controls; users can clear their own search history.
+- Keyboard-friendly web search and mobile-friendly search with optional barcode/QR scan entry points where supported.
+- Multilingual interface in Dari, Pashto, and English, with sensible matching for localized text and RTL/LTR layouts.
+- Results show only the minimum necessary preview fields; opening a result rechecks authorization on the server.
+- Clear empty, loading, offline, partial, and unavailable states; show when results are from local cache and may be stale.
+- Offline search is limited to records already cached and authorized on that device; it must not imply that the local result is current or authoritative.
+
+Security, privacy, and performance safeguards:
+- Enforce tenant, organization, branch, role, and record-level permissions on the server for every query and result; never rely on hiding results only in the user interface.
+- Apply the same authorization rules to autocomplete, counts, filters, snippets, exports, and search suggestions to prevent metadata leakage.
+- Do not expose Tazkira numbers/images, credentials, secrets, or sensitive financial/customer details in autocomplete or result snippets unless explicitly authorized and necessary.
+- Normalize and validate query input, use parameterized database access, rate-limit abusive queries, and audit sensitive searches and document access according to policy.
+- Keep search indexes scoped by organization and access policy; revalidate permissions when opening records and after role or branch access changes.
+- Search indexing must not become an authoritative source of financial truth; financial records remain governed by the ledger and transaction lifecycle.
+- Define indexing technology, ranking, typo tolerance, retention of search history, and offline indexing boundaries during implementation and security design.
