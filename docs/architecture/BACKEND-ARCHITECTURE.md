@@ -1456,3 +1456,50 @@ NEXORA SARAFI will provide a controlled onboarding workflow for new exchange org
 - Publish clear onboarding criteria, privacy terms, service limitations, and escalation routes before launch.
 
 The exact evidence checklist, verification service levels, trial policy, payment rules, legal review requirements, and activation criteria must be finalized before production launch.
+
+
+## NEXORA Sales Partner and Referral Management — Product Decision
+
+NEXORA SARAFI will support a controlled sales-partner/referral program for individuals or companies authorized to introduce prospective exchange organizations. This commercial partner program is separate from exchange remittance agents and financial counterparties managed inside the exchange product.
+
+### Partner onboarding and agreements
+- Maintain partner profiles for individuals and legal entities, including contact details, territory, status, verification checklist, authorized contacts, and internal owner.
+- Require review and approval before a partner can refer prospects or access partner tools.
+- Support written agreements with effective dates, term, territory, permitted activities, confidentiality, conduct requirements, commission schedule, payment terms, renewal, suspension, and termination.
+- Store signed contracts and amendments in private document storage with versioning, permissions, and access audit.
+- Define due diligence and legal/tax requirements with qualified local counsel before launch; do not assume a partner is licensed to provide regulated financial services.
+
+### Referral registration and attribution
+- Provide unique referral codes or signed referral links for each active partner, with configurable expiry and campaign metadata.
+- Allow partners to submit prospect introductions with minimal necessary business contact information and appropriate notice/consent.
+- Detect duplicate prospects and existing organizations; define deterministic attribution rules and a dispute/review process.
+- Track prospect lifecycle from referred, contacted, qualified, application submitted, under review, approved, activated, to disqualified or withdrawn.
+- Do not expose prospect applications, identity evidence, tenant data, or confidential onboarding notes to a partner unless explicitly authorized and necessary.
+- Prevent self-referral, fabricated referrals, unauthorized reassignment, and referral manipulation through validation, audit, and review controls.
+
+### Commission calculation and settlement
+- Support configurable commission models such as fixed referral fee, percentage of eligible subscription revenue, tiered rates, or time-limited recurring commission, all governed by an approved contract version.
+- Define the commission basis precisely (for example collected eligible subscription amount excluding refunds, taxes, discounts, or chargebacks as contractually specified).
+- Calculate commission only after the contractual trigger is satisfied, such as verified organization activation and confirmed payment collection; do not pay solely for an unverified lead.
+- Maintain immutable commission ledger entries with partner, referred organization, contract/rate version, calculation basis, currency, period, status, and source invoice/payment references.
+- Support pending, approved, payable, paid, reversed, disputed, and withheld states; handle refunds, chargebacks, cancellations, and corrections through linked reversal/adjustment records.
+- Support multi-currency balances and settlements with explicit conversion rates, dates, and rounding policies; never combine unlike currencies implicitly.
+- Provide authorized finance staff with settlement batches, payment evidence, reconciliation, statements, and exportable reports.
+- Require approval/separation of duties for commission overrides, manual adjustments, and payment release.
+
+### Partner portal and reporting
+- Provide a secure partner portal showing only that partner's own profile, agreement summary, referral links/codes, attributed prospect statuses, eligible commissions, settlement history, and support requests.
+- Apply strong authentication, MFA for sensitive actions, scoped sessions, rate limits, and server-side authorization.
+- Provide performance summaries such as referrals, qualified prospects, conversions, activation rate, eligible revenue, and commissions, with clear date ranges and currency.
+- Support Dari, Pashto, and English; ensure mobile-responsive layout and accessible forms.
+- Allow partners to submit contract/document updates or support inquiries through controlled workflows.
+
+### Administration, risk, and audit
+- Provide platform administrators with partner approval, territory assignment, contract/rate configuration, referral dispute resolution, commission review, settlement processing, and partner suspension/termination.
+- Keep partner program data in the platform control plane, separate from exchange tenant ledgers and exchange remittance-agent records.
+- Record partner onboarding, agreement changes, referral attribution, prospect access, commission calculations/adjustments, approvals, exports, and settlements in tamper-evident audit events.
+- Monitor suspicious patterns such as duplicate leads, abnormal referral spikes, self-referrals, collusion indicators, and repeated commission adjustments; alerts must support human review rather than automatic accusations.
+- Minimize personal data, protect prospect information, define retention/deletion and dispute windows, and disclose tracking/commission terms transparently.
+- Do not allow sales partners to approve exchange licenses, bypass organization verification, access customer financial records, or make financial promises beyond approved product terms.
+
+Commission rates, eligible revenue definitions, settlement methods, territory rules, partner classification, taxes, and contractual/legal requirements remain configurable business decisions to validate before launch.
