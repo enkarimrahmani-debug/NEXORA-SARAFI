@@ -314,7 +314,7 @@ def audit_events_api(request, organization_id):
     return Response({
         "integrity": {"valid": valid, "first_invalid_event_id": invalid_event_id},
         "events": [{
-            "id": str(event.id), "branch_id": str(event.branch_id) if event.branch_id else None,
+            "id": str(event.id), "sequence": event.sequence, "branch_id": str(event.branch_id) if event.branch_id else None,
             "actor": event.actor.get_username() if event.actor else None,
             "action": event.action, "entity_type": event.entity_type,
             "entity_id": event.entity_id, "payload": event.payload,
