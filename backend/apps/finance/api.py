@@ -1,5 +1,6 @@
 from decimal import Decimal, InvalidOperation
 from django.utils.dateparse import parse_datetime
+from django.utils import timezone
 from django.db.models import Q, Sum
 from django.db import transaction
 from rest_framework.decorators import api_view, permission_classes
@@ -105,8 +106,8 @@ def exchange_rates_api(request, organization_id):
     if not base or not quote or base.pk == quote.pk:
         return Response({"detail": "Two different active currencies are required."}, status=400)
     effective_at = parse_datetime(str(data.get("effective_at", "")))
-    if effective_at is None:
-        return Response({"detail": "effective_at must be an ISO datetime."}, status=400)
+    if effective_at is None or timezone.is_naive(effective_at):
+        return Response({"detail": "effective_at must be an ISO datetime with a timezone offset."}, status=400)
     try:
         buy = _decimal(data.get("buy_rate"), "buy_rate")
         sell = _decimal(data.get("sell_rate"), "sell_rate")
