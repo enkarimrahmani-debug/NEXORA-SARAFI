@@ -1,0 +1,131 @@
+# NEXORA SARAFI — Backend Architecture
+**Status:** Draft 1.0  
+**Date:** 2026-12-06  
+**Backend baseline:** Python 3.14, Django 5.2.20, Django REST Framework  
+**Primary database path:** SQLite for local development; PostgreSQL for production
+
+## 1. Product constraints
+
+NEXORA SARAFI is a web-based exchange-management platform intended for licensed exchange businesses in Afghanistan. It is designed for:
+- Dari, Pashto, and English interfaces.
+- Offline-first operation with controlled synchronization.
+- Hybrid data deployment: a shared local server for an exchange, or a dedicated local server per branch; optional central/cloud services.
+- Multiple organizations, branches, users, roles, currencies, cashboxes, customers, transactions, and remittances.
+- AI assistance with human approval for consequential financial actions.
+
+The software is a management tool; it must not be designed to act as an unlicensed exchange or money-transfer provider. Applicable Afghan legal, DAB, AML/CTF, privacy, and record-retention requirements must be validated with qualified local counsel and the relevant authorities before production use.
+
+## 2. Existing repository baseline
+
+The repository currently contains Django configuration and these app packages under `backend/apps/`:
+`accounting`, `accounts`, `agents`, `ai_assistant`, `audit`, `branches`, `cash_management`, `currencies`, `customers`, `notifications`, `organizations`, `remittances`, `reports`, and `transactions`.
+
+At the time of this draft, these app packages contain only empty `__init__.py` files. The Django settings include DRF and CORS but do not yet register the project apps. The health response is currently implemented directly in `config/urls.py`; `config/health.py` is empty. These are known baseline facts, not completed features.
+
+## 3. Proposed Django app boundaries
+
+| App | Responsibility |
+|---|---|
+| `organizations` | Exchange/legal entity, tenant identity, organization-wide settings |
+| `branches` | Branches, branch status, branch-local configuration and server assignment |
+| `accounts` | Custom user model, authentication profile, roles, permissions, memberships |
+| `audit` | Append-only security and business audit events |
+| `currencies` | Currency definitions, precision rules, rate quotes and rate history |
+| `customers` | Customer profiles, identity/KYC records, risk flags and consent metadata |
+| `agents` | External agents/counterparties and settlement relationships |
+| `cash_management` | Cashboxes, cash counts, custody and cash movements |
+| `transactions` | Exchange transactions and their lifecycle; no destructive edits after posting |
+| `accounting` | Chart of accounts, journal entries, debit/credit lines, balances and reversals |
+| `remittances` | Remittance orders, payout/collection lifecycle and reconciliation |
+| `notifications` | In-app and outbound notification records |
+| `reports` | Read-oriented operational, financial and compliance reports |
+| `ai_assistant` | Explanations, anomaly hints and decision support; never autonomous posting |
+
+Cross-cutting infrastructure should live in clearly named packages such as `config`, `common`, and `sync`, rather than being duplicated in business apps. The final package placement will be confirmed before implementation.
+
+## 4. Tenant and branch ownership
+
+Every business record must have an explicit organization scope. Branch-owned records must also carry a branch scope. A user may access a record only through an active organization/branch membership and the relevant permission.
+
+Recommended hierarchy:
+`Organization -> Branch -> Operational resources`
+
+The system must support:
+1. One shared local server serving multiple branches of one organization.
+2. A dedicated local server for an individual branch.
+3. Optional central/cloud synchronization and consolidated reporting.
+
+The deployment topology must not change the logical ownership rules. Tenant isolation must be enforced in the application service/query layer and covered by automated tests. PostgreSQL row-level security may be evaluated later as defense in depth; it is not a substitute for application authorization.
+
+## 5. Financial data invariants
+
+These rules are mandatory design constraints:
+- Use `Decimal`/database decimal fields for money and rates; never binary floating point.
+- Store the currency on every monetary amount. Define and validate precision per currency.
+- A posted financial transaction or journal entry is immutable.
+- Correct posted activity with a linked reversal or adjustment; never silently edit or delete it.
+- Post a transaction and its accounting effects atomically in one database transaction.
+- Enforce balanced journal entries: total debits equal total credits per journal and currency/accounting policy.
+- Use unique operation identifiers/idempotency keys to prevent duplicate posting after retries or sync.
+- Record actor, organization, branch, device/server identity, timestamps, and correlation identifiers for financial events.
+- Define explicit rounding, rate-source, rate-validity, and gain/loss policies before implementing exchange calculations.
+- Do not assume balances are authoritative if they can be derived from posted ledger entries; any cached balance must be rebuildable and reconciled.
+
+## 6. Offline-first synchronization
+
+Offline operation is not permission to overwrite financial records. The sync design must include:
+- A durable local operation/outbox queue.
+- Globally unique operation IDs and idempotent server processing.
+- Device/server identity, sequence/version metadata, and timestamps.
+- Explicit states such as pending, submitted, accepted, rejected, and conflict.
+- Retry-safe APIs and a visible conflict/reconciliation workflow.
+- Audit trails for every accepted/rejected financial operation.
+- No last-write-wins conflict resolution for posted financial transactions, journal entries, cash movements, or remittances.
+- A documented authority model for shared-server versus branch-server deployments.
+
+Conflict resolution for reference data (for example, editable display preferences) may differ from financial data, but each entity type must have an explicit policy.
+
+## 7. Security and AI guardrails
+
+- Use a custom user model before the first project migration that depends on it.
+- Apply least-privilege roles and organization/branch-scoped authorization.
+- Keep secrets in environment variables; never commit production credentials.
+- Add rate limiting, secure session/token handling, CSRF/CORS policy, input validation, and security logging before production.
+- Separate audit events from ordinary application logs.
+- AI may summarize, explain, classify, and recommend for human review.
+- AI must not independently change exchange rates, post transactions, move funds, approve remittances, or alter accounting records.
+- Record AI suggestions and human approvals/rejections where they affect business decisions.
+
+## 8. Localization and time
+
+- Support Django internationalization for Dari, Pashto, and English.
+- Store timestamps as timezone-aware UTC values; display using the organization's configured timezone (initial default: Asia/Kabul).
+- Store language-independent codes for currencies, transaction states, and permissions; translate labels at presentation time.
+- Verify right-to-left layout and locale-specific number/date formatting in the frontend.
+
+## 9. Implementation sequence
+
+1. Confirm architecture and domain glossary.
+2. Create shared base app/configuration and custom user model before initial custom migrations.
+3. Register app configurations and establish organization/branch membership and permission foundations.
+4. Design and review the relational schema, constraints, indexes, and deletion policies.
+5. Implement currencies and rate history.
+6. Implement accounting ledger primitives and automated balancing tests.
+7. Implement cash management and exchange transactions using atomic posting.
+8. Implement customers, agents, and remittances.
+9. Implement sync protocol and offline conflict workflows.
+10. Implement reports, notifications, and AI assistance with approval controls.
+11. Add integration, security, backup/restore, and deployment tests.
+
+## 10. Open decisions before production
+
+The following require explicit product/legal/operational decisions:
+- Exact legal/KYC/AML data requirements and retention periods.
+- Whether organizations can have multiple legal entities under one account.
+- Currency precision and rounding rules for each supported currency.
+- Rate quotation and spread policy, including effective time and approval roles.
+- Which server is authoritative in each deployment topology and how branch-server recovery works.
+- Offline limits, device registration, encryption-at-rest, backup frequency, and disaster recovery objectives.
+- Whether users can belong to multiple organizations and branches simultaneously.
+
+**This document is an architecture baseline, not a claim of regulatory compliance or a finalized database schema.**
