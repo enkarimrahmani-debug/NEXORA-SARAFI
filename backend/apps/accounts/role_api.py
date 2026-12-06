@@ -15,6 +15,7 @@ def _can_manage_roles(user, organization_id):
 
 @api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])
+@transaction.atomic
 def organization_roles(request, organization_id):
     """List or create roles inside an organization the user can administer."""
     membership = active_membership(request.user, organization_id)
