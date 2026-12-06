@@ -175,7 +175,7 @@ def organization_members(request, organization_id):
         return Response({"detail": "Staff management permission required."}, status=403)
     user_id = request.data.get("user_id")
     User = get_user_model()
-    user = User.objects.filter(pk=user_id).first() if user_id else None
+    user = User.objects.filter(pk=user_id, is_active=True).first() if user_id else None
     if user is None:
         return Response({"detail": "An existing user_id is required."}, status=400)
     if OrganizationMembership.objects.filter(organization_id=organization_id, user=user).exists():
@@ -273,12 +273,17 @@ def create_organization(request):
         return Response({"detail": "Organization slug already exists."}, status=409)
     branch_name = request.data.get("main_branch_name", "شعبه مرکزی")
     branch_code = request.data.get("main_branch_code", "MAIN")
+    language = request.data.get("default_language", "fa")
     if not isinstance(branch_name, str) or not branch_name.strip() or not isinstance(branch_code, str) or not branch_code.strip():
         return Response({"detail": "Valid main branch name and code are required."}, status=400)
+    if language not in ("fa", "ps", "en"):
+        return Response({"detail": "default_language must be fa, ps, or en."}, status=400)
+    if len(name.strip()) > 200 or len(slug) > 80 or len(branch_code.strip()) > 30:
+        return Response({"detail": "Organization or branch field exceeds its maximum length."}, status=400)
     organization = Organization.objects.create(
         name=name.strip(), legal_name=str(request.data.get("legal_name", "")).strip(),
         slug=slug, status=Organization.Status.ACTIVE,
-        default_language=request.data.get("default_language", "fa"),
+        default_language=language,
     )
     membership = OrganizationMembership.objects.create(
         organization=organization, user=request.user,
