@@ -434,3 +434,48 @@ def customer_detail_api(request, organization_id, customer_id):
         payload={"customer_no": customer.customer_no, "status": customer.status},
     )
     return Response({"id": str(customer.id), "customer_no": customer.customer_no, "full_name": customer.full_name, "status": customer.status})
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def transaction_summary_api(request, organization_id):
+    membership = _membership(request, organization_id, "reports.view")
+    if membership is None:
+        return Response({"detail": "Report access denied."}, status=403)
+    from django.db.models import Count
+    from django.utils.dateparse import parse_date
+    qs = ExchangeTransaction.objects.filter(organization_id=organization_id)
+    if not membership.is_primary_admin:
+        qs = qs.filter(branch_id__in=membership.branch_access.values_list("branch_id", flat=True))
+    branch_id = request.query_params.get("branch_id")
+    if branch_id:
+        branch = _branch_for(membership, branch_id)
+        if branch is None:
+            return Response({"detail": "Branch access denied."}, status=403)
+        qs = qs.filter(branch=branch)
+    start_text = request.query_params.get("from_date")
+    end_text = request.query_params.get("to_date")
+    start_date = parse_date(start_text) if start_text else None
+    end_date = parse_date(end_text) if end_text else None
+    if start_text and start_date is None:
+        return Response({"detail": "from_date must use YYYY-MM-DD."}, status=400)
+    if end_text and end_date is None:
+        return Response({"detail": "to_date must use YYYY-MM-DD."}, status=400)
+    if start_date and end_date and start_date > end_date:
+        return Response({"detail": "from_date cannot be after to_date."}, status=400)
+    if start_date:
+        qs = qs.filter(created_at__date__gte=start_date)
+    if end_date:
+        qs = qs.filter(created_at__date__lte=end_date)
+    groups = qs.values("kind", "status", "from_currency_id", "to_currency_id").annotate(
+        count=Count("id"), total_from=Sum("from_amount"), total_to=Sum("to_amount")
+    ).order_by("kind", "status", "from_currency_id", "to_currency_id")
+    return Response({
+        "summary": [{
+            "kind": item["kind"], "status": item["status"],
+            "from_currency": item["from_currency_id"], "to_currency": item["to_currency_id"],
+            "count": item["count"], "total_from": str(item["total_from"] or 0),
+            "total_to": str(item["total_to"] or 0),
+        } for item in groups],
+        "filters": {"branch_id": branch_id, "from_date": start_text, "to_date": end_text},
+    })
