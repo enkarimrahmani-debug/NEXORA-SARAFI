@@ -1125,3 +1125,40 @@ Security, privacy, and performance safeguards:
 - Keep search indexes scoped by organization and access policy; revalidate permissions when opening records and after role or branch access changes.
 - Search indexing must not become an authoritative source of financial truth; financial records remain governed by the ledger and transaction lifecycle.
 - Define indexing technology, ranking, typo tolerance, retention of search history, and offline indexing boundaries during implementation and security design.
+
+## Multi-Currency and Currency Configuration — Product Decision
+
+NEXORA SARAFI will support multiple currencies used in Afghanistan and international exchange operations. Initial examples include Afghan Afghani (AFN), United States Dollar (USD), Euro (EUR), Pakistani Rupee (PKR), and Iranian Rial (IRR). The currency catalog must be configurable and must not be limited to this initial list.
+
+Currency master data:
+- Maintain ISO 4217 currency code where one exists, localized names, symbols, display formats, and active/inactive status.
+- Support organization-configured additional or legacy currency units where operationally required, with explicit identifiers and validation to avoid confusing them with official ISO currencies.
+- Configure minor-unit precision/decimal places per currency; do not assume all currencies use two decimal places.
+- Define rounding mode and rounding rules explicitly for calculations, display, cash handling, fees, and accounting postings.
+- Support localized number formatting, digit grouping, decimal separators, currency placement, and Dari/Pashto/English labels.
+- Preserve the original currency and amount on every financial record; never silently rewrite historical amounts when currency metadata changes.
+
+Exchange rates and conversion:
+- Support separately configured buy and sell rates, effective dates/times, source, author, approval status, and full rate history.
+- Support organization defaults and optional branch-specific overrides with permission and approval controls.
+- Define the rate direction and base/quote currency explicitly to prevent inverse-rate ambiguity.
+- Store the exact rate snapshot and calculation/rounding metadata used by each transaction so historical results remain reproducible.
+- AI may analyze and suggest rates, but only an authorized human may approve and activate them.
+- Offline rate use must respect configured validity windows and clearly mark stale or expired rates; final posting rules remain controlled by the authoritative server.
+
+Multi-currency accounting and cash:
+- Maintain balances separately by currency for cashboxes, bank accounts, agent settlements, customer balances, and relevant general-ledger accounts.
+- Record both transaction currency and functional/reporting currency where applicable, with explicit conversion basis and rate snapshot.
+- Support realized and unrealized foreign-exchange gain/loss accounting through configurable, reviewed accounting policies.
+- Prevent adding unlike currency amounts directly; every conversion must be explicit and traceable.
+- Transfers between currencies must create linked, auditable legs and must be atomic where posted to the ledger.
+- Reconciliation, trial balance, financial statements, and management reports must distinguish currency-native balances from converted reporting totals.
+- Define the organization's functional currency and reporting currency, including consolidated reporting rules across branches.
+
+Data integrity and compliance safeguards:
+- Use fixed-precision decimal arithmetic for all monetary amounts and rates; never use binary floating-point for financial calculations.
+- Validate amount precision, rate precision, minimum/maximum values, and rounding at the backend boundary.
+- Do not allow edits to posted financial entries; corrections must use controlled reversal/adjustment entries.
+- Version currency metadata and rate configurations so historic records remain interpretable.
+- Apply permissions, approval workflows, audit trails, idempotency, and offline synchronization protections to currency changes and conversions.
+- Confirm supported currency codes, local cash-denomination practices, and applicable regulatory/accounting requirements during domain validation before production.
