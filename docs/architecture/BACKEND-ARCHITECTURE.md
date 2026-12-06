@@ -3061,3 +3061,8 @@ A customer may exchange one supported currency into another within a single tran
 ## Customer Multi-Currency Transaction History
 
 The customer profile shall provide an authorized, searchable history of the customer's exchange transactions across supported currencies and branches. Each entry should show date/time, source and destination currencies and amounts, applied rate, fees, branch, transaction reference, and lifecycle status (for example posted, reversed, pending synchronization). Provide filters by date range, currency pair, branch, and status, with permission-scoped access and appropriate masking of sensitive customer data. History must be sourced from immutable transaction records and linked reversals/adjustments, not duplicated editable summaries. Exports and printed statements require authorization and audit logging. Offline views must clearly distinguish cached records from pending or server-confirmed records.
+
+
+## Customer Search and Identification
+
+Authorized staff shall be able to find customer records using customer name, phone number, national ID/document reference, or unique customer code. Search must support safe normalization of phone numbers and names, exact/partial matching as appropriate, duplicate-customer warnings, and clear disambiguation when multiple records match. Sensitive identity values must be masked unless the user's permissions allow viewing them. Search results and access to customer profiles must be branch- and role-scoped, rate-limited where appropriate, and audit logged. Offline search is limited to locally cached records the user is authorized to access and must clearly indicate data freshness.
