@@ -28,11 +28,17 @@ class CustomerAdmin(admin.ModelAdmin):
     search_fields = ("customer_no", "full_name", "phone", "national_id")
     list_filter = ("organization", "status")
 
+    def has_delete_permission(self, request, obj=None):
+        return False
+
 
 @admin.register(Cashbox)
 class CashboxAdmin(admin.ModelAdmin):
     list_display = ("code", "name", "organization", "branch", "currency", "is_active")
     list_filter = ("organization", "branch", "is_active")
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(ExchangeTransaction)
