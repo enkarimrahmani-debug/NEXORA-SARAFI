@@ -2286,3 +2286,37 @@ NEXORA will support configurable work shifts for cashiers and other staff, with 
 - AI may summarize shift coverage, identify unusual attendance patterns, or flag reconciliation items for human review, with evidence and time range.
 - AI must not independently mark an employee absent, approve overtime, alter attendance, settle cash discrepancies, change compensation, or post financial entries.
 - Validate working-hour limits, overtime, breaks, leave, biometric restrictions (if ever considered), employee privacy, and record-retention rules against applicable Afghan labor law and approved organizational policy before production use.
+
+
+## Work Calendar, Public Holidays, and Branch Closures — Product Decision
+
+NEXORA will provide organization and branch work calendars to manage scheduled working days, public holidays, exchange-specific closures, and exceptional operating hours. Calendar entries inform scheduling and attendance but do not automatically change payroll or financial posting rules.
+
+### Calendar configuration
+- Provide an organization-wide default work calendar and allow authorized administrators to define branch-specific calendars and exceptions.
+- Support recurring weekly working patterns, normal opening/closing hours, weekends, split schedules, and special operating hours.
+- Allow authorized users to add, edit before activation, publish, and retire calendar entries with an effective date, scope, reason, creator, and audit history.
+- Support calendar categories such as Afghanistan public holidays, organization-declared closures, branch-specific closures, shortened working days, and special opening days.
+- Maintain calendar years and versioned entries so historical attendance and reports continue to use the calendar version that applied at the time.
+- Permit official-holiday entries to be imported from an approved source or entered manually by an authorized administrator. Record source, verification date, and approver; do not treat unverified dates as official.
+- Account for dates whose observance may depend on lunar-calendar announcements or later government notices. Allow authorized updates and preserve the prior published version and change history.
+
+### Scheduling and attendance integration
+- Show holidays, closures, working days, and exceptional hours in staff and branch calendars.
+- Use the applicable branch calendar when preparing employee shift schedules and identifying scheduled versus non-working days.
+- Distinguish a public holiday from an employee's approved leave, absence, rest day, or an unscheduled branch closure.
+- Allow authorized exceptions for a branch to open on a normally closed day or close on a normally open day, with reason and approval where configured.
+- Recalculate future schedules only under an explicit authorized action; never silently rewrite completed shifts or historical attendance.
+- Provide calendar views by organization, branch, employee, and date range, with localized Dari, Pashto, and English labels and correct RTL/LTR presentation.
+
+### Permissions, notifications, and reporting
+- Restrict calendar creation, publication, overrides, and historical changes to designated roles and branch scopes.
+- Notify affected staff about published holidays, closures, changed operating hours, and schedule impacts through enabled in-app notification channels.
+- Provide reports for working days, closures, holiday coverage, branch operating hours, and shifts affected by calendar changes.
+- Apply organization/branch permissions to calendar views and exports; audit publication, overrides, notifications, and sensitive exports.
+
+### Offline, AI, and legal safeguards
+- Cache the published calendar version required by each authorized branch and clearly show its version and last synchronization time while offline.
+- Synchronize calendar updates with versioning and explicit conflict handling; preserve publication and approval history rather than using last-write-wins for published calendars.
+- AI may summarize upcoming closures or identify scheduling conflicts for human review, but must not independently declare a public holiday or change an approved work calendar.
+- Validate official holiday sources, labor treatment of public holidays, overtime/pay entitlements, weekly rest requirements, and record-retention rules against current Afghan law and authoritative government announcements before production use.
