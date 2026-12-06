@@ -13,12 +13,13 @@ const money = (v) => new Intl.NumberFormat("en-US").format(v);
 function DashboardApp({user,onLogout}){
  const [page,setPage]=useState("dashboard"), [dark,setDark]=useState(true), [lang,setLang]=useState("دری"), [query,setQuery]=useState(""), [showDeal,setShowDeal]=useState(false), [toast,setToast]=useState("");
  const [dealType,setDealType]=useState("خرید ارز");
- const [amount,setAmount]=useState("");
+
  const [organization,setOrganization]=useState(null);
  const [organizations,setOrganizations]=useState([]);
  const [dashboardData,setDashboardData]=useState(null);
  const [dataLoading,setDataLoading]=useState(true);
  const [dataError,setDataError]=useState("");
+ const [refreshKey,setRefreshKey]=useState(0);
  React.useEffect(()=>{
   let active=true;
   (async()=>{
@@ -47,7 +48,7 @@ function DashboardApp({user,onLogout}){
    finally{if(active)setDataLoading(false);}
   })();
   return ()=>{active=false;};
- },[organization?.id]);
+ },[organization?.id,refreshKey]);
  const liveRates=(dashboardData?.latest_rates||[]).map(r=>({c:r.base_currency+" / "+r.quote_currency,n:"نرخ ثبت‌شده",buy:r.buy_rate,sell:r.sell_rate,change:"—"}));
  const liveDeals=(dashboardData?.recent_transactions||[]).map(t=>({
   id:t.reference,name:t.customer_name||"مشتری بدون ثبت",
@@ -88,7 +89,7 @@ function DashboardApp({user,onLogout}){
     <footer>© ۱۴۰۵ NEXORA SARAFI <span>{dashboardData?"اطلاعات داشبورد از API دریافت شده است":"در انتظار اتصال به اطلاعات سازمان"}</span></footer>
    </div>
   </main>
-  {showDeal&&<div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&setShowDeal(false)}><div className="modal"><div className="modal-head"><div><h2>ثبت معامله جدید</h2><p>فرم نمایشی؛ هنوز به عملیات مالی وصل نیست.</p></div><button className="icon-btn" onClick={()=>setShowDeal(false)}>×</button></div><label>نوع معامله</label><select value={dealType} onChange={e=>setDealType(e.target.value)}><option>خرید ارز</option><option>فروش ارز</option><option>تبدیل ارز</option></select><label>مبلغ معامله</label><input value={amount} onChange={e=>setAmount(e.target.value)} placeholder="مثلاً ۱۰۰۰"/><label>ارز</label><select><option>USD — دالر آمریکا</option><option>EUR — یورو</option><option>PKR — کلدار پاکستان</option></select><div className="modal-actions"><button className="btn secondary" onClick={()=>setShowDeal(false)}>انصراف</button><button className="btn primary" onClick={()=>{setShowDeal(false);setAmount("");notify("این فرم نمایشی است؛ معامله در دیتابیس ثبت نشد.")}}>ادامه</button></div></div></div>}
+  {showDeal&&<TransactionCreateModal organization={organization} onClose={()=>setShowDeal(false)} onCreated={()=>{setShowDeal(false);setRefreshKey(v=>v+1);notify("معامله به‌صورت پیش‌نویس در دیتابیس ثبت شد.");}}/>}
   {toast&&<div className="toast">✓ {toast}</div>}
  </div>
 }
@@ -188,6 +189,90 @@ function ModulePage({page,query,setQuery,notify,organization}){
   <div className="module-note">{error?"دریافت اطلاعات با خطا روبه‌رو شد.":remote?"این اطلاعات از API دریافت شده و بر اساس دسترسی سازمان و شعبه محدود شده است.":"این بخش هنوز به API کامل متصل نشده است."}</div></section>
   <div className="module-shortcuts"><button className="btn secondary" onClick={()=>notify("فیلترهای پیشرفته در مرحله بعد اضافه می‌شود.")}>تنظیم فیلترها</button><button className="btn secondary" onClick={()=>notify("خروجی فایل پس از تکمیل گزارش‌گیری فعال می‌شود.")}>دریافت خروجی</button></div>
  </div>
+}
+
+
+
+function TransactionCreateModal({organization,onClose,onCreated}){
+ const [branches,setBranches]=useState([]);
+ const [currencies,setCurrencies]=useState([]);
+ const [cashboxes,setCashboxes]=useState([]);
+ const [customers,setCustomers]=useState([]);
+ const [branchId,setBranchId]=useState("");
+ const [kind,setKind]=useState("exchange");
+ const [fromCurrency,setFromCurrency]=useState("");
+ const [toCurrency,setToCurrency]=useState("");
+ const [fromCashboxId,setFromCashboxId]=useState("");
+ const [toCashboxId,setToCashboxId]=useState("");
+ const [customerId,setCustomerId]=useState("");
+ const [fromAmount,setFromAmount]=useState("");
+ const [rate,setRate]=useState("");
+ const [busy,setBusy]=useState(false);
+ const [loading,setLoading]=useState(true);
+ const [error,setError]=useState("");
+ React.useEffect(()=>{
+  let active=true;
+  (async()=>{
+   try{
+    const base=`/api/organizations/${organization.id}`;
+    const get=async(path)=>{const r=await fetch(path,{credentials:"same-origin"});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||"دریافت اطلاعات ناموفق بود.");return d;};
+    const [branchData,currencyData,cashboxData,customerData]=await Promise.all([
+     get(base+"/branches/"),get("/api/currencies/"),get(base+"/cashboxes/"),get(base+"/customers/")
+    ]);
+    if(!active)return;
+    const branchList=branchData.branches||[];
+    const currencyList=currencyData.currencies||[];
+    setBranches(branchList);setCurrencies(currencyList);
+    setCashboxes(cashboxData.cashboxes||[]);setCustomers(customerData.customers||[]);
+    setBranchId(branchList[0]?.id||"");
+    setFromCurrency(currencyList.find(c=>c.code==="USD")?.code||currencyList[0]?.code||"");
+    setToCurrency(currencyList.find(c=>c.code==="AFN")?.code||currencyList[1]?.code||"");
+   }catch(err){if(active)setError(err.message||"بارگذاری فرم انجام نشد.");}
+   finally{if(active)setLoading(false);}
+  })();
+  return ()=>{active=false;};
+ },[organization?.id]);
+ const sourceBoxes=cashboxes.filter(c=>c.branch_id===branchId&&c.currency===fromCurrency&&c.is_active);
+ const destinationBoxes=cashboxes.filter(c=>c.branch_id===branchId&&c.currency===toCurrency&&c.is_active);
+ React.useEffect(()=>{if(!sourceBoxes.some(c=>c.id===fromCashboxId))setFromCashboxId(sourceBoxes[0]?.id||"");},[branchId,fromCurrency,cashboxes]);
+ React.useEffect(()=>{if(!destinationBoxes.some(c=>c.id===toCashboxId))setToCashboxId(destinationBoxes[0]?.id||"");},[branchId,toCurrency,cashboxes]);
+ async function submit(e){
+  e.preventDefault();setBusy(true);setError("");
+  try{
+   if(!branchId||!fromCashboxId||!toCashboxId)throw new Error("برای هر دو ارز، صندوق فعال در شعبه انتخاب‌شده لازم است.");
+   const csrfResponse=await fetch("/api/auth/csrf/",{credentials:"same-origin"});
+   const csrf=await csrfResponse.json();
+   const response=await fetch(`/api/organizations/${organization.id}/transactions/`,{
+    method:"POST",credentials:"same-origin",
+    headers:{"Content-Type":"application/json","X-CSRFToken":csrf.csrfToken},
+    body:JSON.stringify({
+     branch_id:branchId,reference:"NX-"+Date.now(),kind,
+     from_currency:fromCurrency,to_currency:toCurrency,
+     from_cashbox_id:fromCashboxId,to_cashbox_id:toCashboxId,
+     customer_id:customerId||null,from_amount:fromAmount,rate
+    })
+   });
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.detail||"ثبت پیش‌نویس معامله ناموفق بود.");
+   onCreated(data);
+  }catch(err){setError(err.message||"خطا در ثبت معامله.");}
+  finally{setBusy(false);}
+ }
+ return <div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&!busy&&onClose()}>
+  <form className="modal" onSubmit={submit}>
+   <div className="modal-head"><div><h2>ثبت معامله جدید</h2><p>معامله ابتدا به‌صورت پیش‌نویس ثبت می‌شود.</p></div><button type="button" className="icon-btn" onClick={onClose}>×</button></div>
+   {loading?<p>در حال دریافت شعبه‌ها، ارزها و صندوق‌ها…</p>:<>
+    <label>شعبه</label><select value={branchId} onChange={e=>setBranchId(e.target.value)} required>{branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select>
+    <label>نوع معامله</label><select value={kind} onChange={e=>setKind(e.target.value)}><option value="buy">خرید ارز</option><option value="sell">فروش ارز</option><option value="exchange">تبدیل ارز</option></select>
+    <label>مشتری (اختیاری)</label><select value={customerId} onChange={e=>setCustomerId(e.target.value)}><option value="">بدون ثبت مشتری</option>{customers.map(c=><option key={c.id} value={c.id}>{c.full_name} · {c.customer_no}</option>)}</select>
+    <div className="form-grid"><div><label>ارز دریافتی</label><select value={fromCurrency} onChange={e=>setFromCurrency(e.target.value)}>{currencies.map(c=><option key={c.code} value={c.code}>{c.code} · {c.name}</option>)}</select></div><div><label>صندوق دریافتی</label><select value={fromCashboxId} onChange={e=>setFromCashboxId(e.target.value)}>{sourceBoxes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></div></div>
+    <div className="form-grid"><div><label>ارز پرداختی</label><select value={toCurrency} onChange={e=>setToCurrency(e.target.value)}>{currencies.filter(c=>c.code!==fromCurrency).map(c=><option key={c.code} value={c.code}>{c.code} · {c.name}</option>)}</select></div><div><label>صندوق پرداختی</label><select value={toCashboxId} onChange={e=>setToCashboxId(e.target.value)}>{destinationBoxes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></div></div>
+    <div className="form-grid"><div><label>مبلغ دریافتی</label><input type="number" min="0" step="any" value={fromAmount} onChange={e=>setFromAmount(e.target.value)} required/></div><div><label>نرخ تبدیل</label><input type="number" min="0" step="any" value={rate} onChange={e=>setRate(e.target.value)} required/></div></div>
+   </>}
+   {error&&<div className="auth-error" role="alert">{error}</div>}
+   <div className="modal-actions"><button type="button" className="btn secondary" onClick={onClose} disabled={busy}>انصراف</button><button className="btn primary" disabled={busy||loading||!branches.length}>{busy?"در حال ثبت…":"ثبت پیش‌نویس معامله"}</button></div>
+  </form>
+ </div>;
 }
 
 function OrganizationSetup({onCreated}){
