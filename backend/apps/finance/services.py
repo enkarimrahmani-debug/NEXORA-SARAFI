@@ -42,6 +42,13 @@ def post_journal(*, organization, branch, reference, lines, description="", crea
     """Create an immutable balanced journal; balance is checked per currency."""
     if branch.organization_id != organization.id:
         raise ValueError("Branch does not belong to this organization.")
+    if not branch.is_active:
+        raise ValueError("Cannot post financial entries to an inactive branch.")
+    if source_transaction and (
+        source_transaction.organization_id != organization.id
+        or source_transaction.branch_id != branch.id
+    ):
+        raise ValueError("Source transaction must belong to the journal organization and branch.")
     if not lines or len(lines) < 2:
         raise ValueError("A journal requires at least two entries.")
 
@@ -93,6 +100,8 @@ def post_exchange_transaction(*, transaction_id, organization, user):
     ).get(id=transaction_id, organization=organization)
     if txn.status != ExchangeTransaction.Status.DRAFT:
         raise ValueError("Only draft transactions can be posted.")
+    if not txn.branch.is_active:
+        raise ValueError("Cannot post a transaction for an inactive branch.")
     if not txn.from_cashbox_id or not txn.to_cashbox_id:
         raise ValueError("Both source and destination cashboxes are required before posting.")
     if txn.from_cashbox_id == txn.to_cashbox_id:
