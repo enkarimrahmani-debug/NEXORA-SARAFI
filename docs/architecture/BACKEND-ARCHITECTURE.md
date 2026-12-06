@@ -1560,3 +1560,51 @@ NEXORA will have a dedicated internal company-management workspace for operating
 
 ### Product boundary
 The internal workspace is for NEXORA's own corporate administration. It does not replace the exchange-management product, does not make NEXORA an exchange/remittance operator, and must not blur corporate accounting with customer funds or tenant ledgers. Exact departments, approval limits, payroll rules, accounting policies, and legal requirements remain configurable decisions to validate before launch.
+
+
+## NEXORA Customer Relationship Management (CRM) — Product Decision
+
+NEXORA will include an internal CRM workspace to manage prospective and active exchange organizations as commercial relationships. The CRM is part of NEXORA's corporate operations and is separate from exchange-tenant operational data, the public onboarding application workflow, and the sales-partner/referral program. These areas may exchange approved references through explicit, audited interfaces.
+
+### Lead and organization relationship records
+- Maintain prospect and organization records with business name, authorized business contacts, preferred language, location, source, assigned owner/team, relationship status, and only the minimum necessary contact information.
+- Track lifecycle stages such as new lead, contacted, qualified, demo scheduled, demo completed, proposal sent, negotiation, onboarding/application started, won/activated, lost, disqualified, and archived.
+- Link a CRM prospect to a public onboarding application or tenant only through a verified, authorized relationship; do not copy sensitive verification evidence or customer financial data into CRM.
+- Detect likely duplicate organizations and contacts, support controlled merge/reassignment, and preserve attribution and history.
+- Record lead source, campaign, referral partner reference, and attribution disputes without allowing CRM users to alter the authoritative referral commission ledger.
+
+### Communication and activity history
+- Record calls, emails, messages, meetings, product demonstrations, notes, follow-up tasks, proposals, and decisions with timestamps and responsible staff.
+- Support scheduled follow-ups, reminders, overdue activity alerts, meeting calendars, and task assignment to authorized sales/onboarding staff.
+- Provide reusable communication templates in Dari, Pashto, and English, subject to review and approved claims.
+- Integrations with email, telephony, messaging, calendars, or external CRM services are optional and provider-abstracted; require explicit configuration, appropriate consent, and privacy/security review.
+- Do not store passwords, OTPs, payment credentials, private keys, or unnecessary identity/financial documents in CRM notes or attachments.
+
+### Sales pipeline, proposals, and contracts
+- Provide configurable sales pipelines, stage transition rules, probability/forecast fields where useful, expected close dates, product interest, requested deployment model, and next action.
+- Manage quotations, proposals, demo outcomes, pricing approvals, negotiation history, and approved product/package information.
+- Keep pricing and commercial promises tied to approved plan/catalog versions; sales staff cannot invent discounts, legal guarantees, or unsupported product capabilities.
+- When a prospect converts, hand off to the controlled organization registration, verification, subscription, and tenant provisioning workflow; CRM stage changes must not activate a tenant or license by themselves.
+- Link signed agreements and amendments to the contract/document management domain with versioning and access controls.
+
+### Customer success and account management
+- Maintain account ownership, relationship contacts, onboarding milestones, training status, support escalation references, renewal dates, and customer feedback for active exchange organizations.
+- Show only approved subscription and service-health summaries; do not expose tenant financial transactions, Tazkira/KYC documents, or private operational records to CRM users by default.
+- Track renewal and follow-up tasks, customer satisfaction feedback, product requests, and relationship risks with appropriate access restrictions.
+- Keep support tickets in the support system as authoritative records; CRM may show permitted references and summary status rather than duplicating sensitive ticket contents.
+
+### Dashboards and reporting
+- Provide role-scoped dashboards for leads by stage/source/owner, conversion rates, sales cycle duration, demo and follow-up activity, proposal outcomes, renewals, and customer relationship health.
+- Support filters by date, owner, team, territory, language, product/package, and source.
+- Distinguish actual collected revenue from pipeline estimates and proposed contract values; do not report forecasts as realized financial results.
+- Apply CRM permissions to search, exports, dashboards, and drill-downs; audit sensitive exports and bulk data access.
+
+### Roles, security, privacy, and audit
+- Define granular roles for sales representatives, sales managers, onboarding staff, customer success, finance reviewers, and platform administrators.
+- Restrict each user to assigned records, teams, territories, and permitted fields; enforce all access server-side.
+- Apply MFA to privileged roles, secure sessions, rate limits, encryption in transit and at rest, and tamper-evident audit events for access, changes, reassignment, merges, exports, and integrations.
+- Collect and retain contact data lawfully, provide appropriate privacy notices, honor retention/deletion and objection requirements, and define access to archived/lost prospects.
+- Apply consent and opt-out controls for marketing communications; do not send bulk campaigns or share prospect information with partners without an approved lawful basis and policy.
+- Keep CRM, partner/referral, public onboarding, subscription billing, support, NEXORA corporate accounting, and exchange tenant financial data logically separated; integrations must be explicit, permission-filtered, and audited.
+
+CRM fields, pipeline stages, sales ownership rules, retention periods, communication integrations, and conversion metrics remain configurable decisions to validate before launch.
