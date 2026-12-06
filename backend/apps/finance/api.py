@@ -1,0 +1,201 @@
+from decimal import Decimal, InvalidOperation
+from django.utils.dateparse import parse_datetime
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+
+from apps.accounts.permissions import active_membership, can_access_branch, has_permission
+from apps.branches.models import Branch
+from apps.finance.models import Currency, ExchangeRate, Customer, Cashbox, ExchangeTransaction
+
+
+def _membership(request, organization_id, permission):
+    membership = active_membership(request.user, organization_id)
+    if membership is None or not has_permission(request.user, organization_id, permission):
+        return None
+    return membership
+
+
+def _decimal(value, field):
+    try:
+        result = Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError):
+        raise ValueError(f"{field} must be a valid number.")
+    if not result.is_finite() or result <= 0:
+        raise ValueError(f"{field} must be greater than zero.")
+    return result
+
+
+def _branch_for(membership, branch_id):
+    branch = Branch.objects.filter(
+        id=branch_id, organization_id=membership.organization_id, is_active=True
+    ).first()
+    if branch is None or not can_access_branch(membership, branch):
+        return None
+    return branch
+
+
+@api_view(["GET", "POST"])
+@permission_classes([IsAuthenticated])
+def customers_api(request, organization_id):
+    permission = "customers.view" if request.method == "GET" else "customers.manage"
+    membership = _membership(request, organization_id, permission)
+    if membership is None:
+        return Response({"detail": "Customer access denied."}, status=403)
+    if request.method == "GET":
+        qs = Customer.objects.filter(organization_id=organization_id)
+        term = request.query_params.get("q", "").strip()
+        if term:
+            from django.db.models import Q
+            qs = qs.filter(Q(full_name__icontains=term) | Q(phone__icontains=term) | Q(customer_no__icontains=term))
+        return Response({"customers": [{
+            "id": str(c.id), "customer_no": c.customer_no, "full_name": c.full_name,
+            "phone": c.phone, "national_id": c.national_id, "address": c.address,
+            "status": c.status, "created_at": c.created_at,
+        } for c in qs[:250]]})
+    data = request.data
+    required = ("customer_no", "full_name")
+    if any(not isinstance(data.get(k), str) or not data.get(k).strip() for k in required):
+        return Response({"detail": "customer_no and full_name are required."}, status=400)
+    if Customer.objects.filter(organization_id=organization_id, customer_no=data["customer_no"].strip()).exists():
+        return Response({"detail": "Customer number already exists."}, status=409)
+    customer = Customer.objects.create(
+        organization_id=organization_id, customer_no=data["customer_no"].strip(),
+        full_name=data["full_name"].strip(), phone=str(data.get("phone", "")).strip(),
+        national_id=str(data.get("national_id", "")).strip(), address=str(data.get("address", "")).strip(),
+    )
+    return Response({"id": str(customer.id), "customer_no": customer.customer_no, "full_name": customer.full_name}, status=201)
+
+
+@api_view(["GET", "POST"])
+@permission_classes([IsAuthenticated])
+def exchange_rates_api(request, organization_id):
+    permission = "rates.view" if request.method == "GET" else "rates.manage"
+    membership = _membership(request, organization_id, permission)
+    if membership is None:
+        return Response({"detail": "Exchange-rate access denied."}, status=403)
+    if request.method == "GET":
+        qs = ExchangeRate.objects.filter(organization_id=organization_id, is_active=True).select_related("branch", "base_currency", "quote_currency")
+        branch_id = request.query_params.get("branch_id")
+        if branch_id:
+            branch = _branch_for(membership, branch_id)
+            if branch is None:
+                return Response({"detail": "Branch access denied."}, status=403)
+            qs = qs.filter(branch__in=[branch, None])
+        elif not membership.is_primary_admin:
+            allowed = membership.branch_access.values_list("branch_id", flat=True)
+            qs = qs.filter(branch__isnull=True) | qs.filter(branch_id__in=allowed)
+        return Response({"rates": [{
+            "id": str(r.id), "branch_id": str(r.branch_id) if r.branch_id else None,
+            "base_currency": r.base_currency_id, "quote_currency": r.quote_currency_id,
+            "buy_rate": str(r.buy_rate), "sell_rate": str(r.sell_rate),
+            "effective_at": r.effective_at,
+        } for r in qs.order_by("-effective_at")[:250]]})
+    data = request.data
+    branch = None
+    if data.get("branch_id"):
+        branch = _branch_for(membership, data["branch_id"])
+        if branch is None:
+            return Response({"detail": "Branch access denied."}, status=403)
+    base = Currency.objects.filter(code=str(data.get("base_currency", "")).upper(), is_active=True).first()
+    quote = Currency.objects.filter(code=str(data.get("quote_currency", "")).upper(), is_active=True).first()
+    if not base or not quote or base.pk == quote.pk:
+        return Response({"detail": "Two different active currencies are required."}, status=400)
+    effective_at = parse_datetime(str(data.get("effective_at", "")))
+    if effective_at is None:
+        return Response({"detail": "effective_at must be an ISO datetime."}, status=400)
+    try:
+        buy = _decimal(data.get("buy_rate"), "buy_rate")
+        sell = _decimal(data.get("sell_rate"), "sell_rate")
+    except ValueError as exc:
+        return Response({"detail": str(exc)}, status=400)
+    rate = ExchangeRate.objects.create(
+        organization_id=organization_id, branch=branch, base_currency=base, quote_currency=quote,
+        buy_rate=buy, sell_rate=sell, effective_at=effective_at, created_by=request.user,
+    )
+    return Response({"id": str(rate.id), "buy_rate": str(rate.buy_rate), "sell_rate": str(rate.sell_rate)}, status=201)
+
+
+@api_view(["GET", "POST"])
+@permission_classes([IsAuthenticated])
+def cashboxes_api(request, organization_id):
+    permission = "cashboxes.view" if request.method == "GET" else "cashboxes.manage"
+    membership = _membership(request, organization_id, permission)
+    if membership is None:
+        return Response({"detail": "Cashbox access denied."}, status=403)
+    if request.method == "GET":
+        qs = Cashbox.objects.filter(organization_id=organization_id).select_related("branch", "currency")
+        if not membership.is_primary_admin:
+            qs = qs.filter(branch_id__in=membership.branch_access.values_list("branch_id", flat=True))
+        return Response({"cashboxes": [{
+            "id": str(c.id), "branch_id": str(c.branch_id), "code": c.code, "name": c.name,
+            "currency": c.currency_id, "is_active": c.is_active,
+        } for c in qs]})
+    data = request.data
+    branch = _branch_for(membership, data.get("branch_id"))
+    currency = Currency.objects.filter(code=str(data.get("currency", "")).upper(), is_active=True).first()
+    code, name = data.get("code"), data.get("name")
+    if branch is None or currency is None or not isinstance(code, str) or not code.strip() or not isinstance(name, str) or not name.strip():
+        return Response({"detail": "Accessible branch, active currency, code and name are required."}, status=400)
+    if Cashbox.objects.filter(organization_id=organization_id, code=code.strip()).exists():
+        return Response({"detail": "Cashbox code already exists."}, status=409)
+    cashbox = Cashbox.objects.create(organization_id=organization_id, branch=branch, currency=currency, code=code.strip(), name=name.strip())
+    return Response({"id": str(cashbox.id), "code": cashbox.code, "name": cashbox.name}, status=201)
+
+
+@api_view(["GET", "POST"])
+@permission_classes([IsAuthenticated])
+def exchange_transactions_api(request, organization_id):
+    permission = "transactions.view" if request.method == "GET" else "transactions.create"
+    membership = _membership(request, organization_id, permission)
+    if membership is None:
+        return Response({"detail": "Transaction access denied."}, status=403)
+    if request.method == "GET":
+        qs = ExchangeTransaction.objects.filter(organization_id=organization_id).select_related("branch", "customer", "from_currency", "to_currency")
+        if not membership.is_primary_admin:
+            qs = qs.filter(branch_id__in=membership.branch_access.values_list("branch_id", flat=True))
+        branch_id = request.query_params.get("branch_id")
+        if branch_id:
+            branch = _branch_for(membership, branch_id)
+            if branch is None:
+                return Response({"detail": "Branch access denied."}, status=403)
+            qs = qs.filter(branch=branch)
+        return Response({"transactions": [{
+            "id": str(t.id), "reference": t.reference, "kind": t.kind, "status": t.status,
+            "branch_id": str(t.branch_id), "customer_id": str(t.customer_id) if t.customer_id else None,
+            "from_currency": t.from_currency_id, "to_currency": t.to_currency_id,
+            "from_amount": str(t.from_amount), "rate": str(t.rate), "to_amount": str(t.to_amount),
+            "created_at": t.created_at,
+        } for t in qs[:250]]})
+    data = request.data
+    branch = _branch_for(membership, data.get("branch_id"))
+    kind = data.get("kind")
+    if branch is None or kind not in ExchangeTransaction.Kind.values:
+        return Response({"detail": "Accessible branch and valid transaction kind are required."}, status=400)
+    from_currency = Currency.objects.filter(code=str(data.get("from_currency", "")).upper(), is_active=True).first()
+    to_currency = Currency.objects.filter(code=str(data.get("to_currency", "")).upper(), is_active=True).first()
+    if not from_currency or not to_currency or from_currency.pk == to_currency.pk:
+        return Response({"detail": "Two different active currencies are required."}, status=400)
+    customer = None
+    if data.get("customer_id"):
+        customer = Customer.objects.filter(id=data["customer_id"], organization_id=organization_id, status=Customer.Status.ACTIVE).first()
+        if customer is None:
+            return Response({"detail": "Customer not found in this organization."}, status=404)
+    reference = str(data.get("reference", "")).strip()
+    if not reference:
+        return Response({"detail": "reference is required."}, status=400)
+    if ExchangeTransaction.objects.filter(organization_id=organization_id, reference=reference).exists():
+        return Response({"detail": "Transaction reference already exists."}, status=409)
+    try:
+        from_amount = _decimal(data.get("from_amount"), "from_amount")
+        rate = _decimal(data.get("rate"), "rate")
+        to_amount = _decimal(data.get("to_amount"), "to_amount")
+    except ValueError as exc:
+        return Response({"detail": str(exc)}, status=400)
+    txn = ExchangeTransaction.objects.create(
+        organization_id=organization_id, branch=branch, reference=reference, kind=kind,
+        customer=customer, from_currency=from_currency, to_currency=to_currency,
+        from_amount=from_amount, rate=rate, to_amount=to_amount,
+        created_by=request.user, status=ExchangeTransaction.Status.DRAFT,
+    )
+    return Response({"id": str(txn.id), "reference": txn.reference, "status": txn.status}, status=201)
