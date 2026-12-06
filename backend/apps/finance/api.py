@@ -499,3 +499,63 @@ def transaction_summary_api(request, organization_id):
         } for item in groups],
         "filters": {"branch_id": branch_id, "from_date": start_text, "to_date": end_text},
     })
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def dashboard_api(request, organization_id):
+    membership = _membership(request, organization_id, "dashboard.view")
+    if membership is None:
+        return Response({"detail": "Dashboard access denied."}, status=403)
+    from django.utils import timezone
+    from django.db.models import Count
+    today = timezone.localdate()
+    transactions = ExchangeTransaction.objects.filter(organization_id=organization_id)
+    cashboxes = Cashbox.objects.filter(organization_id=organization_id, is_active=True)
+    customers = Customer.objects.filter(organization_id=organization_id, status=Customer.Status.ACTIVE)
+    rates = ExchangeRate.objects.filter(organization_id=organization_id, is_active=True)
+    if not membership.is_primary_admin:
+        allowed = membership.branch_access.values_list("branch_id", flat=True)
+        transactions = transactions.filter(branch_id__in=allowed)
+        cashboxes = cashboxes.filter(branch_id__in=allowed)
+        rates = rates.filter(Q(branch__isnull=True) | Q(branch_id__in=allowed))
+    branch_id = request.query_params.get("branch_id")
+    if branch_id:
+        branch = _branch_for(membership, branch_id)
+        if branch is None:
+            return Response({"detail": "Branch access denied."}, status=403)
+        transactions = transactions.filter(branch=branch)
+        cashboxes = cashboxes.filter(branch=branch)
+        rates = rates.filter(Q(branch__isnull=True) | Q(branch=branch))
+        customers = customers  # Customers are organization-wide.
+    recent = transactions.select_related("from_currency", "to_currency", "branch").order_by("-created_at")[:10]
+    summary = transactions.aggregate(
+        total=Count("id"),
+        posted=Count("id", filter=Q(status=ExchangeTransaction.Status.POSTED)),
+        drafts=Count("id", filter=Q(status=ExchangeTransaction.Status.DRAFT)),
+        today=Count("id", filter=Q(created_at__date=today)),
+    )
+    latest_rates = rates.select_related("base_currency", "quote_currency").order_by("-effective_at")[:8]
+    return Response({
+        "summary": {
+            "transactions_total": summary["total"],
+            "transactions_posted": summary["posted"],
+            "transactions_draft": summary["drafts"],
+            "transactions_today": summary["today"],
+            "active_customers": customers.count(),
+            "active_cashboxes": cashboxes.count(),
+        },
+        "recent_transactions": [{
+            "id": str(item.id), "reference": item.reference, "kind": item.kind,
+            "status": item.status, "branch": item.branch.name,
+            "from_amount": str(item.from_amount), "from_currency": item.from_currency_id,
+            "to_amount": str(item.to_amount), "to_currency": item.to_currency_id,
+            "created_at": item.created_at,
+        } for item in recent],
+        "latest_rates": [{
+            "id": str(item.id), "branch_id": str(item.branch_id) if item.branch_id else None,
+            "base_currency": item.base_currency_id, "quote_currency": item.quote_currency_id,
+            "buy_rate": str(item.buy_rate), "sell_rate": str(item.sell_rate),
+            "effective_at": item.effective_at,
+        } for item in latest_rates],
+    })
