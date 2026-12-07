@@ -150,6 +150,49 @@ class FinanceAPITests(TestCase):
         self.assertEqual(saved.from_cashbox_id, self.usd_cashbox.id)
         self.assertEqual(saved.to_cashbox_id, self.afn_cashbox.id)
 
+    def test_transaction_rejects_unknown_fields_and_invalid_reference(self):
+        self.client.force_authenticate(self.admin)
+        url = f"/api/organizations/{self.org.id}/transactions/"
+        payload = {
+            "branch_id": str(self.branch.id), "reference": "TX-STRICT-1", "kind": "buy",
+            "from_currency": "USD", "to_currency": "AFN",
+            "from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(self.afn_cashbox.id),
+            "from_amount": "10", "rate": "70", "to_amount": "700",
+        }
+        unknown = self.client.post(url, {**payload, "status": "posted"}, format="json")
+        self.assertEqual(unknown.status_code, 400)
+        too_long = self.client.post(url, {**payload, "reference": "X" * 51}, format="json")
+        self.assertEqual(too_long.status_code, 400)
+        non_text = self.client.post(url, {**payload, "reference": 123}, format="json")
+        self.assertEqual(non_text.status_code, 400)
+
+    def test_transaction_rejects_malformed_branch_and_cashbox_ids(self):
+        self.client.force_authenticate(self.admin)
+        url = f"/api/organizations/{self.org.id}/transactions/"
+        payload = {
+            "branch_id": "not-a-uuid", "reference": "TX-BAD-ID", "kind": "buy",
+            "from_currency": "USD", "to_currency": "AFN",
+            "from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(self.afn_cashbox.id),
+            "from_amount": "10", "rate": "70", "to_amount": "700",
+        }
+        bad_branch = self.client.post(url, payload, format="json")
+        self.assertEqual(bad_branch.status_code, 400)
+        payload["branch_id"] = str(self.branch.id)
+        payload["from_cashbox_id"] = "not-a-uuid"
+        bad_cashbox = self.client.post(url, payload, format="json")
+        self.assertEqual(bad_cashbox.status_code, 400)
+
+    def test_transaction_rejects_malformed_customer_id_without_server_error(self):
+        self.client.force_authenticate(self.admin)
+        url = f"/api/organizations/{self.org.id}/transactions/"
+        response = self.client.post(url, {
+            "branch_id": str(self.branch.id), "reference": "TX-BAD-CUSTOMER", "kind": "buy",
+            "from_currency": "USD", "to_currency": "AFN",
+            "from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(self.afn_cashbox.id),
+            "customer_id": "not-a-uuid", "from_amount": "10", "rate": "70", "to_amount": "700",
+        }, format="json")
+        self.assertEqual(response.status_code, 404)
+
     def test_foreign_branch_cannot_be_used_for_cashbox(self):
         self.client.force_authenticate(self.admin)
         response = self.client.post(f"/api/organizations/{self.org.id}/cashboxes/", {
