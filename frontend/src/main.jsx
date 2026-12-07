@@ -128,6 +128,7 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
  const [showCustomerCreate,setShowCustomerCreate]=useState(false);
  const [showCashboxTransfer,setShowCashboxTransfer]=useState(false);
  const [showRemittanceCreate,setShowRemittanceCreate]=useState(false);
+ const [showAgentCreate,setShowAgentCreate]=useState(false);
  const [auditCursor,setAuditCursor]=useState(null);
  const [auditHasMore,setAuditHasMore]=useState(false);
  const [auditLoadingMore,setAuditLoadingMore]=useState(false);
@@ -316,7 +317,7 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
  return <div className="module-content">
   <div className="module-intro"><div className="module-icon">{icon}</div><div><h2>{nav.flatMap(g=>g.items).find(i=>i[0]===page)?.[2]}</h2><p>{data.desc}</p></div></div>
   <div className="stats module-stats"><Stat icon="▤" label="تعداد موارد" value={String(activeRows.length).padStart(2,"0")} suffix="مورد" trend={loading?"در حال دریافت":remote?"زنده":"—"} sub={remote?"دریافت‌شده از API":"هنوز داده‌ای برای نمایش موجود نیست"}/><Stat icon="◷" label="وضعیت اتصال" value={loading?"…":remote?"API":"—"} suffix="" trend={error?"خطا":remote?"متصل":"بدون اتصال"} sub={error||"فقط اطلاعات دریافت‌شده از سرور نمایش داده می‌شود"}/><Stat icon="⌂" label="دامنه اطلاعات" value="سازمانی" suffix="" trend="چندشعبه‌ای" sub="با جداسازی دسترسی شعبه‌ها"/></div>
-  <section className="panel"><div className="panel-head"><div><h3>فهرست {nav.flatMap(g=>g.items).find(i=>i[0]===page)?.[2]}</h3><p>{loading?"در حال دریافت اطلاعات از سرور…":error|| (remote?"اطلاعات واقعی از پایگاه داده سازمان":"این بخش هنوز به API وصل نشده است؛ داده نمونه نمایش داده نمی‌شود.")}</p></div><div className="table-tools">{page==="reports"&&<><input aria-label="از تاریخ" type="date" value={fromDate} onChange={e=>setFromDate(e.target.value)}/><input aria-label="تا تاریخ" type="date" value={toDate} onChange={e=>setToDate(e.target.value)}/></>}{data.search&&<input placeholder={data.search} value={query} onChange={e=>setQuery(e.target.value)}/>}{page==="cash"&&<button className="table-action" onClick={()=>setShowCashboxTransfer(true)}>انتقال داخلی وجه</button>}{page==="customers"&&<button className="table-action" onClick={()=>setShowCustomerCreate(true)}>ثبت مشتری جدید</button>}{page==="staff"&&<button className="table-action" onClick={()=>setShowRoleCreate(true)}>ایجاد نقش جدید</button>}{page==="remittances"&&<button className="table-action" onClick={()=>setShowRemittanceCreate(true)}>ثبت حواله جدید</button>}<select value={filter} onChange={e=>setFilter(e.target.value)}><option>همه</option><option>فعال</option><option>ثبت‌شده</option><option>پیش‌نویس</option><option>تعلیق‌شده</option><option>برگشت‌شده</option></select></div></div>
+  <section className="panel"><div className="panel-head"><div><h3>فهرست {nav.flatMap(g=>g.items).find(i=>i[0]===page)?.[2]}</h3><p>{loading?"در حال دریافت اطلاعات از سرور…":error|| (remote?"اطلاعات واقعی از پایگاه داده سازمان":"این بخش هنوز به API وصل نشده است؛ داده نمونه نمایش داده نمی‌شود.")}</p></div><div className="table-tools">{page==="reports"&&<><input aria-label="از تاریخ" type="date" value={fromDate} onChange={e=>setFromDate(e.target.value)}/><input aria-label="تا تاریخ" type="date" value={toDate} onChange={e=>setToDate(e.target.value)}/></>}{data.search&&<input placeholder={data.search} value={query} onChange={e=>setQuery(e.target.value)}/>}{page==="cash"&&<button className="table-action" onClick={()=>setShowCashboxTransfer(true)}>انتقال داخلی وجه</button>}{page==="customers"&&<button className="table-action" onClick={()=>setShowCustomerCreate(true)}>ثبت مشتری جدید</button>}{page==="staff"&&<button className="table-action" onClick={()=>setShowRoleCreate(true)}>ایجاد نقش جدید</button>}{page==="remittances"&&<button className="table-action" onClick={()=>setShowRemittanceCreate(true)}>ثبت حواله جدید</button>}{page==="agents"&&<button className="table-action" onClick={()=>setShowAgentCreate(true)}>ثبت نماینده جدید</button>}<select value={filter} onChange={e=>setFilter(e.target.value)}><option>همه</option><option>فعال</option><option>ثبت‌شده</option><option>پیش‌نویس</option><option>تعلیق‌شده</option><option>برگشت‌شده</option></select></div></div>
   <div className="table-wrap"><table><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((row,i)=><tr key={row._id||i}>{row.map((v,j)=><td key={j}>{j===row.length-1?<span className={["فعال","ثبت‌شده","متوازن"].includes(v)?"pill done":"pill pending"}>{v}</span>:<b className={j===0?"mono":""}>{v}</b>}</td>)}{page==="transactions"&&<td>{row._status==="draft"?<button className="table-action" onClick={()=>transactionAction(row,"post")}>ثبت نهایی</button>:row._status==="posted"?<button className="table-action danger" onClick={()=>transactionAction(row,"reverse")}>برگشت</button>:<span>—</span>}</td>}{page==="customers"&&<td><button className="table-action" onClick={()=>setCustomerTarget(row._customer)}>ویرایش</button></td>}{page==="staff"&&<td>{!row._isPrimaryAdmin&&row._status==="active"&&<button className="table-action" onClick={()=>setAccessTarget({id:row._membershipId,roleIds:row._roleIds,branchIds:row._branchIds})}>مدیریت دسترسی</button>}{!row._isPrimaryAdmin&&<button className={row._status==="active"?"table-action danger":"table-action"} onClick={()=>memberStatusAction(row,row._status==="active"?"suspended":"active")}>{row._status==="active"?"تعلیق":"فعال‌سازی"}</button>}</td>}{page==="remittances"&&<td>{row._status==="pending"?<button className="table-action" onClick={()=>remittanceAction(row,"approve")}>تأیید حواله</button>:row._status==="approved"?<button className="table-action" onClick={()=>remittanceAction(row,"pay")}>پرداخت حواله</button>:<span>—</span>}</td>}</tr>)}</tbody></table>{!rows.length&&<div className="empty">{loading?"در حال دریافت…":"موردی با این مشخصات پیدا نشد."}</div>}</div>
   {page==="audit"&&auditHasMore&&<div className="table-footer"><button className="table-action" onClick={loadMoreAudit} disabled={auditLoadingMore}>{auditLoadingMore?"در حال دریافت…":"بارگذاری رویدادهای بیشتر"}</button></div>}
   <div className="module-note">{error?"دریافت اطلاعات با خطا روبه‌رو شد.":remote?"این اطلاعات از API دریافت شده و بر اساس دسترسی سازمان و شعبه محدود شده است.":"این بخش هنوز به API کامل متصل نشده است."}</div></section>
@@ -326,6 +327,7 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
   {showCustomerCreate&&<CustomerCreateModal organization={organization} onClose={()=>setShowCustomerCreate(false)} onCreated={()=>{setShowCustomerCreate(false);onRefresh();notify("مشتری جدید ثبت شد.");}}/>}
   {showRoleCreate&&<RoleCreateModal organization={organization} onClose={()=>setShowRoleCreate(false)} onCreated={()=>{setShowRoleCreate(false);onRefresh();notify("نقش جدید ایجاد شد.");}}/>}
   {showRemittanceCreate&&<RemittanceCreateModal organization={organization} onClose={()=>setShowRemittanceCreate(false)} onCreated={()=>{setShowRemittanceCreate(false);onRefresh();notify("حواله در انتظار تأیید ثبت شد.");}}/>}
+  {showAgentCreate&&<AgentCreateModal organization={organization} onClose={()=>setShowAgentCreate(false)} onCreated={()=>{setShowAgentCreate(false);onRefresh();notify("نماینده جدید ثبت شد.");}}/>}
   <div className="module-shortcuts"><button className="btn secondary" onClick={exportCurrentRows} disabled={loading||!!error||!rows.length}>دریافت خروجی CSV</button></div>
  </div>
 }
@@ -344,6 +346,48 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
 
 
 
+
+
+function AgentCreateModal({organization,onClose,onCreated}){
+ const [branches,setBranches]=useState([]);
+ const [branchId,setBranchId]=useState("");
+ const [code,setCode]=useState("");
+ const [name,setName]=useState("");
+ const [phone,setPhone]=useState("");
+ const [address,setAddress]=useState("");
+ const [loading,setLoading]=useState(true);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState("");
+ React.useEffect(()=>{
+  let active=true;
+  fetch(`/api/organizations/${organization.id}/branches/`,{credentials:"same-origin"})
+   .then(async response=>{const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.detail||"دریافت شعبه‌ها ناموفق بود.");return data;})
+   .then(data=>{if(active){setBranches(data.branches||[]);setBranchId(data.branches?.[0]?.id||"");}})
+   .catch(err=>{if(active)setError(err.message||"خطا در دریافت شعبه‌ها.");})
+   .finally(()=>{if(active)setLoading(false);});
+  return ()=>{active=false;};
+ },[organization?.id]);
+ async function submit(event){
+  event.preventDefault();setBusy(true);setError("");
+  try{
+   const csrfResponse=await fetch("/api/auth/csrf/",{credentials:"same-origin"});const csrf=await csrfResponse.json();
+   const response=await fetch(`/api/organizations/${organization.id}/agents/`,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRFToken":csrf.csrfToken},body:JSON.stringify({branch_id:branchId,code,name,phone,address})});
+   const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.detail||"ثبت نماینده ناموفق بود.");onCreated(data);
+  }catch(err){setError(err.message||"خطا در ثبت نماینده.");}
+  finally{setBusy(false);}
+ }
+ return <div className="modal-backdrop" onMouseDown={event=>event.target===event.currentTarget&&!busy&&onClose()}>
+  <form className="modal" onSubmit={submit}>
+   <div className="modal-head"><div><h2>ثبت نماینده جدید</h2><p>نماینده به یک شعبه از همین سازمان متصل می‌شود.</p></div><button type="button" className="icon-btn" onClick={onClose}>×</button></div>
+   {loading?<p>در حال دریافت شعبه‌ها…</p>:<>
+    <div className="form-grid"><div><label>کد نماینده</label><input value={code} onChange={event=>setCode(event.target.value)} maxLength={30} required/></div><div><label>نام نماینده</label><input value={name} onChange={event=>setName(event.target.value)} maxLength={180} required/></div><div><label>شعبه</label><select value={branchId} onChange={event=>setBranchId(event.target.value)} required>{branches.map(branch=><option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></div><div><label>شماره تماس</label><input value={phone} onChange={event=>setPhone(event.target.value)} maxLength={40}/></div></div>
+    <label>نشانی</label><input value={address} onChange={event=>setAddress(event.target.value)}/>
+   </>}
+   {error&&<div className="auth-error" role="alert">{error}</div>}
+   <div className="modal-actions"><button type="button" className="btn secondary" onClick={onClose} disabled={busy}>انصراف</button><button className="btn primary" disabled={busy||loading||!branchId||!code.trim()||!name.trim()}>{busy?"در حال ثبت…":"ثبت نماینده"}</button></div>
+  </form>
+ </div>;
+}
 
 function RemittanceCreateModal({organization,onClose,onCreated}){
  const [branches,setBranches]=useState([]);
