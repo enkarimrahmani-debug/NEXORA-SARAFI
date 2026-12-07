@@ -1,6 +1,7 @@
 from decimal import Decimal
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.utils import timezone
 from rest_framework.test import APIClient
 from apps.organizations.models import Organization, OrganizationMembership
 from apps.branches.models import Branch, UserBranchAccess
@@ -1014,7 +1015,7 @@ class BankReconciliationAPITests(TestCase):
     def _create(self, statement_balance="0"):
         return self.client.post(self.base, {
             "bank_account_id": str(self.bank.id),
-            "statement_date": __import__("django.utils.timezone", fromlist=["localdate"]).localdate().isoformat(),
+            "statement_date": timezone.localdate().isoformat(),
             "statement_balance": statement_balance,
             "note": "Monthly statement",
         }, format="json")
