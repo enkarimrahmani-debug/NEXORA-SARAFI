@@ -632,3 +632,51 @@ class FinanceAPITests(TestCase):
             "to_cashbox_id": str(self.usd_cashbox.id), "amount": "10",
         }, format="json")
         self.assertEqual(different_currency.status_code, 400)
+
+
+    def test_accounting_journal_register_lists_posted_documents_and_entry_details(self):
+        from apps.finance.models import LedgerJournal
+        post_journal(
+            organization=self.org, branch=self.branch, reference="JOURNAL-REGISTER-001",
+            description="Register test document", created_by=self.admin,
+            lines=[
+                {"account_code": "CASHBOX:REGISTER", "currency": self.usd, "debit": "25", "credit": "0"},
+                {"account_code": "TEST_CLEARING", "currency": self.usd, "debit": "0", "credit": "25"},
+            ],
+        )
+        self.client.force_authenticate(self.admin)
+        response = self.client.get(f"/api/organizations/{self.org.id}/accounting/journals/?q=JOURNAL-REGISTER")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["pagination"]["total"], 1)
+        journal = response.data["journals"][0]
+        self.assertEqual(journal["reference"], "JOURNAL-REGISTER-001")
+        self.assertEqual(journal["status"], LedgerJournal.Status.POSTED)
+        self.assertEqual(len(journal["entries"]), 2)
+        self.assertEqual(journal["entries"][0]["currency"], "USD")
+        self.assertEqual(journal["created_by"], self.admin.username)
+
+    def test_accounting_journal_register_scopes_branch_and_rejects_invalid_dates(self):
+        second = Branch.objects.create(organization=self.org, name="Second Register", code="REG-SECOND")
+        post_journal(
+            organization=self.org, branch=self.branch, reference="JOURNAL-MAIN-001",
+            lines=[
+                {"account_code": "MAIN_DEBIT", "currency": self.usd, "debit": "10", "credit": "0"},
+                {"account_code": "MAIN_CREDIT", "currency": self.usd, "debit": "0", "credit": "10"},
+            ],
+        )
+        post_journal(
+            organization=self.org, branch=second, reference="JOURNAL-SECOND-001",
+            lines=[
+                {"account_code": "SECOND_DEBIT", "currency": self.usd, "debit": "20", "credit": "0"},
+                {"account_code": "SECOND_CREDIT", "currency": self.usd, "debit": "0", "credit": "20"},
+            ],
+        )
+        self.client.force_authenticate(self.admin)
+        base = f"/api/organizations/{self.org.id}/accounting/journals/"
+        scoped = self.client.get(base, {"branch_id": str(self.branch.id)})
+        self.assertEqual(scoped.status_code, 200)
+        self.assertEqual([item["reference"] for item in scoped.data["journals"]], ["JOURNAL-MAIN-001"])
+        invalid = self.client.get(base, {"from_date": "07-12-2026"})
+        self.assertEqual(invalid.status_code, 400)
+        reversed_range = self.client.get(base, {"from_date": "2026-12-08", "to_date": "2026-12-01"})
+        self.assertEqual(reversed_range.status_code, 400)
