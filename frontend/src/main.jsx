@@ -155,7 +155,7 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
    return result;
   };
   const date=(value)=>value?new Date(value).toLocaleDateString("fa-AF"):"—";
-  const status=(value)=>value==="active"?"فعال":value==="posted"?"ثبت‌شده":value==="reversed"?"برگشت‌شده":value==="draft"?"پیش‌نویس":value==="suspended"?"تعلیق‌شده":value==="approved"?"تأییدشده":value==="pending"?"در انتظار تأیید":value;
+  const status=(value)=>value==="active"?"فعال":value==="posted"?"ثبت‌شده":value==="reversed"?"برگشت‌شده":value==="draft"?"پیش‌نویس":value==="suspended"?"تعلیق‌شده":value==="approved"?"تأییدشده":value==="pending"?"در انتظار تأیید":value==="pending_approval"?"در انتظار تأیید مدیر":value==="closed"?"بسته‌شده":value==="open"?"باز":value;
   (async()=>{
    try{
     let result;
