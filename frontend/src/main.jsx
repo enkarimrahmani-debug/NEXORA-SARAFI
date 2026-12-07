@@ -187,7 +187,7 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
     }else if(page==="audit"){
      const data=await get(base+"/audit-events/?limit=100"+(branchId?"&branch_id="+encodeURIComponent(branchId):""));
      result={headers:["شماره","اقدام","نوع موجودیت","شناسه","کاربر","زمان","سلامت زنجیره"],rows:(data.events||[]).map(event=>[
-      String(event.sequence),event.action,event.entity_type,event.entity_id||"—",event.actor_username||"سیستم",date(event.created_at),data.integrity?.valid===false?"نیازمند بررسی":"تأییدشده"
+      String(event.sequence),event.action,event.entity_type,event.entity_id||"—",event.actor||"سیستم",date(event.created_at),data.integrity?.valid===false?"نیازمند بررسی":"تأییدشده"
      ])};
     }else if(page==="reports"){
      const reportParams=new URLSearchParams();if(branchId)reportParams.set("branch_id",branchId);if(fromDate)reportParams.set("from_date",fromDate);if(toDate)reportParams.set("to_date",toDate);
