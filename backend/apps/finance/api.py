@@ -1715,6 +1715,8 @@ def cash_vouchers_api(request, organization_id):
     ).first()
     if cashbox is None or not can_access_branch(membership, cashbox.branch):
         return Response({"detail": "Cashbox not found."}, status=404)
+    if amount.adjusted() >= 16:
+        return Response({"detail": "Amount exceeds supported ledger precision."}, status=400)
     quantum = Decimal("1").scaleb(-cashbox.currency.decimal_places)
     if amount != amount.quantize(quantum):
         return Response({"detail": "Amount exceeds currency decimal precision."}, status=400)
