@@ -21,10 +21,9 @@ cd "D:\New folder\NEXORA-SARAFI\backend"
 python -m pip install -r requirements.txt
 ```
 
-در حال حاضر فایل‌های migration برنامه‌های پروژه هنوز در مخزن ثبت نشده‌اند. برای محیط توسعه تازه، یک بار migrationها را بسازید و سپس دیتابیس را آماده کنید:
+فایل‌های migration اولیه اکنون در مخزن ثبت شده‌اند. برای آماده‌سازی دیتابیس فقط migrationهای موجود را اجرا کنید:
 
 ```powershell
-python manage.py makemigrations organizations branches accounts finance
 python manage.py migrate
 python manage.py seed_currencies
 python manage.py check
@@ -97,6 +96,6 @@ npm run build
 
 ## محدودیت‌های نسخه فعلی
 
-حواله، معاشات و منابع انسانی، اپ Android/iOS، همگام‌سازی آفلاین، MFA، دعوت‌نامه ایمیلی و گزارش‌های پیشرفته هنوز تکمیل نشده‌اند. migrationهای تولیدشده نیز فعلاً باید در محیط توسعه ساخته شوند؛ CI آن‌ها را موقتاً هنگام اجرا ایجاد می‌کند.
+حواله، معاشات و منابع انسانی، اپ Android/iOS، همگام‌سازی آفلاین، MFA، دعوت‌نامه ایمیلی و گزارش‌های پیشرفته هنوز تکمیل نشده‌اند. CI بررسی می‌کند که تغییرات مدل بدون فایل migration باقی نمانده باشند.
 
 این نسخه را تا پایان بررسی امنیت، حسابداری و الزامات قانونی برای پول واقعی استفاده نکن.
