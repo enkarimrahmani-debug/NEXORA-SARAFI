@@ -59,15 +59,29 @@ def customers_api(request, organization_id):
             "status": c.status, "created_at": c.created_at,
         } for c in qs[:250]]})
     data = request.data
+    field_limits = {"customer_no": 40, "full_name": 180, "phone": 40, "national_id": 80}
+    allowed = set(field_limits) | {"address"}
+    unknown = sorted(set(data.keys()) - allowed)
+    if unknown:
+        return Response({"detail": "Unknown customer fields.", "fields": unknown}, status=400)
     required = ("customer_no", "full_name")
-    if any(not isinstance(data.get(k), str) or not data.get(k).strip() for k in required):
+    if any(not isinstance(data.get(key), str) or not data.get(key).strip() for key in required):
         return Response({"detail": "customer_no and full_name are required."}, status=400)
-    if Customer.objects.filter(organization_id=organization_id, customer_no=data["customer_no"].strip()).exists():
+    normalized = {}
+    for field in allowed:
+        value = data.get(field, "")
+        if not isinstance(value, str):
+            return Response({"detail": f"{field} must be text."}, status=400)
+        value = value.strip()
+        if field in field_limits and len(value) > field_limits[field]:
+            return Response({"detail": f"{field} exceeds {field_limits[field]} characters."}, status=400)
+        normalized[field] = value
+    if Customer.objects.filter(organization_id=organization_id, customer_no=normalized["customer_no"]).exists():
         return Response({"detail": "Customer number already exists."}, status=409)
     customer = Customer.objects.create(
-        organization_id=organization_id, customer_no=data["customer_no"].strip(),
-        full_name=data["full_name"].strip(), phone=str(data.get("phone", "")).strip(),
-        national_id=str(data.get("national_id", "")).strip(), address=str(data.get("address", "")).strip(),
+        organization_id=organization_id, customer_no=normalized["customer_no"],
+        full_name=normalized["full_name"], phone=normalized["phone"],
+        national_id=normalized["national_id"], address=normalized["address"],
     )
     record_audit_event(
         organization=membership.organization, branch=None, actor=request.user,
