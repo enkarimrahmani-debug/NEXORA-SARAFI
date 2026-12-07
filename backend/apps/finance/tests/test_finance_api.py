@@ -28,7 +28,7 @@ class FinanceAPITests(TestCase):
         post_journal(
             organization=self.org, branch=self.branch, reference="OPEN-AFN-API",
             lines=[
-                {"account_code": f"CASHBOX:{self.box.id}", "currency": self.afn, "debit": "1000", "credit": "0"},
+                {"account_code": f"CASHBOX:{self.afn_cashbox.id}", "currency": self.afn, "debit": "1000", "credit": "0"},
                 {"account_code": "OPENING_BALANCE", "currency": self.afn, "debit": "0", "credit": "1000"},
             ],
         )
@@ -1014,7 +1014,7 @@ class BankReconciliationAPITests(TestCase):
     def _create(self, statement_balance="0"):
         return self.client.post(self.base, {
             "bank_account_id": str(self.bank.id),
-            "statement_date": "2026-12-06",
+            "statement_date": "2026-12-07",
             "statement_balance": statement_balance,
             "note": "Monthly statement",
         }, format="json")
