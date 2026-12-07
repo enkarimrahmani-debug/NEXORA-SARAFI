@@ -7,9 +7,6 @@ const nav = [
   { group: "امور مالی", items: [["cash","▣","صندوق‌ها"],["accounting","▤","حسابداری"],["reports","▥","گزارش‌ها"],["audit","◷","رویدادهای امنیتی"]] },
   { group: "مدیریت", items: [["branches","⌂","شعبه‌ها"],["staff","♧","کارمندان و دسترسی"],["settings","⚙","تنظیمات"]] }
 ];
-const rates = [{c:"USD",n:"دالر آمریکا",buy:"70.10",sell:"70.45",change:"+0.25%"},{c:"EUR",n:"یورو",buy:"75.20",sell:"75.80",change:"+0.12%"},{c:"PKR",n:"کلدار پاکستان",buy:"0.248",sell:"0.253",change:"−0.08%"},{c:"IRR",n:"تومان ایران",buy:"0.00155",sell:"0.00162",change:"+0.03%"}];
-const deals = [{id:"NX-10482",name:"احمد رحیمی",type:"خرید دالر",amount:"2,500 USD",afn:"175,250",time:"۱۰:۴۲ قبل از ظهر",state:"تکمیل‌شده"},{id:"NX-10481",name:"فاطمه محمدی",type:"فروش یورو",amount:"1,200 EUR",afn:"90,960",time:"۱۰:۱۸ قبل از ظهر",state:"تکمیل‌شده"},{id:"NX-10480",name:"محمد نوری",type:"تبدیل ارز",amount:"50,000 PKR",afn:"12,550",time:"۰۹:۵۵ قبل از ظهر",state:"در انتظار"},{id:"NX-10479",name:"عبدالله صافی",type:"خرید دالر",amount:"800 USD",afn:"56,360",time:"۰۹:۲۱ قبل از ظهر",state:"تکمیل‌شده"}];
-const money = (v) => new Intl.NumberFormat("en-US").format(v);
 function DashboardApp({user,onLogout}){
  const [page,setPage]=useState("dashboard"), [dark,setDark]=useState(true), [query,setQuery]=useState(""), [showDeal,setShowDeal]=useState(false), [toast,setToast]=useState("");
  const [showCustomer,setShowCustomer]=useState(false), [showRate,setShowRate]=useState(false), [showCashbox,setShowCashbox]=useState(false), [showBranch,setShowBranch]=useState(false), [showStaff,setShowStaff]=useState(false);
@@ -293,7 +290,7 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
   {showCashboxTransfer&&<CashboxTransferModal organization={organization} onClose={()=>setShowCashboxTransfer(false)} onCreated={()=>{setShowCashboxTransfer(false);onRefresh();notify("انتقال داخلی در دفتر مالی ثبت شد.");}}/>}
   {showCustomerCreate&&<CustomerCreateModal organization={organization} onClose={()=>setShowCustomerCreate(false)} onCreated={()=>{setShowCustomerCreate(false);onRefresh();notify("مشتری جدید ثبت شد.");}}/>}
   {showRoleCreate&&<RoleCreateModal organization={organization} onClose={()=>setShowRoleCreate(false)} onCreated={()=>{setShowRoleCreate(false);onRefresh();notify("نقش جدید ایجاد شد.");}}/>}
-  <div className="module-shortcuts"><button className="btn secondary" onClick={()=>notify("فیلترهای پیشرفته در مرحله بعد اضافه می‌شود.")}>تنظیم فیلترها</button><button className="btn secondary" onClick={exportCurrentRows} disabled={loading||!!error||!rows.length}>دریافت خروجی CSV</button></div>
+  <div className="module-shortcuts"><button className="btn secondary" onClick={exportCurrentRows} disabled={loading||!!error||!rows.length}>دریافت خروجی CSV</button></div>
  </div>
 }
 
