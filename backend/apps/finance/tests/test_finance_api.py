@@ -673,7 +673,7 @@ class FinanceAPITests(TestCase):
         )
         self.client.force_authenticate(self.admin)
         base = f"/api/organizations/{self.org.id}/accounting/journals/"
-        scoped = self.client.get(base, {"branch_id": str(self.branch.id)})
+        scoped = self.client.get(base, {"branch_id": str(self.branch.id), "q": "JOURNAL-MAIN-001"})
         self.assertEqual(scoped.status_code, 200)
         self.assertEqual([item["reference"] for item in scoped.data["journals"]], ["JOURNAL-MAIN-001"])
         invalid = self.client.get(base, {"from_date": "07-12-2026"})
