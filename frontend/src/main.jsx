@@ -123,6 +123,7 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
  const [loading,setLoading]=useState(false);
  const [error,setError]=useState("");
  const [accessTarget,setAccessTarget]=useState(null);
+ const [customerTarget,setCustomerTarget]=useState(null);
  const [showRoleCreate,setShowRoleCreate]=useState(false);
  const [showCustomerCreate,setShowCustomerCreate]=useState(false);
  const [auditCursor,setAuditCursor]=useState(null);
@@ -155,9 +156,10 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
      })};
     }else if(page==="customers"){
      const data=await get(base+"/customers/");
-     result={headers:["کد مشتری","نام مشتری","شماره تماس","شناسه","تاریخ ثبت","وضعیت"],rows:(data.customers||[]).map(c=>[
-      c.customer_no,c.full_name,c.phone||"—",c.national_id||"—",date(c.created_at),status(c.status)
-     ])};
+     result={headers:["کد مشتری","نام مشتری","شماره تماس","شناسه","تاریخ ثبت","وضعیت"],rows:(data.customers||[]).map(c=>{
+      const row=[c.customer_no,c.full_name,c.phone||"—",c.national_id||"—",date(c.created_at),status(c.status)];
+      row._id=c.id;row._customer=c;return row;
+     })};
     }else if(page==="rates"){
      const data=await get(base+"/rates/"+branchQuery);
      result={headers:["جفت ارز","نام","نرخ خرید","نرخ فروش","زمان اعتبار","وضعیت"],rows:(data.rates||[]).map(r=>[
@@ -282,9 +284,10 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
   <div className="module-intro"><div className="module-icon">{icon}</div><div><h2>{nav.flatMap(g=>g.items).find(i=>i[0]===page)?.[2]}</h2><p>{data.desc}</p></div></div>
   <div className="stats module-stats"><Stat icon="▤" label="تعداد موارد" value={String(activeRows.length).padStart(2,"0")} suffix="مورد" trend={loading?"در حال دریافت":remote?"زنده":"نمونه"} sub={remote?"دریافت‌شده از API":"این بخش هنوز به API وصل نشده"}/><Stat icon="◷" label="وضعیت اتصال" value={loading?"…":remote?"API":"Demo"} suffix="" trend={error?"خطا":"سازمان"} sub={error||"داده‌های محدود به دسترسی کاربر"}/><Stat icon="⌂" label="دامنه اطلاعات" value="سازمانی" suffix="" trend="چندشعبه‌ای" sub="با جداسازی دسترسی شعبه‌ها"/></div>
   <section className="panel"><div className="panel-head"><div><h3>فهرست {nav.flatMap(g=>g.items).find(i=>i[0]===page)?.[2]}</h3><p>{loading?"در حال دریافت اطلاعات از سرور…":error|| (remote?"اطلاعات واقعی از پایگاه داده سازمان":"اطلاعات نمونه برای بخش‌های در حال توسعه")}</p></div><div className="table-tools">{page==="reports"&&<><input aria-label="از تاریخ" type="date" value={fromDate} onChange={e=>setFromDate(e.target.value)}/><input aria-label="تا تاریخ" type="date" value={toDate} onChange={e=>setToDate(e.target.value)}/></>}{data.search&&<input placeholder={data.search} value={query} onChange={e=>setQuery(e.target.value)}/>}{page==="customers"&&<button className="table-action" onClick={()=>setShowCustomerCreate(true)}>ثبت مشتری جدید</button>}{page==="staff"&&<button className="table-action" onClick={()=>setShowRoleCreate(true)}>ایجاد نقش جدید</button>}<select value={filter} onChange={e=>setFilter(e.target.value)}><option>همه</option><option>فعال</option><option>ثبت‌شده</option><option>پیش‌نویس</option><option>تعلیق‌شده</option><option>برگشت‌شده</option></select></div></div>
-  <div className="table-wrap"><table><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((row,i)=><tr key={row._id||i}>{row.map((v,j)=><td key={j}>{j===row.length-1?<span className={["فعال","ثبت‌شده","متوازن"].includes(v)?"pill done":"pill pending"}>{v}</span>:<b className={j===0?"mono":""}>{v}</b>}</td>)}{page==="transactions"&&<td>{row._status==="draft"?<button className="table-action" onClick={()=>transactionAction(row,"post")}>ثبت نهایی</button>:row._status==="posted"?<button className="table-action danger" onClick={()=>transactionAction(row,"reverse")}>برگشت</button>:<span>—</span>}</td>}{page==="staff"&&<td>{!row._isPrimaryAdmin&&row._status==="active"&&<button className="table-action" onClick={()=>setAccessTarget({id:row._membershipId,roleIds:row._roleIds,branchIds:row._branchIds})}>مدیریت دسترسی</button>}{!row._isPrimaryAdmin&&<button className={row._status==="active"?"table-action danger":"table-action"} onClick={()=>memberStatusAction(row,row._status==="active"?"suspended":"active")}>{row._status==="active"?"تعلیق":"فعال‌سازی"}</button>}</td>}</tr>)}</tbody></table>{!rows.length&&<div className="empty">{loading?"در حال دریافت…":"موردی با این مشخصات پیدا نشد."}</div>}</div>
+  <div className="table-wrap"><table><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((row,i)=><tr key={row._id||i}>{row.map((v,j)=><td key={j}>{j===row.length-1?<span className={["فعال","ثبت‌شده","متوازن"].includes(v)?"pill done":"pill pending"}>{v}</span>:<b className={j===0?"mono":""}>{v}</b>}</td>)}{page==="transactions"&&<td>{row._status==="draft"?<button className="table-action" onClick={()=>transactionAction(row,"post")}>ثبت نهایی</button>:row._status==="posted"?<button className="table-action danger" onClick={()=>transactionAction(row,"reverse")}>برگشت</button>:<span>—</span>}</td>}{page==="customers"&&<td><button className="table-action" onClick={()=>setCustomerTarget(row._customer)}>ویرایش</button></td>}{page==="staff"&&<td>{!row._isPrimaryAdmin&&row._status==="active"&&<button className="table-action" onClick={()=>setAccessTarget({id:row._membershipId,roleIds:row._roleIds,branchIds:row._branchIds})}>مدیریت دسترسی</button>}{!row._isPrimaryAdmin&&<button className={row._status==="active"?"table-action danger":"table-action"} onClick={()=>memberStatusAction(row,row._status==="active"?"suspended":"active")}>{row._status==="active"?"تعلیق":"فعال‌سازی"}</button>}</td>}</tr>)}</tbody></table>{!rows.length&&<div className="empty">{loading?"در حال دریافت…":"موردی با این مشخصات پیدا نشد."}</div>}</div>
   {page==="audit"&&auditHasMore&&<div className="table-footer"><button className="table-action" onClick={loadMoreAudit} disabled={auditLoadingMore}>{auditLoadingMore?"در حال دریافت…":"بارگذاری رویدادهای بیشتر"}</button></div>}
   <div className="module-note">{error?"دریافت اطلاعات با خطا روبه‌رو شد.":remote?"این اطلاعات از API دریافت شده و بر اساس دسترسی سازمان و شعبه محدود شده است.":"این بخش هنوز به API کامل متصل نشده است."}</div></section>
+  {customerTarget&&<CustomerEditModal organization={organization} customer={customerTarget} onClose={()=>setCustomerTarget(null)} onSaved={()=>{setCustomerTarget(null);onRefresh();notify("پرونده مشتری به‌روزرسانی شد.");}}/>}
   {accessTarget&&<StaffAccessModal organization={organization} target={accessTarget} onClose={()=>setAccessTarget(null)} onSaved={()=>{setAccessTarget(null);onRefresh();notify("دسترسی‌های کارمند به‌روزرسانی شد.");}}/>}
   {showCustomerCreate&&<CustomerCreateModal organization={organization} onClose={()=>setShowCustomerCreate(false)} onCreated={()=>{setShowCustomerCreate(false);onRefresh();notify("مشتری جدید ثبت شد.");}}/>}
   {showRoleCreate&&<RoleCreateModal organization={organization} onClose={()=>setShowRoleCreate(false)} onCreated={()=>{setShowRoleCreate(false);onRefresh();notify("نقش جدید ایجاد شد.");}}/>}
@@ -621,6 +624,45 @@ function RateCreateModal({organization,onClose,onCreated}){
    </>}
    {error&&<div className="auth-error" role="alert">{error}</div>}
    <div className="modal-actions"><button type="button" className="btn secondary" onClick={onClose} disabled={busy}>انصراف</button><button className="btn primary" disabled={busy||loading||!currencies.length}>{busy?"در حال ثبت…":"ثبت نرخ"}</button></div>
+  </form>
+ </div>;
+}
+
+
+function CustomerEditModal({organization,customer,onClose,onSaved}){
+ const [customerNo,setCustomerNo]=useState(customer.customer_no||"");
+ const [fullName,setFullName]=useState(customer.full_name||"");
+ const [phone,setPhone]=useState(customer.phone||"");
+ const [nationalId,setNationalId]=useState(customer.national_id||"");
+ const [address,setAddress]=useState(customer.address||"");
+ const [status,setStatus]=useState(customer.status||"active");
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState("");
+ async function submit(event){
+  event.preventDefault();setBusy(true);setError("");
+  try{
+   const csrfResponse=await fetch("/api/auth/csrf/",{credentials:"same-origin"});
+   const csrf=await csrfResponse.json();
+   const response=await fetch(`/api/organizations/${organization.id}/customers/${customer.id}/`,{
+    method:"PATCH",credentials:"same-origin",
+    headers:{"Content-Type":"application/json","X-CSRFToken":csrf.csrfToken},
+    body:JSON.stringify({customer_no:customerNo.trim(),full_name:fullName.trim(),phone:phone.trim(),national_id:nationalId.trim(),address:address.trim(),status})
+   });
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.detail||"ویرایش مشتری انجام نشد.");
+   onSaved(data);
+  }catch(err){setError(err.message||"خطا در ویرایش مشتری.");}
+  finally{setBusy(false);}
+ }
+ return <div className="modal-backdrop" onMouseDown={event=>event.target===event.currentTarget&&!busy&&onClose()}>
+  <form className="modal" onSubmit={submit}>
+   <div className="modal-head"><div><h2>ویرایش پرونده مشتری</h2><p>تغییرات در همین سازمان ثبت و حسابرسی می‌شود.</p></div><button type="button" className="icon-btn" onClick={onClose} disabled={busy}>×</button></div>
+   <div className="form-grid"><div><label>کد مشتری</label><input value={customerNo} onChange={event=>setCustomerNo(event.target.value)} required maxLength={50}/></div><div><label>نام کامل</label><input value={fullName} onChange={event=>setFullName(event.target.value)} required maxLength={200}/></div></div>
+   <div className="form-grid"><div><label>شماره تماس</label><input value={phone} onChange={event=>setPhone(event.target.value)} maxLength={40}/></div><div><label>شماره تذکره / شناسه</label><input value={nationalId} onChange={event=>setNationalId(event.target.value)} maxLength={100}/></div></div>
+   <label>نشانی</label><textarea value={address} onChange={event=>setAddress(event.target.value)} rows={2}/>
+   <label>وضعیت</label><select value={status} onChange={event=>setStatus(event.target.value)}><option value="active">فعال</option><option value="blocked">مسدود</option></select>
+   {error&&<div className="auth-error" role="alert">{error}</div>}
+   <div className="modal-actions"><button type="button" className="btn secondary" onClick={onClose} disabled={busy}>انصراف</button><button className="btn primary" disabled={busy||!customerNo.trim()||!fullName.trim()}>{busy?"در حال ذخیره…":"ذخیره تغییرات"}</button></div>
   </form>
  </div>;
 }
