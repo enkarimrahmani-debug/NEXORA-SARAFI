@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Currency, ExchangeRate, Customer, BankAccount, Cashbox, ExchangeTransaction, LedgerJournal, LedgerEntry, AuditEvent
+from .models import Currency, ExchangeRate, Customer, BankAccount, BankReconciliation, Cashbox, ExchangeTransaction, LedgerJournal, LedgerEntry, AuditEvent
 
 
 @admin.register(Currency)
@@ -37,6 +37,22 @@ class BankAccountAdmin(admin.ModelAdmin):
     list_display = ("code", "bank_name", "account_name", "organization", "branch", "currency", "is_active")
     list_filter = ("organization", "branch", "currency", "is_active")
     search_fields = ("code", "bank_name", "account_name", "account_number")
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(BankReconciliation)
+class BankReconciliationAdmin(admin.ModelAdmin):
+    list_display = ("statement_date", "bank_account", "branch", "book_balance", "statement_balance", "difference", "status", "created_by", "approved_by")
+    list_filter = ("organization", "branch", "status")
+    readonly_fields = tuple(field.name for field in BankReconciliation._meta.fields)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
 
     def has_delete_permission(self, request, obj=None):
         return False
