@@ -58,7 +58,6 @@ cd backend
 py -3.14 -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-python manage.py makemigrations organizations branches accounts finance
 python manage.py migrate
 python manage.py check
 python manage.py createsuperuser
@@ -87,6 +86,9 @@ npm run dev
 - از پایگاه داده و فایل‌های پشتیبان نسخه پشتیبان رمزگذاری‌شده تهیه کن
 
 ## بررسی کیفیت
+
+Migrationهای اولیه در مخزن ثبت شده‌اند؛ اگر مدل‌ها تغییر کرد، ابتدا با `python manage.py makemigrations` فایل migration جدید بساز و آن را همراه تغییر مدل commit کن. CI نبودن migrationهای لازم را بررسی می‌کند.
+
 
 آزمایش‌های خودکار در GitHub Actions اجرا می‌شوند. آخرین اجرای تأییدشده قبل از تغییرات تازه موفق بوده است؛ برای وضعیت commit جاری صفحه Actions را بررسی کنید. موفقیت CI جایگزین اجرای محلی و بازبینی مستقل امنیت/حسابداری نیست. پس از نصب وابستگی‌ها:
 ```powershell
