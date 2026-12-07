@@ -989,3 +989,87 @@ class CashboxShiftAPITests(TestCase):
         row = next(item for item in response.data["bank_accounts"] if item["code"] == "BANK-PRIVATE")
         self.assertEqual(row["account_number_masked"], "*****4321")
         self.assertNotIn("account_number", row)
+
+
+class BankReconciliationAPITests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.creator = User.objects.create_user(username="bank-recon-creator", password="test-pass-123")
+        self.approver = User.objects.create_user(username="bank-recon-approver", password="test-pass-123")
+        self.org = Organization.objects.create(name="Bank Recon Org", slug="bank-recon-org", status="active")
+        OrganizationMembership.objects.create(organization=self.org, user=self.creator, status="active", is_primary_admin=True)
+        OrganizationMembership.objects.create(organization=self.org, user=self.approver, status="active", is_primary_admin=True)
+        self.branch = Branch.objects.create(organization=self.org, name="Bank Recon Main", code="BANK-RECON-MAIN")
+        self.currency = Currency.objects.create(code="NOK", name="Norwegian Krone", decimal_places=2)
+        from apps.finance.models import BankAccount
+        self.bank = BankAccount.objects.create(
+            organization=self.org, branch=self.branch, code="NOK-MAIN",
+            bank_name="Example Bank", account_name="Operating",
+            account_number="9988776655", currency=self.currency,
+        )
+        self.client = APIClient()
+        self.base = f"/api/organizations/{self.org.id}/banks/reconciliations/"
+        self.client.force_authenticate(self.creator)
+
+    def _create(self, statement_balance="0"):
+        return self.client.post(self.base, {
+            "bank_account_id": str(self.bank.id),
+            "statement_date": "2026-12-06",
+            "statement_balance": statement_balance,
+            "note": "Monthly statement",
+        }, format="json")
+
+    def test_matching_bank_statement_requires_independent_approval(self):
+        from apps.finance.models import BankReconciliation
+        created = self._create("0")
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(created.data["difference"], "0")
+        self_approval = self.client.post(
+            f"{self.base}{created.data['id']}/action/", {"action": "approve"}, format="json"
+        )
+        self.assertEqual(self_approval.status_code, 403)
+        self.client.force_authenticate(self.approver)
+        approved = self.client.post(
+            f"{self.base}{created.data['id']}/action/", {"action": "approve"}, format="json"
+        )
+        self.assertEqual(approved.status_code, 200)
+        item = BankReconciliation.objects.get(pk=created.data["id"])
+        self.assertEqual(item.status, BankReconciliation.Status.RECONCILED)
+        self.assertEqual(item.approved_by, self.approver)
+
+    def test_unmatched_bank_statement_cannot_be_marked_reconciled(self):
+        from apps.finance.models import BankReconciliation
+        created = self._create("25")
+        self.assertEqual(created.status_code, 201)
+        self.client.force_authenticate(self.approver)
+        response = self.client.post(
+            f"{self.base}{created.data['id']}/action/", {"action": "approve"}, format="json"
+        )
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(BankReconciliation.objects.get(pk=created.data["id"]).status, BankReconciliation.Status.PENDING)
+
+    def test_bank_reconciliation_rejects_stale_ledger_snapshot(self):
+        from apps.finance.models import BankReconciliation
+        created = self._create("0")
+        self.assertEqual(created.status_code, 201)
+        post_journal(
+            organization=self.org, branch=self.branch, reference="BANK-RECON-AFTER",
+            lines=[
+                {"account_code": f"BANK:{self.bank.id}", "currency": self.currency, "debit": "10", "credit": "0"},
+                {"account_code": "OPENING_BALANCE", "currency": self.currency, "debit": "0", "credit": "10"},
+            ],
+        )
+        self.client.force_authenticate(self.approver)
+        response = self.client.post(
+            f"{self.base}{created.data['id']}/action/", {"action": "approve"}, format="json"
+        )
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(BankReconciliation.objects.get(pk=created.data["id"]).status, BankReconciliation.Status.PENDING)
+
+    def test_bank_reconciliation_list_masks_account_number_and_scopes_organization(self):
+        created = self._create("0")
+        self.assertEqual(created.status_code, 201)
+        response = self.client.get(self.base)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["reconciliations"][0]["bank_code"], "NOK-MAIN")
+        self.assertNotIn("account_number", response.data["reconciliations"][0])
