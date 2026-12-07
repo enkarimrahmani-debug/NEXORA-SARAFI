@@ -11,7 +11,6 @@ from apps.finance.models import (
 
 
 @transaction.atomic
-@transaction.atomic
 def record_audit_event(*, organization, branch, actor, action, entity_type, entity_id, payload):
     """Append a tenant-scoped SHA-256 hash-chained audit event."""
     from apps.organizations.models import Organization
