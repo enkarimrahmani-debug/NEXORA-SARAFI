@@ -23,6 +23,12 @@ PERMISSION_CATALOG = {
     "staff.manage": "Add existing users and manage staff memberships",
     "roles.manage": "Create roles and assign permissions",
     "settings.manage": "Manage organization settings",
+    "agents.view": "View organization agents",
+    "agents.manage": "Create and manage organization agents",
+    "remittances.view": "View permitted remittances",
+    "remittances.create": "Create remittance requests",
+    "remittances.approve": "Approve remittance requests",
+    "remittances.pay": "Pay approved remittances",
 }
 
 
