@@ -10,7 +10,7 @@ from rest_framework.response import Response
 
 from apps.accounts.permissions import active_membership, can_access_branch, has_permission
 from apps.branches.models import Branch
-from apps.finance.models import Currency, ExchangeRate, Customer, BankAccount, Cashbox, ExchangeTransaction, LedgerEntry, LedgerJournal, CashCountSession, CashboxShift
+from apps.finance.models import Currency, ExchangeRate, Customer, BankAccount, Cashbox, ExchangeTransaction, LedgerEntry, LedgerJournal, CashCountSession, CashboxShift, CashVoucher
 from apps.finance.services import post_exchange_transaction, reverse_exchange_transaction, post_journal, record_audit_event
 
 
@@ -1653,3 +1653,151 @@ def bank_reconciliation_action(request, organization_id, reconciliation_id):
                      "difference": str(item.difference), "approved_at": approved_at})
 
 
+
+
+@api_view(["GET", "POST"])
+@permission_classes([IsAuthenticated])
+@transaction.atomic
+def cash_vouchers_api(request, organization_id):
+    """Create and list operating cash income/expense vouchers."""
+    if request.method == "GET":
+        membership = _membership(request, organization_id, "accounting.view")
+        if membership is None:
+            return Response({"detail": "Cash voucher access denied."}, status=403)
+        items = CashVoucher.objects.filter(organization_id=organization_id).select_related(
+            "branch", "cashbox", "cashbox__currency", "created_by", "approved_by"
+        )
+        if not membership.is_primary_admin:
+            items = items.filter(branch_id__in=membership.branch_access.values_list("branch_id", flat=True))
+        branch_id = request.query_params.get("branch_id", "").strip()
+        if branch_id:
+            branch = _branch_for(membership, branch_id)
+            if branch is None:
+                return Response({"detail": "Branch access denied."}, status=403)
+            items = items.filter(branch=branch)
+        return Response({"vouchers": [{
+            "id": str(item.id), "reference": item.reference, "kind": item.kind,
+            "category_code": item.category_code, "description": item.description,
+            "amount": str(item.amount), "currency": item.cashbox.currency_id,
+            "cashbox": item.cashbox.name, "branch": item.branch.name,
+            "branch_id": str(item.branch_id), "status": item.status,
+            "created_by": item.created_by.get_username(),
+            "approved_by": item.approved_by.get_username() if item.approved_by else None,
+            "created_at": item.created_at, "approved_at": item.approved_at,
+            "journal_id": str(item.journal_id) if item.journal_id else None,
+        } for item in items[:300]]})
+
+    membership = _membership(request, organization_id, "accounting.post")
+    if membership is None:
+        return Response({"detail": "accounting.post permission is required."}, status=403)
+    data = request.data
+    allowed = {"kind", "category_code", "description", "amount", "cashbox_id"}
+    if set(data.keys()) - allowed:
+        return Response({"detail": "Unknown cash voucher fields."}, status=400)
+    kind = data.get("kind")
+    if kind not in (CashVoucher.Kind.EXPENSE, CashVoucher.Kind.INCOME):
+        return Response({"detail": "kind must be expense or income."}, status=400)
+    category = data.get("category_code")
+    if not isinstance(category, str) or not re.fullmatch(r"[A-Za-z0-9_-]{2,40}", category):
+        return Response({"detail": "category_code must contain 2-40 letters, numbers, underscores or hyphens."}, status=400)
+    description = data.get("description")
+    if not isinstance(description, str) or not description.strip() or len(description.strip()) > 250:
+        return Response({"detail": "description is required and must be at most 250 characters."}, status=400)
+    cashbox_id = _uuid_or_none(data.get("cashbox_id"))
+    if cashbox_id is None:
+        return Response({"detail": "A valid cashbox_id is required."}, status=400)
+    try:
+        amount = _decimal(data.get("amount"), "amount")
+    except ValueError as exc:
+        return Response({"detail": str(exc)}, status=400)
+    cashbox = Cashbox.objects.select_for_update().select_related("branch", "currency").filter(
+        pk=cashbox_id, organization_id=organization_id, is_active=True, branch__is_active=True
+    ).first()
+    if cashbox is None or not can_access_branch(membership, cashbox.branch):
+        return Response({"detail": "Cashbox not found."}, status=404)
+    quantum = Decimal("1").scaleb(-cashbox.currency.decimal_places)
+    if amount != amount.quantize(quantum):
+        return Response({"detail": "Amount exceeds currency decimal precision."}, status=400)
+    reference = ("EXP-" if kind == CashVoucher.Kind.EXPENSE else "INC-") + uuid.uuid4().hex[:20].upper()
+    voucher = CashVoucher.objects.create(
+        organization=membership.organization, branch=cashbox.branch, cashbox=cashbox,
+        reference=reference, kind=kind, category_code=category.upper(),
+        description=description.strip(), amount=amount, created_by=request.user,
+    )
+    record_audit_event(
+        organization=membership.organization, branch=cashbox.branch, actor=request.user,
+        action="cash_voucher.created", entity_type="cash_voucher", entity_id=voucher.id,
+        payload={"reference": reference, "kind": kind, "category_code": voucher.category_code,
+                 "amount": str(amount), "currency": cashbox.currency_id, "cashbox_id": str(cashbox.id)},
+    )
+    return Response({
+        "id": str(voucher.id), "reference": reference, "kind": kind,
+        "amount": str(amount), "currency": cashbox.currency_id, "status": voucher.status,
+    }, status=201)
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+@transaction.atomic
+def cash_voucher_action(request, organization_id, voucher_id):
+    if set(request.data.keys()) != {"action"} or request.data.get("action") != "approve":
+        return Response({"detail": "Only the approve action is supported."}, status=400)
+    membership = _membership(request, organization_id, "accounting.post")
+    if membership is None:
+        return Response({"detail": "Cash voucher approval permission denied."}, status=403)
+    voucher = CashVoucher.objects.select_for_update().select_related(
+        "cashbox", "cashbox__currency", "branch", "created_by"
+    ).filter(pk=voucher_id, organization_id=organization_id).first()
+    if voucher is None or not can_access_branch(membership, voucher.branch):
+        return Response({"detail": "Cash voucher not found."}, status=404)
+    if voucher.status != CashVoucher.Status.PENDING:
+        return Response({"detail": "Only pending vouchers can be approved."}, status=409)
+    if voucher.created_by_id == request.user.id:
+        return Response({"detail": "The voucher creator cannot approve their own voucher."}, status=403)
+    box = Cashbox.objects.select_for_update().select_related("currency").filter(
+        pk=voucher.cashbox_id, organization_id=organization_id, is_active=True
+    ).first()
+    if box is None:
+        return Response({"detail": "Cashbox is no longer active."}, status=409)
+    totals = LedgerEntry.objects.filter(
+        journal__organization_id=organization_id, journal__status=LedgerJournal.Status.POSTED,
+        account_code=f"CASHBOX:{box.id}", currency_id=box.currency_id,
+    ).aggregate(debit=Sum("debit"), credit=Sum("credit"))
+    balance = (totals["debit"] or Decimal("0")) - (totals["credit"] or Decimal("0"))
+    if voucher.kind == CashVoucher.Kind.EXPENSE:
+        if balance < voucher.amount:
+            return Response({"detail": "Insufficient cashbox balance for this expense."}, status=409)
+        lines = [
+            {"account_code": f"OPERATING_EXPENSE:{voucher.category_code}", "currency": box.currency,
+             "debit": voucher.amount, "credit": 0, "memo": voucher.description},
+            {"account_code": f"CASHBOX:{box.id}", "currency": box.currency,
+             "debit": 0, "credit": voucher.amount, "memo": voucher.description},
+        ]
+    else:
+        lines = [
+            {"account_code": f"CASHBOX:{box.id}", "currency": box.currency,
+             "debit": voucher.amount, "credit": 0, "memo": voucher.description},
+            {"account_code": f"OPERATING_INCOME:{voucher.category_code}", "currency": box.currency,
+             "debit": 0, "credit": voucher.amount, "memo": voucher.description},
+        ]
+    journal = post_journal(
+        organization=membership.organization, branch=voucher.branch,
+        reference=f"VCH-{voucher.reference[-20:]}",
+        description=f"{'Expense' if voucher.kind == CashVoucher.Kind.EXPENSE else 'Income'}: {voucher.description}",
+        created_by=request.user, lines=lines,
+    )
+    approved_at = timezone.now()
+    changed = CashVoucher.objects.filter(pk=voucher.pk, status=CashVoucher.Status.PENDING).post_pending(
+        approver=request.user, approved_at=approved_at, journal=journal,
+    )
+    if changed != 1:
+        return Response({"detail": "Voucher state changed before approval."}, status=409)
+    record_audit_event(
+        organization=membership.organization, branch=voucher.branch, actor=request.user,
+        action="cash_voucher.posted", entity_type="cash_voucher", entity_id=voucher.id,
+        payload={"reference": voucher.reference, "kind": voucher.kind,
+                 "category_code": voucher.category_code, "amount": str(voucher.amount),
+                 "currency": box.currency_id, "journal_id": str(journal.id)},
+    )
+    return Response({"id": str(voucher.id), "status": CashVoucher.Status.POSTED,
+                     "journal_id": str(journal.id), "approved_at": approved_at})
