@@ -877,3 +877,45 @@ class CashboxShiftAPITests(TestCase):
             f"{base}{opened.data['id']}/close/", {"counted_balance": "300"}, format="json"
         )
         self.assertEqual(response.status_code, 403)
+
+
+    def test_shift_closing_overage_posts_balanced_adjustment(self):
+        from apps.finance.models import CashboxShift, LedgerEntry, LedgerJournal
+        base = f"/api/organizations/{self.org.id}/cashboxes/shifts/"
+        opened = self.client.post(base, {"cashbox_id": str(self.box.id)}, format="json")
+        self.assertEqual(opened.status_code, 201)
+        close = self.client.post(
+            f"{base}{opened.data['id']}/close/", {"counted_balance": "315"}, format="json"
+        )
+        self.assertEqual(close.status_code, 200)
+        self.client.force_authenticate(self.manager)
+        approved = self.client.post(
+            f"{base}{opened.data['id']}/action/", {"action": "approve"}, format="json"
+        )
+        self.assertEqual(approved.status_code, 200)
+        journal = LedgerJournal.objects.get(pk=approved.data["journal_id"])
+        self.assertEqual(journal.status, LedgerJournal.Status.POSTED)
+        overage = LedgerEntry.objects.get(journal=journal, account_code="CASH_OVERAGE")
+        cashbox_entry = LedgerEntry.objects.get(journal=journal, account_code=f"CASHBOX:{self.box.id}")
+        self.assertEqual(overage.credit, Decimal("15"))
+        self.assertEqual(cashbox_entry.debit, Decimal("15"))
+        self.assertEqual(CashboxShift.objects.get(pk=opened.data["id"]).status, CashboxShift.Status.CLOSED)
+
+    def test_shift_closing_zero_difference_creates_no_adjustment_journal(self):
+        from apps.finance.models import CashboxShift, LedgerJournal
+        base = f"/api/organizations/{self.org.id}/cashboxes/shifts/"
+        opened = self.client.post(base, {"cashbox_id": str(self.box.id)}, format="json")
+        self.assertEqual(opened.status_code, 201)
+        before = LedgerJournal.objects.count()
+        close = self.client.post(
+            f"{base}{opened.data['id']}/close/", {"counted_balance": "300"}, format="json"
+        )
+        self.assertEqual(close.status_code, 200)
+        self.client.force_authenticate(self.manager)
+        approved = self.client.post(
+            f"{base}{opened.data['id']}/action/", {"action": "approve"}, format="json"
+        )
+        self.assertEqual(approved.status_code, 200)
+        self.assertIsNone(approved.data["journal_id"])
+        self.assertEqual(LedgerJournal.objects.count(), before)
+        self.assertEqual(CashboxShift.objects.get(pk=opened.data["id"]).status, CashboxShift.Status.CLOSED)
