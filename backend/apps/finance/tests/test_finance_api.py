@@ -1073,3 +1073,70 @@ class BankReconciliationAPITests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["reconciliations"][0]["bank_code"], "NOK-MAIN")
         self.assertNotIn("account_number", response.data["reconciliations"][0])
+
+
+    def test_bank_reconciliation_requires_match_and_independent_approval(self):
+        from apps.finance.models import BankAccount, BankReconciliation
+        bank = BankAccount.objects.create(
+            organization=self.org, branch=self.branch, code="BANK-RECON",
+            bank_name="Reconciliation Bank", account_name="Main", account_number="123456789",
+            currency=self.currency,
+        )
+        base = f"/api/organizations/{self.org.id}/banks/reconciliations/"
+        created = self.client.post(base, {
+            "bank_account_id": str(bank.id), "statement_date": "2026-12-07",
+            "statement_balance": "0", "note": "Monthly statement",
+        }, format="json")
+        self.assertEqual(created.status_code, 201)
+        same_user = self.client.post(
+            f"{base}{created.data['id']}/action/", {"action": "approve"}, format="json"
+        )
+        self.assertEqual(same_user.status_code, 403)
+        self.client.force_authenticate(self.manager)
+        approved = self.client.post(
+            f"{base}{created.data['id']}/action/", {"action": "approve"}, format="json"
+        )
+        self.assertEqual(approved.status_code, 200)
+        self.assertEqual(approved.data["status"], BankReconciliation.Status.RECONCILED)
+        self.assertEqual(BankReconciliation.objects.get(pk=created.data["id"]).approved_by_id, self.manager.id)
+
+    def test_bank_reconciliation_mismatch_and_stale_ledger_cannot_be_approved(self):
+        from apps.finance.models import BankAccount, BankReconciliation
+        bank = BankAccount.objects.create(
+            organization=self.org, branch=self.branch, code="BANK-RECON-STALE",
+            bank_name="Reconciliation Bank", account_name="Main", account_number="987654321",
+            currency=self.currency,
+        )
+        base = f"/api/organizations/{self.org.id}/banks/reconciliations/"
+        mismatch = self.client.post(base, {
+            "bank_account_id": str(bank.id), "statement_date": "2026-12-07",
+            "statement_balance": "50",
+        }, format="json")
+        self.assertEqual(mismatch.status_code, 201)
+        self.client.force_authenticate(self.manager)
+        rejected = self.client.post(
+            f"{base}{mismatch.data['id']}/action/", {"action": "approve"}, format="json"
+        )
+        self.assertEqual(rejected.status_code, 409)
+        self.client.force_authenticate(self.cashier)
+        stale = self.client.post(base, {
+            "bank_account_id": str(bank.id), "statement_date": "2026-12-07",
+            "statement_balance": "0",
+        }, format="json")
+        self.assertEqual(stale.status_code, 201)
+        post_journal(
+            organization=self.org, branch=self.branch, reference="BANK-RECON-STALE-POST",
+            lines=[
+                {"account_code": f"BANK:{bank.id}", "currency": self.currency, "debit": "10", "credit": "0"},
+                {"account_code": "BANK_CLEARING", "currency": self.currency, "debit": "0", "credit": "10"},
+            ],
+        )
+        self.client.force_authenticate(self.manager)
+        stale_approval = self.client.post(
+            f"{base}{stale.data['id']}/action/", {"action": "approve"}, format="json"
+        )
+        self.assertEqual(stale_approval.status_code, 409)
+        self.assertEqual(
+            BankReconciliation.objects.get(pk=stale.data["id"]).status,
+            BankReconciliation.Status.PENDING,
+        )
