@@ -823,9 +823,10 @@ def cashbox_internal_transfer_api(request, organization_id):
     allowed = {"from_cashbox_id", "to_cashbox_id", "amount", "description"}
     if set(data.keys()) - allowed:
         return Response({"detail": "Unknown transfer fields."}, status=400)
-    from_id, to_id = data.get("from_cashbox_id"), data.get("to_cashbox_id")
-    if not from_id or not to_id or str(from_id) == str(to_id):
-        return Response({"detail": "Two different cashboxes are required."}, status=400)
+    from_id = _uuid_or_none(data.get("from_cashbox_id"))
+    to_id = _uuid_or_none(data.get("to_cashbox_id"))
+    if from_id is None or to_id is None or from_id == to_id:
+        return Response({"detail": "Two different valid cashbox identifiers are required."}, status=400)
     try:
         amount = _decimal(data.get("amount"), "amount")
     except ValueError as exc:
@@ -837,8 +838,8 @@ def cashbox_internal_transfer_api(request, organization_id):
         .filter(organization_id=organization_id, id__in=[from_id, to_id])
         .order_by("id")
     )
-    by_id = {str(box.id): box for box in boxes}
-    source, destination = by_id.get(str(from_id)), by_id.get(str(to_id))
+    by_id = {box.id: box for box in boxes}
+    source, destination = by_id.get(from_id), by_id.get(to_id)
     if source is None or destination is None:
         return Response({"detail": "Cashbox not found in this organization."}, status=404)
     if not can_access_branch(membership, source.branch) or not can_access_branch(membership, destination.branch):
