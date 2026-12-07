@@ -53,3 +53,8 @@ CI از Python 3.14 استفاده می‌کند و Migrationها، تست‌ه�
 ## محدودیت مهم
 
 این مخزن هنوز محصول کامل یا آماده استفاده با پول واقعی نیست. همگام‌سازی آفلاین، اپ‌های Android/iOS، چندزبانه‌سازی کامل، AI، تسویه چندارزی و شبکه‌های بیرونی حواله، HR/Payroll، تطبیق حساب‌ها و بستن دوره مالی، بازبینی مستقل امنیت و الزامات قانونی هنوز نیازمند کار هستند. پیش از استفاده عملیاتی، بازبینی مستقل امنیت و حسابداری، PostgreSQL، پشتیبان‌گیری و بازیابی و بررسی مقررات محل فعالیت ضروری است.
+
+
+## Cashbox physical count
+
+Physical cash count and maker-checker reconciliation are implemented. See [Cashbox count workflow](docs/CASHBOX-COUNTS.md) for permissions, approval rules, and ledger posting behavior.
