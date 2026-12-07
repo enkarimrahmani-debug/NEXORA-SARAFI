@@ -1,3 +1,4 @@
+from decimal import Decimal
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from rest_framework.test import APIClient
@@ -680,3 +681,69 @@ class FinanceAPITests(TestCase):
         self.assertEqual(invalid.status_code, 400)
         reversed_range = self.client.get(base, {"from_date": "2026-12-08", "to_date": "2026-12-01"})
         self.assertEqual(reversed_range.status_code, 400)
+
+
+class CashboxPhysicalCountAPITests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.counter = User.objects.create_user(username="cash-counter", password="test-pass-123")
+        self.approver = User.objects.create_user(username="cash-approver", password="test-pass-123")
+        self.org = Organization.objects.create(name="Cash Count Org", slug="cash-count-org", status="active")
+        OrganizationMembership.objects.create(organization=self.org, user=self.counter, status="active", is_primary_admin=True)
+        OrganizationMembership.objects.create(organization=self.org, user=self.approver, status="active", is_primary_admin=True)
+        self.branch = Branch.objects.create(organization=self.org, name="Count Main", code="COUNT-MAIN")
+        self.currency = Currency.objects.create(code="EUR", name="Euro", decimal_places=2)
+        from apps.finance.models import Cashbox
+        self.box = Cashbox.objects.create(organization=self.org, branch=self.branch, code="EUR-COUNT", name="Euro Cash", currency=self.currency)
+        self.client = APIClient()
+
+    def _create_count(self, amount):
+        self.client.force_authenticate(self.counter)
+        return self.client.post(
+            f"/api/organizations/{self.org.id}/cashboxes/counts/",
+            {"cashbox_id": str(self.box.id), "counted_balance": str(amount), "note": "End of shift"},
+            format="json",
+        )
+
+    def test_physical_count_overage_requires_different_approver_and_posts_journal(self):
+        from apps.finance.models import CashCountSession, LedgerJournal, LedgerEntry
+        created = self._create_count("125.50")
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(created.data["book_balance"], "0")
+        self.assertEqual(created.data["difference"], "125.50")
+        self.client.force_authenticate(self.counter)
+        self_approval = self.client.post(
+            f"/api/organizations/{self.org.id}/cashboxes/counts/{created.data['id']}/action/",
+            {"action": "approve"}, format="json",
+        )
+        self.assertEqual(self_approval.status_code, 403)
+        self.client.force_authenticate(self.approver)
+        approved = self.client.post(
+            f"/api/organizations/{self.org.id}/cashboxes/counts/{created.data['id']}/action/",
+            {"action": "approve"}, format="json",
+        )
+        self.assertEqual(approved.status_code, 200)
+        session = CashCountSession.objects.get(pk=created.data["id"])
+        self.assertEqual(session.status, CashCountSession.Status.APPROVED)
+        journal = LedgerJournal.objects.get(pk=approved.data["journal_id"])
+        self.assertEqual(journal.status, LedgerJournal.Status.POSTED)
+        entries = list(LedgerEntry.objects.filter(journal=journal))
+        self.assertEqual(sum((e.debit for e in entries), start=0), Decimal("125.50"))
+        self.assertEqual(sum((e.credit for e in entries), start=0), Decimal("125.50"))
+
+    def test_physical_count_rejects_stale_book_balance(self):
+        created = self._create_count("100")
+        self.assertEqual(created.status_code, 201)
+        post_journal(
+            organization=self.org, branch=self.branch, reference="AFTER-COUNT",
+            lines=[
+                {"account_code": f"CASHBOX:{self.box.id}", "currency": self.currency, "debit": "10", "credit": "0"},
+                {"account_code": "OPENING_BALANCE", "currency": self.currency, "debit": "0", "credit": "10"},
+            ],
+        )
+        self.client.force_authenticate(self.approver)
+        response = self.client.post(
+            f"/api/organizations/{self.org.id}/cashboxes/counts/{created.data['id']}/action/",
+            {"action": "approve"}, format="json",
+        )
+        self.assertEqual(response.status_code, 409)
