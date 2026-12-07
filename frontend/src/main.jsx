@@ -205,7 +205,7 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
      result={headers:["شماره حواله","فرستنده","گیرنده","مقصد","نماینده","مقدار","ارز","وضعیت","عملیات"],rows:(data.remittances||[]).map(r=>{
       const state=r.status==="pending"?"در انتظار تأیید":r.status==="approved"?"تأییدشده":r.status==="paid"?"پرداخت‌شده":r.status==="cancelled"?"لغوشده":"پیش‌نویس";
       const row=[r.reference,r.sender_name,r.receiver_name,r.destination_branch,r.agent_name||"—",r.amount,r.currency,state];
-      row._id=r.id;row._status=r.status;row._destinationBranchId=r.destination_branch_id;return row;
+      row._id=r.id;row._status=r.status;row._destinationBranchId=r.destination_branch_id;row._agentId=r.agent_id;return row;
      })};
     }else if(page==="agent-settlements"){
      const data=await get(base+"/agent-settlements/");
@@ -248,6 +248,12 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
   try{
    let payload={action};
    if(action==="pay"){
+    if(row._agentId){
+     const mode=window.prompt("روش پرداخت را انتخاب کنید:\n1. پرداخت از صندوق شعبه\n2. پرداخت توسط نماینده","1");
+     if(mode===null)return;
+     if(mode==="2")payload.payout_method="agent";else if(mode!=="1")throw new Error("انتخاب روش پرداخت معتبر نیست.");
+    }
+    if(payload.payout_method!=="agent"){
     const response=await fetch(`/api/organizations/${organization.id}/cashboxes/`,{credentials:"same-origin"});
     const data=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(data.detail||"دریافت صندوق‌ها ناموفق بود.");
@@ -258,6 +264,7 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
     const index=Number(selected)-1;
     if(!Number.isInteger(index)||!choices[index])throw new Error("انتخاب صندوق معتبر نیست.");
     payload.payout_cashbox_id=choices[index].id;
+    }
    }
    const csrfResponse=await fetch("/api/auth/csrf/",{credentials:"same-origin"});const csrf=await csrfResponse.json();
    const response=await fetch(`/api/organizations/${organization.id}/remittances/${row._id}/action/`,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRFToken":csrf.csrfToken},body:JSON.stringify(payload)});
