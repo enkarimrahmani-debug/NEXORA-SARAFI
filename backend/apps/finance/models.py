@@ -235,7 +235,35 @@ class LedgerJournal(models.Model):
         raise ValueError("Journals cannot be deleted; use a reversal journal.")
 
 
+class ImmutableLedgerEntryQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise ValueError("Ledger entries are immutable; post a reversal journal.")
+
+    def delete(self):
+        raise ValueError("Ledger entries cannot be deleted; post a reversal journal.")
+
+    def bulk_update(self, objs, fields, batch_size=None):
+        raise ValueError("Ledger entries are immutable; post a reversal journal.")
+
+    def bulk_create(self, objs, **kwargs):
+        entries = list(objs)
+        if any(
+            entry.journal_id and LedgerJournal.objects.filter(
+                pk=entry.journal_id, status=LedgerJournal.Status.POSTED
+            ).exists()
+            for entry in entries
+        ):
+            raise ValueError("Cannot add entries to a posted journal.")
+        return super().bulk_create(entries, **kwargs)
+
+
+class ImmutableLedgerEntryManager(models.Manager.from_queryset(ImmutableLedgerEntryQuerySet)):
+    pass
+
+
 class LedgerEntry(models.Model):
+    objects = ImmutableLedgerEntryManager()
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     journal = models.ForeignKey(LedgerJournal, on_delete=models.PROTECT, related_name="entries")
     branch = models.ForeignKey("branches.Branch", on_delete=models.PROTECT, related_name="ledger_entries")
