@@ -412,6 +412,93 @@ def accounting_balances_api(request, organization_id):
     } for item in grouped]})
 
 
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def accounting_journals_api(request, organization_id):
+    """Read-only, branch-scoped view of posted journal documents."""
+    membership = _membership(request, organization_id, "accounting.view")
+    if membership is None:
+        return Response({"detail": "Accounting access denied."}, status=403)
+
+    from django.utils.dateparse import parse_date
+
+    from_date_raw = request.query_params.get("from_date", "").strip()
+    to_date_raw = request.query_params.get("to_date", "").strip()
+    from_date = parse_date(from_date_raw) if from_date_raw else None
+    to_date = parse_date(to_date_raw) if to_date_raw else None
+    if (from_date_raw and from_date is None) or (to_date_raw and to_date is None):
+        return Response({"detail": "Dates must use YYYY-MM-DD format."}, status=400)
+    if from_date and to_date and from_date > to_date:
+        return Response({"detail": "from_date cannot be after to_date."}, status=400)
+
+    try:
+        page = int(request.query_params.get("page", "1"))
+        page_size = int(request.query_params.get("page_size", "50"))
+        if page < 1 or page_size < 1:
+            raise ValueError
+        page_size = min(page_size, 100)
+    except (TypeError, ValueError):
+        return Response({"detail": "page and page_size must be positive integers."}, status=400)
+
+    journals = LedgerJournal.objects.filter(
+        organization_id=organization_id,
+        status=LedgerJournal.Status.POSTED,
+    ).select_related("branch", "created_by").prefetch_related("entries__currency")
+    if not membership.is_primary_admin:
+        allowed = membership.branch_access.values_list("branch_id", flat=True)
+        journals = journals.filter(branch_id__in=allowed)
+
+    branch_id = request.query_params.get("branch_id", "").strip()
+    if branch_id:
+        branch = _branch_for(membership, branch_id)
+        if branch is None:
+            return Response({"detail": "Branch access denied."}, status=403)
+        journals = journals.filter(branch=branch)
+    if from_date:
+        journals = journals.filter(created_at__date__gte=from_date)
+    if to_date:
+        journals = journals.filter(created_at__date__lte=to_date)
+
+    term = request.query_params.get("q", "").strip()[:80]
+    if term:
+        journals = journals.filter(
+            Q(reference__icontains=term)
+            | Q(description__icontains=term)
+            | Q(entries__account_code__icontains=term)
+        ).distinct()
+
+    journals = journals.order_by("-created_at", "-id")
+    total = journals.count()
+    start = (page - 1) * page_size
+    selected = list(journals[start:start + page_size])
+    return Response({
+        "journals": [{
+            "id": str(journal.pk),
+            "reference": journal.reference,
+            "description": journal.description,
+            "branch_id": str(journal.branch_id),
+            "branch": journal.branch.name,
+            "status": journal.status,
+            "created_at": journal.created_at,
+            "posted_at": journal.posted_at,
+            "created_by": journal.created_by.get_username() if journal.created_by else None,
+            "entries": [{
+                "account_code": entry.account_code,
+                "currency": entry.currency_id,
+                "debit": str(entry.debit),
+                "credit": str(entry.credit),
+                "memo": entry.memo,
+            } for entry in journal.entries.all()],
+        } for journal in selected],
+        "pagination": {
+            "page": page,
+            "page_size": page_size,
+            "total": total,
+            "has_more": start + len(selected) < total,
+        },
+    })
+
+
 
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
