@@ -1040,11 +1040,11 @@ class BankReconciliationAPITests(TestCase):
         from apps.finance.models import BankReconciliation
         created = self._create("0")
         self.assertEqual(created.status_code, 201)
-        self.assertEqual(created.data["difference"], "0E-8")
-        self_approval = self.client.post(
+        self.assertEqual(Decimal(created.data["difference"]), Decimal("0"))
+        same_user = self.client.post(
             f"{self.base}{created.data['id']}/action/", {"action": "approve"}, format="json"
         )
-        self.assertEqual(self_approval.status_code, 403)
+        self.assertEqual(same_user.status_code, 403)
         self.client.force_authenticate(self.approver)
         approved = self.client.post(
             f"{self.base}{created.data['id']}/action/", {"action": "approve"}, format="json"
