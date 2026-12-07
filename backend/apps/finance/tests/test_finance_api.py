@@ -398,3 +398,20 @@ class FinanceAPITests(TestCase):
         self.assertEqual(event.payload["changed_fields"], ["full_name", "phone"])
         self.assertNotIn("phone", event.payload)
         self.assertNotIn("national_id", event.payload)
+
+    def test_customer_create_rejects_unknown_fields_and_invalid_lengths(self):
+        self.client.force_authenticate(self.admin)
+        url = f"/api/organizations/{self.org.id}/customers/"
+        unknown = self.client.post(url, {
+            "customer_no": "C-NEW", "full_name": "New Customer", "organization_id": str(self.other_org.id),
+        }, format="json")
+        self.assertEqual(unknown.status_code, 400)
+        too_long = self.client.post(url, {
+            "customer_no": "X" * 41, "full_name": "New Customer",
+        }, format="json")
+        self.assertEqual(too_long.status_code, 400)
+        wrong_type = self.client.post(url, {
+            "customer_no": "C-TYPE", "full_name": "New Customer", "phone": 12345,
+        }, format="json")
+        self.assertEqual(wrong_type.status_code, 400)
+        self.assertFalse(Customer.objects.filter(organization=self.org).exists())
