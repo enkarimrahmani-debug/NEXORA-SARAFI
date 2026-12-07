@@ -1090,3 +1090,84 @@ class BankReconciliationAPITests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["reconciliations"][0]["bank_code"], "NOK-MAIN")
         self.assertNotIn("account_number", response.data["reconciliations"][0])
+
+
+class CashVoucherAPITests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.creator = User.objects.create_user(username="voucher-creator", password="test-pass-123")
+        self.approver = User.objects.create_user(username="voucher-approver", password="test-pass-123")
+        self.org = Organization.objects.create(name="Voucher Org", slug="voucher-org", status="active")
+        OrganizationMembership.objects.create(organization=self.org, user=self.creator, status="active", is_primary_admin=True)
+        OrganizationMembership.objects.create(organization=self.org, user=self.approver, status="active", is_primary_admin=True)
+        self.branch = Branch.objects.create(organization=self.org, name="Voucher Main", code="VOUCHER-MAIN")
+        self.currency = Currency.objects.create(code="CHF", name="Swiss Franc", decimal_places=2)
+        from apps.finance.models import Cashbox
+        self.box = Cashbox.objects.create(
+            organization=self.org, branch=self.branch, code="CHF-MAIN",
+            name="Main CHF", currency=self.currency,
+        )
+        post_journal(
+            organization=self.org, branch=self.branch, reference="VOUCHER-OPEN",
+            lines=[
+                {"account_code": f"CASHBOX:{self.box.id}", "currency": self.currency, "debit": "500", "credit": "0"},
+                {"account_code": "OPENING_BALANCE", "currency": self.currency, "debit": "0", "credit": "500"},
+            ],
+        )
+        self.client = APIClient()
+        self.client.force_authenticate(self.creator)
+        self.base = f"/api/organizations/{self.org.id}/cash-vouchers/"
+
+    def _create(self, kind="expense", amount="75"):
+        return self.client.post(self.base, {
+            "kind": kind, "category_code": "RENT", "description": "Monthly office rent",
+            "amount": amount, "cashbox_id": str(self.box.id),
+        }, format="json")
+
+    def test_expense_requires_independent_approval_and_posts_balanced_journal(self):
+        from apps.finance.models import CashVoucher, LedgerEntry
+        created = self._create()
+        self.assertEqual(created.status_code, 201, created.data)
+        self.assertEqual(created.data["status"], "pending")
+        self.assertEqual(self.client.post(
+            f"{self.base}{created.data['id']}/action/", {"action": "approve"}, format="json"
+        ).status_code, 403)
+        self.client.force_authenticate(self.approver)
+        approved = self.client.post(
+            f"{self.base}{created.data['id']}/action/", {"action": "approve"}, format="json"
+        )
+        self.assertEqual(approved.status_code, 200, approved.data)
+        voucher = CashVoucher.objects.get(pk=created.data["id"])
+        self.assertEqual(voucher.status, CashVoucher.Status.POSTED)
+        expense = LedgerEntry.objects.get(journal_id=approved.data["journal_id"], account_code="OPERATING_EXPENSE:RENT")
+        cash = LedgerEntry.objects.get(journal_id=approved.data["journal_id"], account_code=f"CASHBOX:{self.box.id}")
+        self.assertEqual(expense.debit, Decimal("75"))
+        self.assertEqual(cash.credit, Decimal("75"))
+
+    def test_income_posts_cashbox_debit_and_income_credit(self):
+        from apps.finance.models import LedgerEntry
+        created = self._create(kind="income", amount="25")
+        self.assertEqual(created.status_code, 201, created.data)
+        self.client.force_authenticate(self.approver)
+        approved = self.client.post(
+            f"{self.base}{created.data['id']}/action/", {"action": "approve"}, format="json"
+        )
+        self.assertEqual(approved.status_code, 200, approved.data)
+        cash = LedgerEntry.objects.get(journal_id=approved.data["journal_id"], account_code=f"CASHBOX:{self.box.id}")
+        income = LedgerEntry.objects.get(journal_id=approved.data["journal_id"], account_code="OPERATING_INCOME:RENT")
+        self.assertEqual(cash.debit, Decimal("25"))
+        self.assertEqual(income.credit, Decimal("25"))
+
+    def test_expense_rejects_insufficient_balance_and_invalid_fields(self):
+        created = self._create(amount="900")
+        self.assertEqual(created.status_code, 201)
+        self.client.force_authenticate(self.approver)
+        response = self.client.post(
+            f"{self.base}{created.data['id']}/action/", {"action": "approve"}, format="json"
+        )
+        self.assertEqual(response.status_code, 409)
+        invalid = self.client.post(self.base, {
+            "kind": "expense", "category_code": "bad code", "description": "x",
+            "amount": "1", "cashbox_id": str(self.box.id),
+        }, format="json")
+        self.assertEqual(invalid.status_code, 400)
