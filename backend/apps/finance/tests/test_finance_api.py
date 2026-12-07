@@ -277,3 +277,31 @@ class FinanceAPITests(TestCase):
             format="json",
         )
         self.assertEqual(response.status_code, 201)
+
+
+    def test_audit_events_support_filtered_cursor_pagination(self):
+        self.client.force_authenticate(self.admin)
+        customers_url = f"/api/organizations/{self.org.id}/customers/"
+        for number in range(3):
+            response = self.client.post(customers_url, {
+                "customer_no": f"AUD-{number}", "full_name": f"Audit Customer {number}",
+            }, format="json")
+            self.assertEqual(response.status_code, 201)
+        audit_url = f"/api/organizations/{self.org.id}/audit-events/"
+        first = self.client.get(audit_url + "?limit=2&action=customer.created")
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(len(first.data["events"]), 2)
+        self.assertTrue(first.data["pagination"]["has_more"])
+        self.assertEqual(first.data["events"][0]["action"], "customer.created")
+        cursor = first.data["pagination"]["next_before_sequence"]
+        second = self.client.get(audit_url + f"?limit=2&action=customer.created&before_sequence={cursor}")
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(len(second.data["events"]), 1)
+        self.assertFalse(second.data["pagination"]["has_more"])
+
+    def test_audit_pagination_rejects_invalid_parameters(self):
+        self.client.force_authenticate(self.admin)
+        url = f"/api/organizations/{self.org.id}/audit-events/?limit=0"
+        self.assertEqual(self.client.get(url).status_code, 400)
+        url = f"/api/organizations/{self.org.id}/audit-events/?before_sequence=-1"
+        self.assertEqual(self.client.get(url).status_code, 400)
