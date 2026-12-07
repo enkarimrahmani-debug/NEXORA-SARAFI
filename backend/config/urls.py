@@ -6,7 +6,7 @@ from apps.accounts.auth_api import csrf_token, current_user, session_login, sess
 from apps.organizations.api import my_permissions
 from apps.accounts.role_api import organization_roles, assign_member_role
 from apps.branches.access_api import member_branch_assignments
-from apps.finance.api import bank_accounts_api, bank_transfer_api, cashbox_internal_transfer_api, cashbox_counts_api, cashbox_count_action, cashbox_shifts_api, cashbox_shift_close, cashbox_shift_action, customers_api, customer_detail_api, exchange_rates_api, cashboxes_api, exchange_transactions_api, accounting_balances_api, accounting_journals_api, exchange_transaction_action, cashbox_balances_api, audit_events_api, cashbox_opening_balance_api, currencies_api, transaction_summary_api, dashboard_api
+from apps.finance.api import bank_accounts_api, bank_transfer_api, bank_reconciliations_api, bank_reconciliation_action, cashbox_internal_transfer_api, cashbox_counts_api, cashbox_count_action, cashbox_shifts_api, cashbox_shift_close, cashbox_shift_action, customers_api, customer_detail_api, exchange_rates_api, cashboxes_api, exchange_transactions_api, accounting_balances_api, accounting_journals_api, exchange_transaction_action, cashbox_balances_api, audit_events_api, cashbox_opening_balance_api, currencies_api, transaction_summary_api, dashboard_api
 from apps.remittances.api import agents_api, remittances_api, remittance_action, agent_settlements_api, agent_settlement_action
 
 
@@ -42,7 +42,7 @@ urlpatterns = [
     path("api/organizations/<uuid:organization_id>/rates/", exchange_rates_api, name="organization-rates"),
     path("api/organizations/<uuid:organization_id>/cashboxes/", cashboxes_api, name="organization-cashboxes"),
     path("api/organizations/<uuid:organization_id>/banks/", bank_accounts_api, name="organization-banks"),
-    path("api/organizations/<uuid:organization_id>/banks/transfers/", bank_transfer_api, name="bank-transfers"),
+    path("api/organizations/<uuid:organization_id>/banks/transfers/", bank_transfer_api, name="bank-transfers"),\n    path("api/organizations/<uuid:organization_id>/banks/reconciliations/", bank_reconciliations_api, name="bank-reconciliations"),\n    path("api/organizations/<uuid:organization_id>/banks/reconciliations/<uuid:reconciliation_id>/action/", bank_reconciliation_action, name="bank-reconciliation-action"),
     path("api/organizations/<uuid:organization_id>/cashboxes/internal-transfer/", cashbox_internal_transfer_api, name="cashbox-internal-transfer"),
     path("api/organizations/<uuid:organization_id>/cashboxes/counts/", cashbox_counts_api, name="cashbox-counts"),
     path("api/organizations/<uuid:organization_id>/cashboxes/shifts/", cashbox_shifts_api, name="cashbox-shifts"),
