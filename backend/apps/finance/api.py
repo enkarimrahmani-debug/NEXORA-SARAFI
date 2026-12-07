@@ -10,7 +10,7 @@ from rest_framework.response import Response
 
 from apps.accounts.permissions import active_membership, can_access_branch, has_permission
 from apps.branches.models import Branch
-from apps.finance.models import Currency, ExchangeRate, Customer, Cashbox, ExchangeTransaction, LedgerEntry, LedgerJournal
+from apps.finance.models import Currency, ExchangeRate, Customer, Cashbox, ExchangeTransaction, LedgerEntry, LedgerJournal, CashCountSession
 from apps.finance.services import post_exchange_transaction, reverse_exchange_transaction, post_journal, record_audit_event
 
 
@@ -983,3 +983,163 @@ def cashbox_internal_transfer_api(request, organization_id):
         "from_cashbox_id": str(source.id), "to_cashbox_id": str(destination.id),
         "amount": str(amount), "currency": source.currency_id, "status": journal.status,
     }, status=201)
+
+
+@api_view(["GET", "POST"])
+@permission_classes([IsAuthenticated])
+@transaction.atomic
+def cashbox_counts_api(request, organization_id):
+    """Create immutable physical counts and list branch-scoped count sessions."""
+    if request.method == "GET":
+        membership = _membership(request, organization_id, "cashboxes.view")
+        if membership is None:
+            return Response({"detail": "Cashbox access denied."}, status=403)
+        sessions = CashCountSession.objects.filter(organization_id=organization_id).select_related(
+            "branch", "cashbox", "cashbox__currency", "counted_by", "approved_by"
+        )
+        if not membership.is_primary_admin:
+            sessions = sessions.filter(branch_id__in=membership.branch_access.values_list("branch_id", flat=True))
+        branch_id = request.query_params.get("branch_id", "").strip()
+        if branch_id:
+            branch = _branch_for(membership, branch_id)
+            if branch is None:
+                return Response({"detail": "Branch access denied."}, status=403)
+            sessions = sessions.filter(branch=branch)
+        return Response({"counts": [{
+            "id": str(item.id), "reference": item.reference, "cashbox_id": str(item.cashbox_id),
+            "cashbox": item.cashbox.name, "branch_id": str(item.branch_id), "branch": item.branch.name,
+            "currency": item.cashbox.currency_id, "book_balance": str(item.book_balance),
+            "counted_balance": str(item.counted_balance), "difference": str(item.difference),
+            "status": item.status, "note": item.note, "counted_by": item.counted_by.get_username(),
+            "approved_by": item.approved_by.get_username() if item.approved_by else None,
+            "created_at": item.created_at, "approved_at": item.approved_at,
+            "journal_id": str(item.journal_id) if item.journal_id else None,
+        } for item in sessions[:250]]})
+
+    membership = _membership(request, organization_id, "cashboxes.manage")
+    if membership is None or not has_permission(request.user, organization_id, "accounting.post"):
+        return Response({"detail": "Cashbox management and accounting.post permissions are required."}, status=403)
+    data = request.data
+    if set(data.keys()) - {"cashbox_id", "counted_balance", "note"}:
+        return Response({"detail": "Unknown cash count fields."}, status=400)
+    cashbox_id = _uuid_or_none(data.get("cashbox_id"))
+    if cashbox_id is None:
+        return Response({"detail": "A valid cashbox_id is required."}, status=400)
+    try:
+        counted = Decimal(str(data.get("counted_balance")))
+    except (InvalidOperation, TypeError, ValueError):
+        return Response({"detail": "counted_balance must be a valid number."}, status=400)
+    if not counted.is_finite() or counted < 0 or counted.adjusted() >= 16:
+        return Response({"detail": "counted_balance must be a non-negative supported amount."}, status=400)
+    note = data.get("note", "")
+    if not isinstance(note, str) or len(note.strip()) > 250:
+        return Response({"detail": "note must be text of at most 250 characters."}, status=400)
+
+    box = Cashbox.objects.select_for_update().select_related("branch", "currency").filter(
+        id=cashbox_id, organization_id=organization_id, is_active=True, branch__is_active=True
+    ).first()
+    if box is None:
+        return Response({"detail": "Cashbox not found."}, status=404)
+    if not can_access_branch(membership, box.branch):
+        return Response({"detail": "Branch access denied."}, status=403)
+    quantum = Decimal("1").scaleb(-box.currency.decimal_places)
+    if counted != counted.quantize(quantum):
+        return Response({"detail": "Counted amount exceeds currency decimal precision."}, status=400)
+    totals = LedgerEntry.objects.filter(
+        journal__organization_id=organization_id, journal__status=LedgerJournal.Status.POSTED,
+        account_code=f"CASHBOX:{box.id}", currency_id=box.currency_id,
+    ).aggregate(debit=Sum("debit"), credit=Sum("credit"))
+    book = (totals["debit"] or Decimal("0")) - (totals["credit"] or Decimal("0"))
+    difference = counted - book
+    reference = f"COUNT-{uuid.uuid4().hex[:16].upper()}"
+    session = CashCountSession.objects.create(
+        organization=membership.organization, branch=box.branch, cashbox=box,
+        reference=reference, book_balance=book, counted_balance=counted,
+        difference=difference, note=note.strip(), counted_by=request.user,
+    )
+    record_audit_event(
+        organization=membership.organization, branch=box.branch, actor=request.user,
+        action="cashbox.count.created", entity_type="cash_count", entity_id=session.id,
+        payload={"reference": reference, "cashbox_id": str(box.id), "book_balance": str(book),
+                 "counted_balance": str(counted), "difference": str(difference), "currency": box.currency_id},
+    )
+    return Response({
+        "id": str(session.id), "reference": reference, "book_balance": str(book),
+        "counted_balance": str(counted), "difference": str(difference),
+        "currency": box.currency_id, "status": session.status,
+    }, status=201)
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+@transaction.atomic
+def cashbox_count_action(request, organization_id, count_id):
+    if set(request.data.keys()) != {"action"} or request.data.get("action") != "approve":
+        return Response({"detail": "Only the approve action is supported."}, status=400)
+    membership = _membership(request, organization_id, "accounting.post")
+    if membership is None:
+        return Response({"detail": "Cash count approval permission denied."}, status=403)
+    session = CashCountSession.objects.select_for_update().select_related(
+        "branch", "cashbox", "cashbox__currency", "counted_by"
+    ).filter(pk=count_id, organization_id=organization_id).first()
+    if session is None or not can_access_branch(membership, session.branch):
+        return Response({"detail": "Cash count not found."}, status=404)
+    if session.status != CashCountSession.Status.PENDING:
+        return Response({"detail": "Only pending cash counts can be approved."}, status=409)
+    if session.counted_by_id == request.user.id:
+        return Response({"detail": "The person who counted the cash cannot approve the same count."}, status=403)
+    box = Cashbox.objects.select_for_update().select_related("currency").filter(
+        pk=session.cashbox_id, organization_id=organization_id, is_active=True
+    ).first()
+    if box is None or not box.branch.is_active:
+        return Response({"detail": "Cashbox is no longer active."}, status=409)
+    totals = LedgerEntry.objects.filter(
+        journal__organization_id=organization_id, journal__status=LedgerJournal.Status.POSTED,
+        account_code=f"CASHBOX:{box.id}", currency_id=box.currency_id,
+    ).aggregate(debit=Sum("debit"), credit=Sum("credit"))
+    current_book = (totals["debit"] or Decimal("0")) - (totals["credit"] or Decimal("0"))
+    if current_book != session.book_balance:
+        return Response({"detail": "Cashbox ledger changed after the count. Create a new physical count."}, status=409)
+
+    journal = None
+    difference = session.difference
+    if difference > 0:
+        lines = [
+            {"account_code": f"CASHBOX:{box.id}", "currency": box.currency, "debit": difference, "credit": 0, "memo": "Physical cash count overage"},
+            {"account_code": "CASH_OVERAGE", "currency": box.currency, "debit": 0, "credit": difference, "memo": "Cash count overage"},
+        ]
+    elif difference < 0:
+        shortage = abs(difference)
+        lines = [
+            {"account_code": "CASH_SHORTAGE", "currency": box.currency, "debit": shortage, "credit": 0, "memo": "Physical cash count shortage"},
+            {"account_code": f"CASHBOX:{box.id}", "currency": box.currency, "debit": 0, "credit": shortage, "memo": "Physical cash count shortage"},
+        ]
+    else:
+        lines = []
+    if lines:
+        journal = post_journal(
+            organization=membership.organization, branch=session.branch,
+            reference=f"COUNT-ADJ-{session.reference[-16:]}",
+            description=f"Physical cash count adjustment {session.reference}",
+            created_by=request.user, lines=lines,
+        )
+    approved_at = timezone.now()
+    changed = CashCountSession.objects.filter(
+        pk=session.pk, status=CashCountSession.Status.PENDING
+    ).update(
+        status=CashCountSession.Status.APPROVED, approved_by=request.user,
+        approved_at=approved_at, journal=journal,
+    )
+    if changed != 1:
+        return Response({"detail": "Cash count state changed before approval."}, status=409)
+    record_audit_event(
+        organization=membership.organization, branch=session.branch, actor=request.user,
+        action="cashbox.count.approved", entity_type="cash_count", entity_id=session.id,
+        payload={"reference": session.reference, "cashbox_id": str(box.id),
+                 "difference": str(difference), "currency": box.currency_id,
+                 "journal_id": str(journal.id) if journal else None},
+    )
+    return Response({
+        "id": str(session.id), "status": CashCountSession.Status.APPROVED,
+        "difference": str(difference), "journal_id": str(journal.id) if journal else None,
+    })
