@@ -8,6 +8,7 @@
 - [مشخصات محصول](docs/FINAL-PROJECT-SPECIFICATION.md)
 - [گردش‌کار شمارش فزیکی صندوق](docs/CASHBOX-COUNTS.md)
 - [گردش‌کار باز و بسته‌کردن شیفت صندوق](docs/CASHBOX-SHIFTS.md)
+- [حساب‌های بانکی و تطبیق صورت‌حساب](docs/BANK-ACCOUNTS.md)
 - [معماری Backend](docs/architecture/BACKEND-ARCHITECTURE.md)
 
 ## ساختار
