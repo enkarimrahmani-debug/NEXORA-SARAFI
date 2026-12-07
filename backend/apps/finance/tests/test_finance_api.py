@@ -33,6 +33,91 @@ class FinanceAPITests(TestCase):
         )
         self.client = APIClient()
 
+    def test_internal_cashbox_transfer_posts_balanced_journal_and_audit(self):
+        from apps.finance.models import Cashbox, LedgerJournal, LedgerEntry
+        destination = Cashbox.objects.create(
+            organization=self.org, branch=self.branch, code="USD-SECOND",
+            name="USD Secondary", currency=self.usd,
+        )
+        post_journal(
+            organization=self.org, branch=self.branch, reference="OPEN-USD-TRANSFER",
+            lines=[
+                {"account_code": f"CASHBOX:{self.usd_cashbox.id}", "currency": self.usd, "debit": "250", "credit": "0"},
+                {"account_code": "OPENING_BALANCE", "currency": self.usd, "debit": "0", "credit": "250"},
+            ],
+        )
+        self.client.force_authenticate(self.admin)
+        response = self.client.post(
+            f"/api/organizations/{self.org.id}/cashboxes/internal-transfer/",
+            {"from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(destination.id),
+             "amount": "75", "description": "Branch drawer balancing"}, format="json",
+        )
+        self.assertEqual(response.status_code, 201)
+        journal = LedgerJournal.objects.get(pk=response.data["journal_id"])
+        self.assertEqual(journal.status, LedgerJournal.Status.POSTED)
+        entries = list(journal.entries.order_by("debit"))
+        self.assertEqual(len(entries), 2)
+        self.assertEqual(sum((entry.debit for entry in entries), start=0), 75)
+        self.assertEqual(sum((entry.credit for entry in entries), start=0), 75)
+        balances = self.client.get(f"/api/organizations/{self.org.id}/cashboxes/balances/")
+        by_id = {item["cashbox_id"]: item for item in balances.data["cashboxes"]}
+        self.assertEqual(by_id[str(self.usd_cashbox.id)]["balance"], "175.00000000")
+        self.assertEqual(by_id[str(destination.id)]["balance"], "75.00000000")
+        audit = self.client.get(f"/api/organizations/{self.org.id}/audit-events/")
+        self.assertTrue(audit.data["integrity"]["valid"])
+        self.assertEqual(audit.data["events"][0]["action"], "cashbox.internal_transfer")
+
+    def test_internal_cashbox_transfer_rejects_insufficient_balance(self):
+        from apps.finance.models import Cashbox, LedgerJournal
+        destination = Cashbox.objects.create(
+            organization=self.org, branch=self.branch, code="USD-EMPTY",
+            name="USD Empty", currency=self.usd,
+        )
+        self.client.force_authenticate(self.admin)
+        response = self.client.post(
+            f"/api/organizations/{self.org.id}/cashboxes/internal-transfer/",
+            {"from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(destination.id),
+             "amount": "1"}, format="json",
+        )
+        self.assertEqual(response.status_code, 409)
+        self.assertFalse(LedgerJournal.objects.filter(reference__startswith="CB-TRANSFER-").exists())
+
+    def test_internal_cashbox_transfer_rejects_cross_currency_and_cross_branch(self):
+        from apps.finance.models import Cashbox
+        afn_box = Cashbox.objects.create(
+            organization=self.org, branch=self.branch, code="AFN-SECOND",
+            name="AFN Secondary", currency=self.afn,
+        )
+        other_branch_box = Cashbox.objects.create(
+            organization=self.org, branch=Branch.objects.create(
+                organization=self.org, name="Second", code="SECOND",
+            ), code="USD-OTHER-BRANCH", name="USD Other Branch", currency=self.usd,
+        )
+        self.client.force_authenticate(self.admin)
+        url = f"/api/organizations/{self.org.id}/cashboxes/internal-transfer/"
+        cross_currency = self.client.post(url, {
+            "from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(afn_box.id), "amount": "1",
+        }, format="json")
+        self.assertEqual(cross_currency.status_code, 400)
+        cross_branch = self.client.post(url, {
+            "from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(other_branch_box.id), "amount": "1",
+        }, format="json")
+        self.assertEqual(cross_branch.status_code, 400)
+
+    def test_internal_cashbox_transfer_cannot_access_another_organization_cashbox(self):
+        from apps.finance.models import Cashbox
+        foreign_box = Cashbox.objects.create(
+            organization=self.other_org, branch=self.other_branch, code="FOREIGN-USD",
+            name="Foreign USD", currency=self.usd,
+        )
+        self.client.force_authenticate(self.admin)
+        response = self.client.post(
+            f"/api/organizations/{self.org.id}/cashboxes/internal-transfer/",
+            {"from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(foreign_box.id),
+             "amount": "1"}, format="json",
+        )
+        self.assertEqual(response.status_code, 404)
+
     def test_primary_admin_can_create_and_list_customer(self):
         self.client.force_authenticate(self.admin)
         url = f"/api/organizations/{self.org.id}/customers/"
