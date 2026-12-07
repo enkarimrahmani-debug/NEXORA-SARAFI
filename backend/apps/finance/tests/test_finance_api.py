@@ -927,7 +927,7 @@ class CashboxShiftAPITests(TestCase):
         base = f"/api/organizations/{self.org.id}/banks/"
         created = self.client.post(base, {
             "code": "BANK-MAIN", "bank_name": "Example Bank", "account_name": "Operating",
-            "account_number": "123456789012", "branch_id": str(self.branch.id), "currency": "USD",
+            "account_number": "123456789012", "branch_id": str(self.branch.id), "currency": self.currency.code,
         }, format="json")
         self.assertEqual(created.status_code, 201)
         self.assertEqual(created.data["account_number_masked"], "********9012")
