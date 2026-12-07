@@ -10,7 +10,7 @@ from rest_framework.response import Response
 
 from apps.accounts.permissions import active_membership, can_access_branch, has_permission
 from apps.branches.models import Branch
-from apps.finance.models import Currency, ExchangeRate, Customer, Cashbox, ExchangeTransaction, LedgerEntry, LedgerJournal, CashCountSession, CashboxShift
+from apps.finance.models import Currency, ExchangeRate, Customer, BankAccount, Cashbox, ExchangeTransaction, LedgerEntry, LedgerJournal, CashCountSession, CashboxShift
 from apps.finance.services import post_exchange_transaction, reverse_exchange_transaction, post_journal, record_audit_event
 
 
@@ -983,6 +983,160 @@ def cashbox_internal_transfer_api(request, organization_id):
         "from_cashbox_id": str(source.id), "to_cashbox_id": str(destination.id),
         "amount": str(amount), "currency": source.currency_id, "status": journal.status,
     }, status=201)
+
+
+
+@api_view(["GET", "POST"])
+@permission_classes([IsAuthenticated])
+@transaction.atomic
+def bank_accounts_api(request, organization_id):
+    """List and register organization bank accounts with branch isolation."""
+    if request.method == "GET":
+        membership = _membership(request, organization_id, "accounting.view")
+        if membership is None:
+            return Response({"detail": "Bank account access denied."}, status=403)
+        accounts = BankAccount.objects.filter(organization_id=organization_id).select_related("branch", "currency")
+        if not membership.is_primary_admin:
+            accounts = accounts.filter(branch_id__in=membership.branch_access.values_list("branch_id", flat=True))
+        branch_id = request.query_params.get("branch_id", "").strip()
+        if branch_id:
+            branch = _branch_for(membership, branch_id)
+            if branch is None:
+                return Response({"detail": "Branch access denied."}, status=403)
+            accounts = accounts.filter(branch=branch)
+        rows = []
+        for account in accounts[:250]:
+            totals = LedgerEntry.objects.filter(
+                journal__organization_id=organization_id, journal__status=LedgerJournal.Status.POSTED,
+                account_code=f"BANK:{account.id}", currency_id=account.currency_id,
+            ).aggregate(debit=Sum("debit"), credit=Sum("credit"))
+            balance = (totals["debit"] or Decimal("0")) - (totals["credit"] or Decimal("0"))
+            rows.append({
+                "id": str(account.id), "code": account.code, "bank_name": account.bank_name,
+                "account_name": account.account_name,
+                "account_number_masked": ("*" * max(0, len(account.account_number) - 4)) + account.account_number[-4:],
+                "branch_id": str(account.branch_id), "branch": account.branch.name,
+                "currency": account.currency_id, "balance": format(balance, ".8f"),
+                "is_active": account.is_active,
+            })
+        return Response({"bank_accounts": rows})
+
+    membership = _membership(request, organization_id, "accounting.post")
+    if membership is None:
+        return Response({"detail": "accounting.post permission is required."}, status=403)
+    data = request.data
+    allowed = {"code", "bank_name", "account_name", "account_number", "branch_id", "currency"}
+    if set(data.keys()) - allowed:
+        return Response({"detail": "Unknown bank account fields."}, status=400)
+    values = {}
+    for field, limit in (("code", 30), ("bank_name", 120), ("account_name", 160), ("account_number", 80)):
+        value = data.get(field)
+        if not isinstance(value, str) or not value.strip() or len(value.strip()) > limit:
+            return Response({"detail": f"{field} is required text of at most {limit} characters."}, status=400)
+        values[field] = value.strip()
+    if not values["code"].replace("-", "").replace("_", "").isalnum():
+        return Response({"detail": "Bank account code may contain only letters, numbers, hyphens and underscores."}, status=400)
+    branch = _branch_for(membership, data.get("branch_id"))
+    if branch is None:
+        return Response({"detail": "Branch access denied."}, status=403)
+    currency = Currency.objects.filter(pk=data.get("currency"), is_active=True).first()
+    if currency is None:
+        return Response({"detail": "Active currency not found."}, status=400)
+    if BankAccount.objects.filter(organization_id=organization_id, code__iexact=values["code"]).exists():
+        return Response({"detail": "Bank account code already exists."}, status=409)
+    if BankAccount.objects.filter(organization_id=organization_id, bank_name__iexact=values["bank_name"], account_number=values["account_number"]).exists():
+        return Response({"detail": "This bank account is already registered."}, status=409)
+    account = BankAccount.objects.create(
+        organization=membership.organization, branch=branch, currency=currency, **values
+    )
+    record_audit_event(
+        organization=membership.organization, branch=branch, actor=request.user,
+        action="bank_account.created", entity_type="bank_account", entity_id=account.id,
+        payload={"code": account.code, "bank_name": account.bank_name, "currency": currency.code},
+    )
+    return Response({
+        "id": str(account.id), "code": account.code, "bank_name": account.bank_name,
+        "account_name": account.account_name, "account_number_masked": "*" * max(0, len(account.account_number)-4) + account.account_number[-4:],
+        "branch_id": str(branch.id), "branch": branch.name, "currency": currency.code,
+        "balance": "0.00000000", "is_active": account.is_active,
+    }, status=201)
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+@transaction.atomic
+def bank_transfer_api(request, organization_id):
+    """Transfer funds between a bank account and a same-branch cashbox."""
+    membership = _membership(request, organization_id, "accounting.post")
+    if membership is None:
+        return Response({"detail": "accounting.post permission is required."}, status=403)
+    data = request.data
+    allowed = {"bank_account_id", "cashbox_id", "direction", "amount", "description"}
+    if set(data.keys()) - allowed:
+        return Response({"detail": "Unknown bank transfer fields."}, status=400)
+    bank_id, cashbox_id = _uuid_or_none(data.get("bank_account_id")), _uuid_or_none(data.get("cashbox_id"))
+    direction = data.get("direction")
+    if bank_id is None or cashbox_id is None or direction not in ("deposit", "withdrawal"):
+        return Response({"detail": "Valid bank account, cashbox and direction are required."}, status=400)
+    try:
+        amount = _decimal(data.get("amount"), "amount")
+    except ValueError as exc:
+        return Response({"detail": str(exc)}, status=400)
+    bank = BankAccount.objects.select_for_update().select_related("branch", "currency").filter(
+        organization_id=organization_id, pk=bank_id
+    ).first()
+    cashbox = Cashbox.objects.select_for_update().select_related("branch", "currency").filter(
+        organization_id=organization_id, pk=cashbox_id
+    ).first()
+    if bank is None or cashbox is None:
+        return Response({"detail": "Bank account or cashbox not found in this organization."}, status=404)
+    if not can_access_branch(membership, bank.branch) or not can_access_branch(membership, cashbox.branch):
+        return Response({"detail": "Branch access denied."}, status=403)
+    if not bank.is_active or not cashbox.is_active or not bank.branch.is_active:
+        return Response({"detail": "Bank account, cashbox and branch must be active."}, status=400)
+    if bank.branch_id != cashbox.branch_id or bank.currency_id != cashbox.currency_id:
+        return Response({"detail": "Bank account and cashbox must share the same branch and currency."}, status=400)
+    if bank.currency.decimal_places > 8 or amount.adjusted() >= 16:
+        return Response({"detail": "Amount exceeds supported ledger precision."}, status=400)
+    quantum = Decimal("1").scaleb(-bank.currency.decimal_places)
+    if amount != amount.quantize(quantum):
+        return Response({"detail": "Amount exceeds currency decimal precision."}, status=400)
+    source_code = f"CASHBOX:{cashbox.id}" if direction == "deposit" else f"BANK:{bank.id}"
+    totals = LedgerEntry.objects.filter(
+        journal__organization_id=organization_id, journal__status=LedgerJournal.Status.POSTED,
+        account_code=source_code, currency_id=bank.currency_id,
+    ).aggregate(debit=Sum("debit"), credit=Sum("credit"))
+    available = (totals["debit"] or Decimal("0")) - (totals["credit"] or Decimal("0"))
+    if available < amount:
+        return Response({"detail": "Insufficient source balance."}, status=409)
+    description = data.get("description", "")
+    if not isinstance(description, str) or len(description.strip()) > 250:
+        return Response({"detail": "description must be text of at most 250 characters."}, status=400)
+    reference = f"BANK-{uuid.uuid4().hex[:16].upper()}"
+    if direction == "deposit":
+        lines = [
+            {"account_code": f"BANK:{bank.id}", "currency": bank.currency, "debit": amount, "credit": 0, "memo": "Deposit to bank"},
+            {"account_code": f"CASHBOX:{cashbox.id}", "currency": bank.currency, "debit": 0, "credit": amount, "memo": "Cash deposited to bank"},
+        ]
+    else:
+        lines = [
+            {"account_code": f"CASHBOX:{cashbox.id}", "currency": bank.currency, "debit": amount, "credit": 0, "memo": "Cash withdrawn from bank"},
+            {"account_code": f"BANK:{bank.id}", "currency": bank.currency, "debit": 0, "credit": amount, "memo": "Bank withdrawal"},
+        ]
+    journal = post_journal(
+        organization=membership.organization, branch=bank.branch, reference=reference,
+        description=description.strip() or f"Bank {direction}: {bank.code}",
+        created_by=request.user, lines=lines,
+    )
+    record_audit_event(
+        organization=membership.organization, branch=bank.branch, actor=request.user,
+        action=f"bank.{direction}", entity_type="ledger_journal", entity_id=journal.id,
+        payload={"reference": reference, "bank_account_id": str(bank.id), "cashbox_id": str(cashbox.id),
+                 "amount": str(amount), "currency": bank.currency_id},
+    )
+    return Response({"journal_id": str(journal.id), "reference": reference, "direction": direction,
+                     "bank_account_id": str(bank.id), "cashbox_id": str(cashbox.id),
+                     "amount": str(amount), "currency": bank.currency_id, "status": journal.status}, status=201)
 
 
 @api_view(["GET", "POST"])
