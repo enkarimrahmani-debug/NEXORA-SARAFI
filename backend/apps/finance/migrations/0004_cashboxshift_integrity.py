@@ -13,18 +13,18 @@ class Migration(migrations.Migration):
             model_name="cashboxshift",
             constraint=models.CheckConstraint(
                 condition=(
-                    models.Q(("status", "open"), ("expected_closing_balance__isnull", True),
+                    models.Q(("approved_by__isnull", True), ("close_requested_at__isnull", True),
+                             ("close_requested_by__isnull", True), ("closed_at__isnull", True),
                              ("counted_balance__isnull", True), ("difference__isnull", True),
-                             ("close_requested_by__isnull", True), ("close_requested_at__isnull", True),
-                             ("approved_by__isnull", True), ("closed_at__isnull", True))
-                    | models.Q(("status", "pending_approval"), ("expected_closing_balance__isnull", False),
+                             ("expected_closing_balance__isnull", True), ("status", "open"))
+                    | models.Q(("approved_by__isnull", True), ("close_requested_at__isnull", False),
+                               ("close_requested_by", models.F("opened_by")), ("closed_at__isnull", True),
                                ("counted_balance__isnull", False), ("difference__isnull", False),
-                               ("close_requested_by", models.F("opened_by")), ("close_requested_at__isnull", False),
-                               ("approved_by__isnull", True), ("closed_at__isnull", True))
-                    | models.Q(("status", "closed"), ("expected_closing_balance__isnull", False),
+                               ("expected_closing_balance__isnull", False), ("status", "pending_approval"))
+                    | models.Q(("approved_by__isnull", False), ("close_requested_at__isnull", False),
+                               ("close_requested_by", models.F("opened_by")), ("closed_at__isnull", False),
                                ("counted_balance__isnull", False), ("difference__isnull", False),
-                               ("close_requested_by", models.F("opened_by")), ("close_requested_at__isnull", False),
-                               ("approved_by__isnull", False), ("closed_at__isnull", False))
+                               ("expected_closing_balance__isnull", False), ("status", "closed"))
                 ),
                 name="cash_shift_state_valid",
             ),
@@ -33,8 +33,8 @@ class Migration(migrations.Migration):
             model_name="cashboxshift",
             constraint=models.CheckConstraint(
                 condition=(
-                    models.Q(("expected_closing_balance__isnull", True), ("counted_balance__isnull", True),
-                             ("difference__isnull", True))
+                    models.Q(("counted_balance__isnull", True), ("difference__isnull", True),
+                             ("expected_closing_balance__isnull", True))
                     | models.Q(("difference", models.F("counted_balance") - models.F("expected_closing_balance")))
                 ),
                 name="cash_shift_difference_valid",
