@@ -8,7 +8,7 @@
 - [مشخصات محصول](docs/FINAL-PROJECT-SPECIFICATION.md)
 - [گردش‌کار شمارش فزیکی صندوق](docs/CASHBOX-COUNTS.md)
 - [گردش‌کار باز و بسته‌کردن شیفت صندوق](docs/CASHBOX-SHIFTS.md)
-- [حساب‌های بانکی و تطبیق صورت‌حساب](docs/BANK-ACCOUNTS.md)
+- [حساب‌های بانکی و تطبیق صورت‌حساب](docs/BANK-ACCOUNTS.md)\n- [ثبت مصارف و عواید نقدی](docs/CASH-VOUCHERS.md)
 - [معماری Backend](docs/architecture/BACKEND-ARCHITECTURE.md)
 
 ## ساختار
@@ -51,7 +51,7 @@ Backend در `http://127.0.0.1:8000/` و Vite در آدرسی که ترمینا�
 
 CI از Python 3.14 استفاده می‌کند و Migrationها، تست‌های Backend، بررسی Django و ساخت Frontend را اجرا می‌کند.
 
-آخرین اجرای کامل کد تأییدشده: [GitHub Actions #47767599612](https://github.com/enkarimrahmani-debug/NEXORA-SARAFI/actions/runs/47767599612) — هر دو Job موفق؛ 94 تست Backend موفق، Migrationها بدون تغییر جاافتاده، اعمال Migrationها موفق، Django system check موفق و Frontend build موفق.
+آخرین اجرای کامل کد تأییدشده: [GitHub Actions #47768470599](https://github.com/enkarimrahmani-debug/NEXORA-SARAFI/actions/runs/47768470599) — هر دو Job موفق؛ 97 تست Backend موفق، Migrationها بدون تغییر جاافتاده، اعمال Migrationها موفق، Django system check موفق و Frontend build موفق.
 
 ## محدودیت مهم
 
