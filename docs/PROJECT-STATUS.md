@@ -2,7 +2,7 @@
 
 آخرین بازبینی: 2026-12-07  
 شاخه: `main`  
-آخرین commit بررسی‌شده: `f596eabead2029265a9d777484346bf3a9210378`
+آخرین commit کد بررسی‌شده: `5ef8c025fc9c9cfba68576da0d7fdbeb89510c8c`
 
 ## قابلیت‌های پیاده‌سازی‌شده و متصل به Backend
 
@@ -36,12 +36,12 @@
 
 ## وضعیت آزمایش CI
 
-برای commit بالا، اجرای [GitHub Actions #47765583180](https://github.com/enkarimrahmani-debug/NEXORA-SARAFI/actions/runs/47765583180) تکمیل و موفق شده است:
+برای commit کد بالا، اجرای [GitHub Actions #47767554953](https://github.com/enkarimrahmani-debug/NEXORA-SARAFI/actions/runs/47767554953) تکمیل و موفق شده است:
 
 - [x] Frontend dependencies install و build موفق
 - [x] بررسی Migrationها: `No changes detected`
 - [x] اعمال Migrationها موفق
-- [x] تست Backend: **87 تست موفق**
+- [x] تست Backend: **94 تست موفق**
 - [x] Django system check: بدون مشکل
 
 این نتیجه مربوط به CI است؛ به معنی آزمایش روی کمپیوتر محلی کاربر، آزمون بار/نفوذ، یا آمادگی تولید نیست.
@@ -76,3 +76,5 @@
 - [x] حفاظت برنامه‌ای از تغییر و حذف سوابق شیفت و قیود سازگاری دیتابیس
 
 جزئیات: [شمارش صندوق](CASHBOX-COUNTS.md) و [بستن شیفت](CASHBOX-SHIFTS.md).
+
+جزئیات: [حساب‌های بانکی و تطبیق صورت‌حساب](BANK-ACCOUNTS.md).
