@@ -92,6 +92,12 @@ class FinanceAPITests(TestCase):
         )
         self.assertEqual(posted.status_code, 200)
         self.assertEqual(posted.data["status"], "posted")
+        import uuid
+        from apps.finance.models import ExchangeTransaction
+        posted_record = ExchangeTransaction.objects.get(pk=transaction_id)
+        posted_record.reversed_transaction_id = uuid.uuid4()
+        with self.assertRaises(ValueError):
+            posted_record.save()
 
         balances = self.client.get(f"{base}/cashboxes/balances/")
         by_id = {item["cashbox_id"]: item for item in balances.data["cashboxes"]}
