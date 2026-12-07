@@ -116,6 +116,79 @@ class BankAccount(models.Model):
             raise ValidationError("Bank account branch must belong to its organization.")
 
 
+
+class BankReconciliationQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise ValueError("Bank reconciliations must use the approval workflow.")
+
+    def delete(self):
+        raise ValueError("Bank reconciliations cannot be deleted.")
+
+    def bulk_update(self, objs, fields, batch_size=None):
+        raise ValueError("Bank reconciliations must use the approval workflow.")
+
+    def bulk_create(self, objs, **kwargs):
+        raise ValueError("Create reconciliations through the API.")
+
+    def approve_matched(self, *, approver, approved_at):
+        pending = self.filter(status="pending")
+        return models.QuerySet.update(
+            pending, status="reconciled", approved_by=approver, approved_at=approved_at
+        )
+
+
+class BankReconciliationManager(models.Manager.from_queryset(BankReconciliationQuerySet)):
+    pass
+
+
+class BankReconciliation(models.Model):
+    objects = BankReconciliationManager()
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending review"
+        RECONCILED = "reconciled", "Reconciled"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey("organizations.Organization", on_delete=models.PROTECT, related_name="bank_reconciliations")
+    branch = models.ForeignKey("branches.Branch", on_delete=models.PROTECT, related_name="bank_reconciliations")
+    bank_account = models.ForeignKey(BankAccount, on_delete=models.PROTECT, related_name="reconciliations")
+    statement_date = models.DateField()
+    book_balance = models.DecimalField(max_digits=24, decimal_places=8)
+    statement_balance = models.DecimalField(max_digits=24, decimal_places=8)
+    difference = models.DecimalField(max_digits=24, decimal_places=8)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)
+    note = models.CharField(max_length=250, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="bank_reconciliations_created")
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="bank_reconciliations_approved")
+    created_at = models.DateTimeField(auto_now_add=True)
+    approved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-statement_date", "-created_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(difference=models.F("statement_balance") - models.F("book_balance")),
+                name="bank_recon_difference_matches",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(status="pending", approved_by__isnull=True, approved_at__isnull=True)
+                    | Q(status="reconciled", approved_by__isnull=False, approved_at__isnull=False, difference=0)
+                ),
+                name="bank_recon_state_valid",
+            ),
+        ]
+        indexes = [models.Index(fields=["organization", "branch", "status", "statement_date"])]
+
+    def save(self, *args, **kwargs):
+        if self.pk and BankReconciliation.objects.filter(pk=self.pk).exists():
+            raise ValueError("Bank reconciliation records are immutable; use the approval workflow.")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValueError("Bank reconciliation records cannot be deleted.")
+
+
 class Cashbox(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     organization = models.ForeignKey("organizations.Organization", on_delete=models.PROTECT, related_name="cashboxes")
