@@ -292,6 +292,45 @@ class LedgerEntry(models.Model):
         raise ValueError("Ledger entries cannot be deleted; use a reversal journal.")
 
 
+
+class CashCountSession(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending approval"
+        APPROVED = "approved", "Approved"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey("organizations.Organization", on_delete=models.PROTECT, related_name="cash_count_sessions")
+    branch = models.ForeignKey("branches.Branch", on_delete=models.PROTECT, related_name="cash_count_sessions")
+    cashbox = models.ForeignKey(Cashbox, on_delete=models.PROTECT, related_name="count_sessions")
+    reference = models.CharField(max_length=60, unique=True)
+    book_balance = models.DecimalField(max_digits=24, decimal_places=8)
+    counted_balance = models.DecimalField(max_digits=24, decimal_places=8)
+    difference = models.DecimalField(max_digits=24, decimal_places=8)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING)
+    note = models.CharField(max_length=250, blank=True)
+    counted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="cash_counts_created")
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="cash_counts_approved")
+    journal = models.OneToOneField("LedgerJournal", null=True, blank=True, on_delete=models.PROTECT, related_name="cash_count")
+    created_at = models.DateTimeField(auto_now_add=True)
+    approved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(condition=Q(counted_balance__gte=0), name="cash_count_nonnegative"),
+            models.CheckConstraint(condition=Q(difference=models.F("counted_balance") - models.F("book_balance")), name="cash_count_difference_matches"),
+        ]
+        indexes = [models.Index(fields=["organization", "branch", "status", "created_at"])]
+
+    def save(self, *args, **kwargs):
+        if self.pk and CashCountSession.objects.filter(pk=self.pk).exists():
+            raise ValueError("Cash count sessions are immutable; use the approval workflow.")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValueError("Cash count sessions cannot be deleted.")
+
+
 class ImmutableAuditEventQuerySet(models.QuerySet):
     def update(self, **kwargs):
         raise ValueError("Audit events are append-only.")
