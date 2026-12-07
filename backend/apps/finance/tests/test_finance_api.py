@@ -305,3 +305,26 @@ class FinanceAPITests(TestCase):
         self.assertEqual(self.client.get(url).status_code, 400)
         url = f"/api/organizations/{self.org.id}/audit-events/?before_sequence=-1"
         self.assertEqual(self.client.get(url).status_code, 400)
+
+    def test_audit_events_can_be_filtered_by_accessible_branch(self):
+        from apps.finance.services import record_audit_event
+        second_branch = Branch.objects.create(
+            organization=self.org, name="Second", code="SECOND"
+        )
+        record_audit_event(
+            organization=self.org, branch=self.branch, actor=self.admin,
+            action="test.branch.one", entity_type="test", entity_id="one", payload={}
+        )
+        record_audit_event(
+            organization=self.org, branch=second_branch, actor=self.admin,
+            action="test.branch.two", entity_type="test", entity_id="two", payload={}
+        )
+        self.client.force_authenticate(self.admin)
+        url = f"/api/organizations/{self.org.id}/audit-events/?branch_id={self.branch.id}"
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.data["events"])
+        self.assertTrue(all(
+            event["branch_id"] == str(self.branch.id)
+            for event in response.data["events"]
+        ))
