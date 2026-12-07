@@ -73,3 +73,32 @@ class OrganizationRoleAPITests(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertFalse(MembershipRole.objects.filter(membership=self.staff_membership, role=self.role).exists())
+
+    def test_permissions_endpoint_exposes_catalog_for_role_builder(self):
+        self.client.force_authenticate(self.owner)
+        response = self.client.get(f"/api/me/permissions/?organization_id={self.org.id}")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("roles.manage", response.data["permissions"])
+        catalog_codes = {item["code"] for item in response.data["catalog"]}
+        self.assertIn("transactions.create", catalog_codes)
+        self.assertIn("accounting.post", catalog_codes)
+
+    def test_role_creation_rejects_unknown_permission_codes(self):
+        self.client.force_authenticate(self.owner)
+        response = self.client.post(
+            f"/api/organizations/{self.org.id}/roles/",
+            {"name": "Invalid Role", "code": "invalid-role", "permissions": ["system.takeover"]},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data["unknown"], ["system.takeover"])
+        self.assertFalse(Role.objects.filter(organization=self.org, code="invalid-role").exists())
+
+    def test_role_creation_rejects_duplicate_tenant_code(self):
+        self.client.force_authenticate(self.owner)
+        response = self.client.post(
+            f"/api/organizations/{self.org.id}/roles/",
+            {"name": "Duplicate Cashier", "code": "cashier", "permissions": []},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 409)
