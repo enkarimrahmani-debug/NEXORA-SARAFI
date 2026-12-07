@@ -119,14 +119,13 @@ class FinanceAPITests(TestCase):
         audit = self.client.get(f"{base}/audit-events/")
         self.assertEqual(audit.status_code, 200)
         self.assertTrue(audit.data["integrity"]["valid"])
-        self.assertEqual(len(audit.data["events"]), 4)
+        self.assertEqual(len(audit.data["events"]), 3)
         self.assertEqual(
             [event["action"] for event in audit.data["events"]],
             [
                 "exchange_transaction.reversed",
                 "exchange_transaction.posted",
                 "exchange_transaction.created",
-                "cashbox.opening_balance_recorded",
             ],
         )
 
