@@ -557,7 +557,9 @@ def customer_detail_api(request, organization_id, customer_id):
     membership = _membership(request, organization_id, permission)
     if membership is None:
         return Response({"detail": "Customer access denied."}, status=403)
-    customer = Customer.objects.filter(id=customer_id, organization_id=organization_id).first()
+    customer = Customer.objects.select_for_update().filter(
+        id=customer_id, organization_id=organization_id
+    ).first()
     if customer is None:
         return Response({"detail": "Customer not found."}, status=404)
     if request.method == "GET":
@@ -567,30 +569,62 @@ def customer_detail_api(request, organization_id, customer_id):
             "national_id": customer.national_id, "address": customer.address,
             "status": customer.status, "created_at": customer.created_at,
         })
-    data = request.data
-    allowed = ("customer_no", "full_name", "phone", "national_id", "address", "status")
-    for field in allowed:
-        if field not in data:
-            continue
-        value = data[field]
-        if field in ("customer_no", "full_name") and (not isinstance(value, str) or not value.strip()):
-            return Response({"detail": f"{field} cannot be empty."}, status=400)
-        if field == "status" and value not in Customer.Status.values:
+
+    field_limits = {
+        "customer_no": 40, "full_name": 180, "phone": 40,
+        "national_id": 80,
+    }
+    text_fields = set(field_limits) | {"address"}
+    allowed = text_fields | {"status"}
+    unknown = sorted(set(request.data.keys()) - allowed)
+    if unknown:
+        return Response({"detail": "Unknown customer fields.", "fields": unknown}, status=400)
+    if not request.data:
+        return Response({"detail": "At least one field is required."}, status=400)
+
+    changed_fields = []
+    for field, value in request.data.items():
+        if field in text_fields:
+            if not isinstance(value, str):
+                return Response({"detail": f"{field} must be text."}, status=400)
+            value = value.strip()
+            if field in ("customer_no", "full_name") and not value:
+                return Response({"detail": f"{field} cannot be empty."}, status=400)
+            if field in field_limits and len(value) > field_limits[field]:
+                return Response({"detail": f"{field} exceeds {field_limits[field]} characters."}, status=400)
+        elif field == "status" and value not in Customer.Status.values:
             return Response({"detail": "Invalid customer status."}, status=400)
-        if field in ("phone", "national_id", "address") and not isinstance(value, str):
-            return Response({"detail": f"{field} must be text."}, status=400)
-        setattr(customer, field, value.strip() if isinstance(value, str) else value)
+        if getattr(customer, field) != value:
+            setattr(customer, field, value)
+            changed_fields.append(field)
+
+    if not changed_fields:
+        return Response({
+            "id": str(customer.id), "customer_no": customer.customer_no,
+            "full_name": customer.full_name, "status": customer.status,
+            "changed": False,
+        })
+
     if Customer.objects.filter(
         organization_id=organization_id, customer_no=customer.customer_no
     ).exclude(pk=customer.pk).exists():
         return Response({"detail": "Customer number already exists."}, status=409)
-    customer.save(update_fields=list(allowed))
+
+    customer.save(update_fields=changed_fields)
     record_audit_event(
         organization=membership.organization, branch=None, actor=request.user,
         action="customer.updated", entity_type="customer", entity_id=customer.id,
-        payload={"customer_no": customer.customer_no, "status": customer.status},
+        payload={
+            "customer_no": customer.customer_no,
+            "status": customer.status,
+            "changed_fields": sorted(changed_fields),
+        },
     )
-    return Response({"id": str(customer.id), "customer_no": customer.customer_no, "full_name": customer.full_name, "status": customer.status})
+    return Response({
+        "id": str(customer.id), "customer_no": customer.customer_no,
+        "full_name": customer.full_name, "status": customer.status,
+        "changed": True,
+    })
 
 
 @api_view(["GET"])
