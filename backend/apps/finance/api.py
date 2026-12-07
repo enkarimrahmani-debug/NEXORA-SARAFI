@@ -1,7 +1,7 @@
 from decimal import Decimal, InvalidOperation
 from django.utils.dateparse import parse_datetime
 from django.utils import timezone
-from django.db.models import Q, Sum
+from django.db.models import Q, Sum, Case, When, Value, IntegerField
 from django.db import transaction
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
@@ -272,12 +272,12 @@ def exchange_transactions_api(request, organization_id):
     ).filter(Q(branch=branch) | Q(branch__isnull=True))
     configured_rate = rate_scope.filter(
         base_currency=from_currency, quote_currency=to_currency,
-    ).order_by("branch__isnull", "-effective_at", "-created_at").first()
+    ).annotate(branch_priority=Case(When(branch=branch, then=Value(0)), default=Value(1), output_field=IntegerField())).order_by("branch_priority", "-effective_at", "-created_at").first()
     inverse_rate = False
     if configured_rate is None:
         configured_rate = rate_scope.filter(
             base_currency=to_currency, quote_currency=from_currency,
-        ).order_by("branch__isnull", "-effective_at", "-created_at").first()
+        ).annotate(branch_priority=Case(When(branch=branch, then=Value(0)), default=Value(1), output_field=IntegerField())).order_by("branch_priority", "-effective_at", "-created_at").first()
         inverse_rate = configured_rate is not None
     rate_override = False
     if configured_rate is None:
@@ -431,7 +431,7 @@ def cashbox_balances_api(request, organization_id):
         result.append({
             "cashbox_id": str(box.id), "code": box.code, "name": box.name,
             "branch_id": str(box.branch_id), "currency": box.currency_id,
-            "debit": str(debit), "credit": str(credit), "balance": str(debit - credit),
+            "debit": str(debit), "credit": str(credit), "balance": format(debit - credit, ".8f"),
         })
     return Response({"cashboxes": result})
 
