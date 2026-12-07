@@ -46,6 +46,6 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="cashcountsession",
-            index=models.Index(fields=["organization", "branch", "status", "created_at"], name="finance_cas_org_id_9b6b28_idx"),
+            index=models.Index(fields=["organization", "branch", "status", "created_at"], name="finance_cas_organiz_cef9ae_idx"),
         ),
     ]
