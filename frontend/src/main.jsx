@@ -138,7 +138,8 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
  const [showBankAccountCreate,setShowBankAccountCreate]=useState(false);
  const [showBankTransfer,setShowBankTransfer]=useState(false);
  const [showBankReconciliationCreate,setShowBankReconciliationCreate]=useState(false);
- const [showBankReconciliation,setShowBankReconciliation]=useState(false);\n const [showCashVoucher,setShowCashVoucher]=useState(false);
+ const [showBankReconciliation,setShowBankReconciliation]=useState(false);
+ const [showCashVoucher,setShowCashVoucher]=useState(false);
  const [showCashCount,setShowCashCount]=useState(false);
  const [shiftModal,setShiftModal]=useState(null);
  const [showRemittanceCreate,setShowRemittanceCreate]=useState(false);
