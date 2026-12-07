@@ -821,7 +821,7 @@ class CashboxShiftAPITests(TestCase):
         self.assertEqual(duplicate.status_code, 409)
         close = self.client.post(f"{base}{opened.data['id']}/close/", {"counted_balance": "280", "note": "Closing count"}, format="json")
         self.assertEqual(close.status_code, 200)
-        self.assertEqual(close.data["difference"], "-20.00")
+        self.assertEqual(Decimal(close.data["difference"]), Decimal("-20"))
         self_approval = self.client.post(f"{base}{opened.data['id']}/action/", {"action": "approve"}, format="json")
         self.assertEqual(self_approval.status_code, 403)
         self.client.force_authenticate(self.manager)
