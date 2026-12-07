@@ -694,6 +694,8 @@ def dashboard_api(request, organization_id):
         return Response({"detail": "Dashboard access denied."}, status=403)
     from django.utils import timezone
     from django.db.models import Count
+    from django.db.models.functions import TruncDate
+    from datetime import timedelta
     today = timezone.localdate()
     transactions = ExchangeTransaction.objects.filter(organization_id=organization_id)
     cashboxes = Cashbox.objects.filter(organization_id=organization_id, is_active=True)
@@ -720,6 +722,20 @@ def dashboard_api(request, organization_id):
         drafts=Count("id", filter=Q(status=ExchangeTransaction.Status.DRAFT)),
         today=Count("id", filter=Q(created_at__date=today)),
     )
+    trend_start = today - timedelta(days=6)
+    daily_counts = {
+        item["day"]: item["count"]
+        for item in transactions.filter(created_at__date__gte=trend_start, created_at__date__lte=today)
+        .annotate(day=TruncDate("created_at"))
+        .values("day")
+        .annotate(count=Count("id"))
+        .order_by("day")
+    }
+    daily_activity = [
+        {"date": trend_start + timedelta(days=offset),
+         "count": daily_counts.get(trend_start + timedelta(days=offset), 0)}
+        for offset in range(7)
+    ]
     latest_rates = rates.select_related("base_currency", "quote_currency").order_by("-effective_at")[:8]
     cashbox_balance_rows = []
     for box in cashboxes.select_related("branch", "currency").order_by("branch__name", "name"):
@@ -737,6 +753,7 @@ def dashboard_api(request, organization_id):
             "currency": box.currency_id, "balance": format(debit - credit, ".8f"),
         })
     return Response({
+        "daily_activity": daily_activity,
         "summary": {
             "transactions_total": summary["total"],
             "transactions_posted": summary["posted"],
