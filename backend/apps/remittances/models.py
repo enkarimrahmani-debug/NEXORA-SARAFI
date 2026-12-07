@@ -28,7 +28,7 @@ class Agent(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["organization", "code"], name="uniq_agent_code_per_org"),
         ]
-        indexes = [models.Index(fields=["organization", "branch", "is_active"])]
+        indexes = [models.Index(fields=["organization", "branch", "is_active"], name="remit_agent_org_br_active_idx")]
 
     def clean(self):
         from django.core.exceptions import ValidationError
@@ -101,9 +101,9 @@ class Remittance(models.Model):
             models.CheckConstraint(condition=Q(amount__gt=0), name="remittance_amount_positive"),
         ]
         indexes = [
-            models.Index(fields=["organization", "status", "created_at"]),
-            models.Index(fields=["origin_branch", "status"]),
-            models.Index(fields=["destination_branch", "status"]),
+            models.Index(fields=["organization", "status", "created_at"], name="remit_org_status_created_idx"),
+            models.Index(fields=["origin_branch", "status"], name="remit_origin_status_idx"),
+            models.Index(fields=["destination_branch", "status"], name="remit_dest_status_idx"),
         ]
 
     def clean(self):
