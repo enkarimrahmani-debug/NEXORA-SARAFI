@@ -395,6 +395,29 @@ class CashboxShift(models.Model):
                 condition=Q(counted_balance__isnull=True) | Q(counted_balance__gte=0),
                 name="cash_shift_count_nonnegative",
             ),
+            models.CheckConstraint(
+                condition=(
+                    Q(status="open", expected_closing_balance__isnull=True, counted_balance__isnull=True,
+                      difference__isnull=True, close_requested_by__isnull=True, close_requested_at__isnull=True,
+                      approved_by__isnull=True, closed_at__isnull=True)
+                    | Q(status="pending_approval", expected_closing_balance__isnull=False,
+                        counted_balance__isnull=False, difference__isnull=False,
+                        close_requested_by=models.F("opened_by"), close_requested_at__isnull=False,
+                        approved_by__isnull=True, closed_at__isnull=True)
+                    | Q(status="closed", expected_closing_balance__isnull=False,
+                        counted_balance__isnull=False, difference__isnull=False,
+                        close_requested_by=models.F("opened_by"), close_requested_at__isnull=False,
+                        approved_by__isnull=False, closed_at__isnull=False)
+                ),
+                name="cash_shift_state_valid",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(expected_closing_balance__isnull=True, counted_balance__isnull=True, difference__isnull=True)
+                    | Q(difference=models.F("counted_balance") - models.F("expected_closing_balance"))
+                ),
+                name="cash_shift_difference_valid",
+            ),
         ]
         indexes = [models.Index(fields=["organization", "branch", "status", "opened_at"])]
 
