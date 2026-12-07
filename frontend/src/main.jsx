@@ -204,6 +204,20 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
    onRefresh();
   }catch(err){notify(err.message||"خطا در تغییر وضعیت کارمند.");}
  }
+ function exportCurrentRows(){
+  const csvCell=(value)=>{
+   let text=String(value??"");
+   if(/^[=+@\\-\\t\\r]/.test(text))text="'"+text;
+   return '"'+text.replace(/"/g,'""')+'"';
+  };
+  const lines=[headers.map(csvCell).join(","),...rows.map(row=>row.map(csvCell).join(","))];
+  const blob=new Blob(["\\uFEFF"+lines.join("\\r\\n")],{type:"text/csv;charset=utf-8;"});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+  link.href=url;
+  link.download="nexora-"+page+"-"+new Date().toISOString().slice(0,10)+".csv";
+  document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+ }
  async function transactionAction(row,action){
   try{
    let reason="";
@@ -232,7 +246,7 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
   <div className="table-wrap"><table><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((row,i)=><tr key={row._id||i}>{row.map((v,j)=><td key={j}>{j===row.length-1?<span className={["فعال","ثبت‌شده","متوازن"].includes(v)?"pill done":"pill pending"}>{v}</span>:<b className={j===0?"mono":""}>{v}</b>}</td>)}{page==="transactions"&&<td>{row._status==="draft"?<button className="table-action" onClick={()=>transactionAction(row,"post")}>ثبت نهایی</button>:row._status==="posted"?<button className="table-action danger" onClick={()=>transactionAction(row,"reverse")}>برگشت</button>:<span>—</span>}</td>}{page==="staff"&&<td>{!row._isPrimaryAdmin&&row._status==="active"&&<button className="table-action" onClick={()=>setAccessTarget({id:row._membershipId,roleIds:row._roleIds,branchIds:row._branchIds})}>مدیریت دسترسی</button>}{!row._isPrimaryAdmin&&<button className={row._status==="active"?"table-action danger":"table-action"} onClick={()=>memberStatusAction(row,row._status==="active"?"suspended":"active")}>{row._status==="active"?"تعلیق":"فعال‌سازی"}</button>}</td>}</tr>)}</tbody></table>{!rows.length&&<div className="empty">{loading?"در حال دریافت…":"موردی با این مشخصات پیدا نشد."}</div>}</div>
   <div className="module-note">{error?"دریافت اطلاعات با خطا روبه‌رو شد.":remote?"این اطلاعات از API دریافت شده و بر اساس دسترسی سازمان و شعبه محدود شده است.":"این بخش هنوز به API کامل متصل نشده است."}</div></section>
   {accessTarget&&<StaffAccessModal organization={organization} target={accessTarget} onClose={()=>setAccessTarget(null)} onSaved={()=>{setAccessTarget(null);onRefresh();notify("دسترسی‌های کارمند به‌روزرسانی شد.");}}/>}
-  <div className="module-shortcuts"><button className="btn secondary" onClick={()=>notify("فیلترهای پیشرفته در مرحله بعد اضافه می‌شود.")}>تنظیم فیلترها</button><button className="btn secondary" onClick={()=>notify("خروجی فایل پس از تکمیل گزارش‌گیری فعال می‌شود.")}>دریافت خروجی</button></div>
+  <div className="module-shortcuts"><button className="btn secondary" onClick={()=>notify("فیلترهای پیشرفته در مرحله بعد اضافه می‌شود.")}>تنظیم فیلترها</button><button className="btn secondary" onClick={exportCurrentRows} disabled={loading||!!error||!rows.length}>دریافت خروجی CSV</button></div>
  </div>
 }
 
