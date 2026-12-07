@@ -292,7 +292,27 @@ class LedgerEntry(models.Model):
         raise ValueError("Ledger entries cannot be deleted; use a reversal journal.")
 
 
+class ImmutableAuditEventQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise ValueError("Audit events are append-only.")
+
+    def delete(self):
+        raise ValueError("Audit events cannot be deleted.")
+
+    def bulk_update(self, objs, fields, batch_size=None):
+        raise ValueError("Audit events are append-only.")
+
+    def bulk_create(self, objs, **kwargs):
+        raise ValueError("Create audit events through the audit service.")
+
+
+class ImmutableAuditEventManager(models.Manager.from_queryset(ImmutableAuditEventQuerySet)):
+    pass
+
+
 class AuditEvent(models.Model):
+    objects = ImmutableAuditEventManager()
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     organization = models.ForeignKey("organizations.Organization", on_delete=models.PROTECT, related_name="audit_events")
     branch = models.ForeignKey("branches.Branch", null=True, blank=True, on_delete=models.PROTECT, related_name="audit_events")
