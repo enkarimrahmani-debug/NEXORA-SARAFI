@@ -331,7 +331,33 @@ class CashCountSession(models.Model):
         raise ValueError("Cash count sessions cannot be deleted.")
 
 
+
+class CashboxShiftQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise ValueError("Cashbox shifts must use the controlled closing and approval workflow.")
+
+    def delete(self):
+        raise ValueError("Cashbox shifts cannot be deleted.")
+
+    def bulk_update(self, objs, fields, batch_size=None):
+        raise ValueError("Cashbox shifts must use the controlled closing and approval workflow.")
+
+    def bulk_create(self, objs, **kwargs):
+        raise ValueError("Create cashbox shifts through the shift opening workflow.")
+
+    def approve_pending(self, *, approver, closed_at, journal):
+        return super().filter(status="pending_approval").update(
+            status="closed", approved_by=approver, closed_at=closed_at, journal=journal
+        )
+
+
+class CashboxShiftManager(models.Manager.from_queryset(CashboxShiftQuerySet)):
+    pass
+
+
 class CashboxShift(models.Model):
+    objects = CashboxShiftManager()
+
     class Status(models.TextChoices):
         OPEN = "open", "Open"
         PENDING_APPROVAL = "pending_approval", "Pending approval"
@@ -370,6 +396,23 @@ class CashboxShift(models.Model):
             ),
         ]
         indexes = [models.Index(fields=["organization", "branch", "status", "opened_at"])]
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            previous = CashboxShift.objects.filter(pk=self.pk).first()
+            if previous:
+                if previous.status != self.Status.OPEN or self.status != self.Status.PENDING_APPROVAL:
+                    raise ValueError("Cashbox shifts can only transition from open to pending approval through save().")
+                mutable = {
+                    "status", "expected_closing_balance", "counted_balance", "difference",
+                    "close_note", "close_requested_by_id", "close_requested_at",
+                }
+                for field in self._meta.concrete_fields:
+                    if field.attname not in mutable and getattr(self, field.attname) != getattr(previous, field.attname):
+                        raise ValueError("Cashbox shift opening details are immutable.")
+                if self.close_requested_by_id != self.opened_by_id:
+                    raise ValueError("Only the shift opener may submit its closing count.")
+        return super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
         raise ValueError("Cashbox shifts cannot be deleted.")
