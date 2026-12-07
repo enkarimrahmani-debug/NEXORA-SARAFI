@@ -449,8 +449,35 @@ def audit_events_api(request, organization_id):
     events = AuditEvent.objects.filter(organization_id=organization_id).select_related("branch", "actor")
     if not membership.is_primary_admin:
         events = events.filter(branch_id__in=membership.branch_access.values_list("branch_id", flat=True))
+    action_filter = request.query_params.get("action", "").strip()
+    entity_filter = request.query_params.get("entity_type", "").strip()
+    if action_filter:
+        events = events.filter(action=action_filter[:80])
+    if entity_filter:
+        events = events.filter(entity_type=entity_filter[:80])
+    before_sequence = request.query_params.get("before_sequence")
+    if before_sequence:
+        try:
+            cursor = int(before_sequence)
+            if cursor <= 0:
+                raise ValueError
+        except (TypeError, ValueError):
+            return Response({"detail": "before_sequence must be a positive integer."}, status=400)
+        events = events.filter(sequence__lt=cursor)
+    try:
+        page_size = int(request.query_params.get("limit", "50"))
+        if page_size < 1:
+            raise ValueError
+    except (TypeError, ValueError):
+        return Response({"detail": "limit must be a positive integer."}, status=400)
+    page_size = min(page_size, 200)
+    page = list(events.order_by("-sequence")[:page_size + 1])
+    has_more = len(page) > page_size
+    page = page[:page_size]
+    next_cursor = page[-1].sequence if has_more and page else None
     return Response({
         "integrity": {"valid": valid, "first_invalid_event_id": invalid_event_id},
+        "pagination": {"limit": page_size, "has_more": has_more, "next_before_sequence": next_cursor},
         "events": [{
             "id": str(event.id), "sequence": event.sequence, "branch_id": str(event.branch_id) if event.branch_id else None,
             "actor": event.actor.get_username() if event.actor else None,
@@ -458,7 +485,7 @@ def audit_events_api(request, organization_id):
             "entity_id": event.entity_id, "payload": event.payload,
             "previous_hash": event.previous_hash, "event_hash": event.event_hash,
             "created_at": event.created_at,
-        } for event in events.order_by("-created_at")[:250]],
+        } for event in page],
     })
 
 
