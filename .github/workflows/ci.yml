@@ -6,9 +6,6 @@ on:
   pull_request:
     branches: [main]
 
-permissions:
-  contents: write
-
 jobs:
   backend:
     runs-on: ubuntu-latest
@@ -24,29 +21,9 @@ jobs:
       - name: Install backend dependencies
         working-directory: backend
         run: python -m pip install -r requirements.txt
-      - name: Create development migrations
+      - name: Check migration files are committed
         working-directory: backend
-        run: python manage.py makemigrations organizations branches accounts finance
-      - name: Preserve generated migrations for repository review
-        uses: actions/upload-artifact@v4
-        with:
-          name: nexora-generated-migrations
-          path: backend/apps/*/migrations/0001_initial.py
-          if-no-files-found: error
-          retention-days: 7
-      - name: Commit initial migrations on main
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        working-directory: backend
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add apps/organizations/migrations/0001_initial.py apps/branches/migrations/0001_initial.py apps/accounts/migrations/0001_initial.py apps/finance/migrations/0001_initial.py
-          if git diff --cached --quiet; then
-            echo "No new migration files to commit."
-          else
-            git commit -m "Add initial Django migrations"
-            git push
-          fi
+        run: python manage.py makemigrations --check --dry-run organizations branches accounts finance
       - name: Apply migrations
         working-directory: backend
         run: python manage.py migrate
