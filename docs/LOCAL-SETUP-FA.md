@@ -17,7 +17,14 @@ git pull origin main
 
 ```powershell
 cd "D:\New folder\NEXORA-SARAFI\backend"
-..\.venv\Scripts\Activate.ps1
+if (Test-Path ".\.venv\Scripts\Activate.ps1") {
+    .\.venv\Scripts\Activate.ps1
+} elseif (Test-Path "..\.venv\Scripts\Activate.ps1") {
+    ..\.venv\Scripts\Activate.ps1
+} else {
+    py -3.14 -m venv .venv
+    .\.venv\Scripts\Activate.ps1
+}
 python -m pip install -r requirements.txt
 ```
 
