@@ -47,6 +47,10 @@ class Remittance(models.Model):
         PAID = "paid", "Paid"
         CANCELLED = "cancelled", "Cancelled"
 
+    class PayoutMethod(models.TextChoices):
+        CASHBOX = "cashbox", "Branch cashbox"
+        AGENT = "agent", "Agent payout"
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     organization = models.ForeignKey(
         "organizations.Organization", on_delete=models.PROTECT, related_name="remittances"
@@ -76,6 +80,7 @@ class Remittance(models.Model):
         "finance.Cashbox", null=True, blank=True, on_delete=models.PROTECT,
         related_name="remittances_paid",
     )
+    payout_method = models.CharField(max_length=10, choices=PayoutMethod.choices, default=PayoutMethod.CASHBOX)
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT)
     note = models.CharField(max_length=250, blank=True)
     created_by = models.ForeignKey(
@@ -123,6 +128,8 @@ class Remittance(models.Model):
             raise ValidationError("Source cashbox currency must match remittance currency.")
         if self.payout_cashbox_id and self.payout_cashbox.currency_id != self.currency_id:
             raise ValidationError("Payout cashbox currency must match remittance currency.")
+        if self.payout_method == self.PayoutMethod.AGENT and not self.agent_id:
+            raise ValidationError("An agent is required for agent payout.")
 
     def save(self, *args, **kwargs):
         if self.pk:
@@ -135,3 +142,71 @@ class Remittance(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValueError("Remittances cannot be deleted; use the cancellation workflow.")
+
+class AgentSettlement(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending approval"
+        POSTED = "posted", "Posted"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey(
+        "organizations.Organization", on_delete=models.PROTECT, related_name="agent_settlements"
+    )
+    reference = models.CharField(max_length=50)
+    branch = models.ForeignKey(
+        "branches.Branch", on_delete=models.PROTECT, related_name="agent_settlements"
+    )
+    agent = models.ForeignKey(Agent, on_delete=models.PROTECT, related_name="settlements")
+    currency = models.ForeignKey("finance.Currency", on_delete=models.PROTECT)
+    amount = models.DecimalField(max_digits=24, decimal_places=8, validators=[MinValueValidator(0)])
+    cashbox = models.ForeignKey(
+        "finance.Cashbox", on_delete=models.PROTECT, related_name="agent_settlements"
+    )
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    note = models.CharField(max_length=250, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL,
+        related_name="created_agent_settlements",
+    )
+    approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="approved_agent_settlements",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    approved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["organization", "reference"], name="uniq_agent_settlement_ref_org"),
+            models.CheckConstraint(condition=Q(amount__gt=0), name="agent_settlement_amount_positive"),
+        ]
+        indexes = [
+            models.Index(fields=["organization", "status", "created_at"], name="agent_settle_org_status_idx"),
+            models.Index(fields=["branch", "status"], name="agent_settle_branch_status_idx"),
+        ]
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.branch_id and self.organization_id and self.branch.organization_id != self.organization_id:
+            raise ValidationError("Settlement branch must belong to its organization.")
+        if self.agent_id and (self.agent.organization_id != self.organization_id or self.agent.branch_id != self.branch_id):
+            raise ValidationError("Settlement agent must belong to the same organization and branch.")
+        if self.cashbox_id and (
+            self.cashbox.organization_id != self.organization_id
+            or self.cashbox.branch_id != self.branch_id
+            or self.cashbox.currency_id != self.currency_id
+        ):
+            raise ValidationError("Settlement cashbox must match its organization, branch and currency.")
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            previous = AgentSettlement.objects.filter(pk=self.pk).first()
+            if previous and previous.status == self.Status.POSTED:
+                raise ValueError("Posted agent settlements are immutable.")
+            if previous and previous.status != self.status:
+                raise ValueError("Use the settlement approval workflow to change status.")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValueError("Agent settlements cannot be deleted.")
