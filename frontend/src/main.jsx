@@ -5,7 +5,7 @@ import "./styles.css";
 const nav = [
   { group: "عمومی", items: [["dashboard","▦","داشبورد"],["transactions","⇄","معاملات"],["customers","♙","مشتریان"],["rates","↗","نرخ ارز"]] },
   { group: "حواله و نمایندگان", items: [["remittances","⇢","حواله‌ها"],["agents","♙","نمایندگان"],["agent-settlements","⇄","تسویه نمایندگان"]] },
-  { group: "امور مالی", items: [["cash","▣","صندوق‌ها"],["cash-counts","◉","شمارش صندوق"],["accounting","▤","حسابداری"],["journals","▧","اسناد حسابداری"],["reports","▥","گزارش‌ها"],["audit","◷","رویدادهای امنیتی"]] },
+  { group: "امور مالی", items: [["cash","▣","صندوق‌ها"],["cash-counts","◉","شمارش صندوق"],["cash-shifts","◷","شیفت صندوق‌دار"],["accounting","▤","حسابداری"],["journals","▧","اسناد حسابداری"],["reports","▥","گزارش‌ها"],["audit","◷","رویدادهای امنیتی"]] },
   { group: "مدیریت", items: [["branches","⌂","شعبه‌ها"],["staff","♧","کارمندان و دسترسی"],["settings","⚙","تنظیمات"]] }
 ];
 function DashboardApp({user,onLogout}){
@@ -106,6 +106,7 @@ const moduleRows = {
  rates:{desc:"مدیریت نرخ خرید و فروش ارزها",search:"جست‌وجوی کد یا نام ارز",headers:["جفت ارز","نام","نرخ خرید","نرخ فروش","زمان اعتبار","وضعیت"],rows:[]},
  cash:{desc:"نمای کلی صندوق‌ها و موجودی به تفکیک ارز",search:"جست‌وجوی صندوق یا شعبه",headers:["نام صندوق","شعبه","مسئول","ارز","موجودی","وضعیت"],rows:[]},
  "cash-counts":{desc:"ثبت شمارش فزیکی پول، مقایسه با دفترکل و تأیید مستقل مدیر",search:"جست‌وجوی شماره شمارش یا صندوق",headers:["شماره شمارش","صندوق","شعبه","موجودی دفتری","موجودی شمارش‌شده","اختلاف","ثبت‌کننده","تأییدکننده","وضعیت","عملیات"],rows:[]},
+ "cash-shifts":{desc:"بازکردن شیفت صندوق‌دار، ثبت موجودی ختم شیفت و تأیید مستقل مدیر",search:"جست‌وجوی شماره شیفت یا صندوق",headers:["شماره شیفت","صندوق","شعبه","موجودی آغاز","موجودی دفتری ختم","شمارش‌شده","اختلاف","صندوق‌دار","تأییدکننده","وضعیت","عملیات"],rows:[]},
  accounting:{desc:"نمای کلی مانده حساب‌ها بر اساس دفترکل",search:"جست‌وجوی کد حساب",headers:["کد حساب","ارز","بدهکار","بستانکار","مانده بدهکار","وضعیت"],rows:[]},
  journals:{desc:"دفتر اسناد ثبت‌شده با ریز ثبت‌های بدهکار و بستانکار",search:"جست‌وجوی شماره سند یا حساب",headers:["شماره سند","شعبه","شرح","ثبت‌های مالی","زمان ثبت","ثبت‌کننده","وضعیت"],rows:[]},
  reports:{desc:"گزارش‌های مدیریتی و مالی صرافی",search:"جست‌وجوی گزارش",headers:["نوع","وضعیت","جفت ارز","تعداد","مجموع خروجی","مجموع دریافتی"],rows:[]},
@@ -131,6 +132,7 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
  const [showCustomerCreate,setShowCustomerCreate]=useState(false);
  const [showCashboxTransfer,setShowCashboxTransfer]=useState(false);
  const [showCashCount,setShowCashCount]=useState(false);
+ const [shiftModal,setShiftModal]=useState(null);
  const [showRemittanceCreate,setShowRemittanceCreate]=useState(false);
  const [showAgentCreate,setShowAgentCreate]=useState(false);
  const [showSettlementCreate,setShowSettlementCreate]=useState(false);
@@ -185,6 +187,12 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
      const data=await get(base+"/cashboxes/counts/"+branchQuery);
      result={headers:["شماره شمارش","صندوق","شعبه","موجودی دفتری","موجودی شمارش‌شده","اختلاف","ثبت‌کننده","تأییدکننده","وضعیت","عملیات"],rows:(data.counts||[]).map(item=>{
       const row=[item.reference,item.cashbox,item.branch,item.book_balance+" "+item.currency,item.counted_balance+" "+item.currency,item.difference+" "+item.currency,item.counted_by,item.approved_by||"—",status(item.status)];
+      row._id=item.id;row._status=item.status;return row;
+     })};
+    }else if(page==="cash-shifts"){
+     const data=await get(base+"/cashboxes/shifts/"+branchQuery);
+     result={headers:["شماره شیفت","صندوق","شعبه","موجودی آغاز","موجودی دفتری ختم","شمارش‌شده","اختلاف","صندوق‌دار","تأییدکننده","وضعیت","عملیات"],rows:(data.shifts||[]).map(item=>{
+      const row=[item.reference,item.cashbox,item.branch,item.opening_balance+" "+item.currency,item.expected_closing_balance===null?"—":item.expected_closing_balance+" "+item.currency,item.counted_balance===null?"—":item.counted_balance+" "+item.currency,item.difference===null?"—":item.difference+" "+item.currency,item.opened_by,item.approved_by||"—",status(item.status)];
       row._id=item.id;row._status=item.status;return row;
      })};
     }else if(page==="accounting"){
@@ -292,6 +300,15 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
   }catch(err){notify(err.message||"خطا در عملیات حواله.");}
  }
 
+
+ async function cashShiftAction(row){
+  try{
+   const csrfResponse=await fetch("/api/auth/csrf/",{credentials:"same-origin"});const csrf=await csrfResponse.json();
+   const response=await fetch(`/api/organizations/${organization.id}/cashboxes/shifts/${row._id}/action/`,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRFToken":csrf.csrfToken},body:JSON.stringify({action:"approve"})});
+   const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.detail||"تأیید ختم شیفت انجام نشد.");
+   notify(data.journal_id?"شیفت بسته و اختلاف در دفترکل ثبت شد.":"شیفت بدون اختلاف بسته شد.");onRefresh();
+  }catch(err){notify(err.message||"خطا در تأیید ختم شیفت.");}
+ }
  async function cashCountAction(row){
   try{
    const csrfResponse=await fetch("/api/auth/csrf/",{credentials:"same-origin"});const csrf=await csrfResponse.json();
@@ -365,14 +382,14 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
  return <div className="module-content">
   <div className="module-intro"><div className="module-icon">{icon}</div><div><h2>{nav.flatMap(g=>g.items).find(i=>i[0]===page)?.[2]}</h2><p>{data.desc}</p></div></div>
   <div className="stats module-stats"><Stat icon="▤" label="تعداد موارد" value={String(activeRows.length).padStart(2,"0")} suffix="مورد" trend={loading?"در حال دریافت":remote?"زنده":"—"} sub={remote?"دریافت‌شده از API":"هنوز داده‌ای برای نمایش موجود نیست"}/><Stat icon="◷" label="وضعیت اتصال" value={loading?"…":remote?"API":"—"} suffix="" trend={error?"خطا":remote?"متصل":"بدون اتصال"} sub={error||"فقط اطلاعات دریافت‌شده از سرور نمایش داده می‌شود"}/><Stat icon="⌂" label="دامنه اطلاعات" value="سازمانی" suffix="" trend="چندشعبه‌ای" sub="با جداسازی دسترسی شعبه‌ها"/></div>
-  <section className="panel"><div className="panel-head"><div><h3>فهرست {nav.flatMap(g=>g.items).find(i=>i[0]===page)?.[2]}</h3><p>{loading?"در حال دریافت اطلاعات از سرور…":error|| (remote?"اطلاعات واقعی از پایگاه داده سازمان":"این بخش هنوز به API وصل نشده است؛ داده نمونه نمایش داده نمی‌شود.")}</p></div><div className="table-tools">{(page==="reports"||page==="journals")&&<><input aria-label="از تاریخ" type="date" value={fromDate} onChange={e=>{setFromDate(e.target.value);setJournalPage(1);}}/><input aria-label="تا تاریخ" type="date" value={toDate} onChange={e=>{setToDate(e.target.value);setJournalPage(1);}}/></> }{data.search&&<input placeholder={data.search} value={query} onChange={e=>setQuery(e.target.value)}/>}{page==="cash"&&<button className="table-action" onClick={()=>setShowCashboxTransfer(true)}>انتقال داخلی وجه</button>}{page==="cash-counts"&&<button className="table-action" onClick={()=>setShowCashCount(true)}>ثبت شمارش جدید</button>}{page==="customers"&&<button className="table-action" onClick={()=>setShowCustomerCreate(true)}>ثبت مشتری جدید</button>}{page==="staff"&&<button className="table-action" onClick={()=>setShowRoleCreate(true)}>ایجاد نقش جدید</button>}{page==="remittances"&&<button className="table-action" onClick={()=>setShowRemittanceCreate(true)}>ثبت حواله جدید</button>}{page==="agents"&&<button className="table-action" onClick={()=>setShowAgentCreate(true)}>ثبت نماینده جدید</button>}{page==="agent-settlements"&&<button className="table-action" onClick={()=>setShowSettlementCreate(true)}>ثبت تسویه جدید</button>}<select value={filter} onChange={e=>setFilter(e.target.value)}><option>همه</option><option>فعال</option><option>ثبت‌شده</option><option>پیش‌نویس</option><option>تعلیق‌شده</option><option>برگشت‌شده</option></select></div></div>
-  <div className="table-wrap"><table><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((row,i)=><tr key={row._id||i}>{row.map((v,j)=><td key={j}>{j===row.length-1?<span className={["فعال","ثبت‌شده","متوازن"].includes(v)?"pill done":"pill pending"}>{v}</span>:<b className={j===0?"mono":""}>{v}</b>}</td>)}{page==="transactions"&&<td>{row._status==="draft"?<button className="table-action" onClick={()=>transactionAction(row,"post")}>ثبت نهایی</button>:row._status==="posted"?<button className="table-action danger" onClick={()=>transactionAction(row,"reverse")}>برگشت</button>:<span>—</span>}</td>}{page==="customers"&&<td><button className="table-action" onClick={()=>setCustomerTarget(row._customer)}>ویرایش</button></td>}{page==="staff"&&<td>{!row._isPrimaryAdmin&&row._status==="active"&&<button className="table-action" onClick={()=>setAccessTarget({id:row._membershipId,roleIds:row._roleIds,branchIds:row._branchIds})}>مدیریت دسترسی</button>}{!row._isPrimaryAdmin&&<button className={row._status==="active"?"table-action danger":"table-action"} onClick={()=>memberStatusAction(row,row._status==="active"?"suspended":"active")}>{row._status==="active"?"تعلیق":"فعال‌سازی"}</button>}</td>}{page==="remittances"&&<td>{row._status==="pending"?<button className="table-action" onClick={()=>remittanceAction(row,"approve")}>تأیید حواله</button>:row._status==="approved"?<button className="table-action" onClick={()=>remittanceAction(row,"pay")}>پرداخت حواله</button>:<span>—</span>}</td>}{page==="agent-settlements"&&<td>{row._status==="pending"?<button className="table-action" onClick={()=>agentSettlementAction(row)}>تأیید و ثبت</button>:<span>—</span>}</td>}{page==="cash-counts"&&<td>{row._status==="pending"?<button className="table-action" onClick={()=>cashCountAction(row)}>تأیید شمارش</button>:<span>—</span>}</td>}</tr>)}</tbody></table>{!rows.length&&<div className="empty">{loading?"در حال دریافت…":"موردی با این مشخصات پیدا نشد."}</div>}</div>
+  <section className="panel"><div className="panel-head"><div><h3>فهرست {nav.flatMap(g=>g.items).find(i=>i[0]===page)?.[2]}</h3><p>{loading?"در حال دریافت اطلاعات از سرور…":error|| (remote?"اطلاعات واقعی از پایگاه داده سازمان":"این بخش هنوز به API وصل نشده است؛ داده نمونه نمایش داده نمی‌شود.")}</p></div><div className="table-tools">{(page==="reports"||page==="journals")&&<><input aria-label="از تاریخ" type="date" value={fromDate} onChange={e=>{setFromDate(e.target.value);setJournalPage(1);}}/><input aria-label="تا تاریخ" type="date" value={toDate} onChange={e=>{setToDate(e.target.value);setJournalPage(1);}}/></> }{data.search&&<input placeholder={data.search} value={query} onChange={e=>setQuery(e.target.value)}/>}{page==="cash"&&<button className="table-action" onClick={()=>setShowCashboxTransfer(true)}>انتقال داخلی وجه</button>}{page==="cash-counts"&&<button className="table-action" onClick={()=>setShowCashCount(true)}>ثبت شمارش جدید</button>}{page==="cash-shifts"&&<button className="table-action" onClick={()=>setShiftModal({mode:"open"})}>بازکردن شیفت جدید</button>}{page==="customers"&&<button className="table-action" onClick={()=>setShowCustomerCreate(true)}>ثبت مشتری جدید</button>}{page==="staff"&&<button className="table-action" onClick={()=>setShowRoleCreate(true)}>ایجاد نقش جدید</button>}{page==="remittances"&&<button className="table-action" onClick={()=>setShowRemittanceCreate(true)}>ثبت حواله جدید</button>}{page==="agents"&&<button className="table-action" onClick={()=>setShowAgentCreate(true)}>ثبت نماینده جدید</button>}{page==="agent-settlements"&&<button className="table-action" onClick={()=>setShowSettlementCreate(true)}>ثبت تسویه جدید</button>}<select value={filter} onChange={e=>setFilter(e.target.value)}><option>همه</option><option>فعال</option><option>ثبت‌شده</option><option>پیش‌نویس</option><option>تعلیق‌شده</option><option>برگشت‌شده</option></select></div></div>
+  <div className="table-wrap"><table><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((row,i)=><tr key={row._id||i}>{row.map((v,j)=><td key={j}>{j===row.length-1?<span className={["فعال","ثبت‌شده","متوازن"].includes(v)?"pill done":"pill pending"}>{v}</span>:<b className={j===0?"mono":""}>{v}</b>}</td>)}{page==="transactions"&&<td>{row._status==="draft"?<button className="table-action" onClick={()=>transactionAction(row,"post")}>ثبت نهایی</button>:row._status==="posted"?<button className="table-action danger" onClick={()=>transactionAction(row,"reverse")}>برگشت</button>:<span>—</span>}</td>}{page==="customers"&&<td><button className="table-action" onClick={()=>setCustomerTarget(row._customer)}>ویرایش</button></td>}{page==="staff"&&<td>{!row._isPrimaryAdmin&&row._status==="active"&&<button className="table-action" onClick={()=>setAccessTarget({id:row._membershipId,roleIds:row._roleIds,branchIds:row._branchIds})}>مدیریت دسترسی</button>}{!row._isPrimaryAdmin&&<button className={row._status==="active"?"table-action danger":"table-action"} onClick={()=>memberStatusAction(row,row._status==="active"?"suspended":"active")}>{row._status==="active"?"تعلیق":"فعال‌سازی"}</button>}</td>}{page==="remittances"&&<td>{row._status==="pending"?<button className="table-action" onClick={()=>remittanceAction(row,"approve")}>تأیید حواله</button>:row._status==="approved"?<button className="table-action" onClick={()=>remittanceAction(row,"pay")}>پرداخت حواله</button>:<span>—</span>}</td>}{page==="agent-settlements"&&<td>{row._status==="pending"?<button className="table-action" onClick={()=>agentSettlementAction(row)}>تأیید و ثبت</button>:<span>—</span>}</td>}{page==="cash-counts"&&<td>{row._status==="pending"?<button className="table-action" onClick={()=>cashCountAction(row)}>تأیید شمارش</button>:<span>—</span>}</td>}{page==="cash-shifts"&&<td>{row._status==="open"?<button className="table-action" onClick={()=>setShiftModal({mode:"close",shift:row})}>ثبت ختم شیفت</button>:row._status==="pending_approval"?<button className="table-action" onClick={()=>cashShiftAction(row)}>تأیید ختم شیفت</button>:<span>—</span>}</td>}</tr>)}</tbody></table>{!rows.length&&<div className="empty">{loading?"در حال دریافت…":"موردی با این مشخصات پیدا نشد."}</div>}</div>
   {page==="journals"&&<div className="table-footer"><span>مجموع اسناد: {journalPagination.total||0} · صفحه {journalPagination.page||journalPage}</span><button className="table-action" onClick={()=>setJournalPage(p=>Math.max(1,p-1))} disabled={journalPage<=1||loading}>قبلی</button><button className="table-action" onClick={()=>setJournalPage(p=>p+1)} disabled={!journalPagination.has_more||loading}>بعدی</button></div>}
   {page==="audit"&&auditHasMore&&<div className="table-footer"><button className="table-action" onClick={loadMoreAudit} disabled={auditLoadingMore}>{auditLoadingMore?"در حال دریافت…":"بارگذاری رویدادهای بیشتر"}</button></div>}
   <div className="module-note">{error?"دریافت اطلاعات با خطا روبه‌رو شد.":remote?"این اطلاعات از API دریافت شده و بر اساس دسترسی سازمان و شعبه محدود شده است.":"این بخش هنوز به API کامل متصل نشده است."}</div></section>
   {customerTarget&&<CustomerEditModal organization={organization} customer={customerTarget} onClose={()=>setCustomerTarget(null)} onSaved={()=>{setCustomerTarget(null);onRefresh();notify("پرونده مشتری به‌روزرسانی شد.");}}/>}
   {accessTarget&&<StaffAccessModal organization={organization} target={accessTarget} onClose={()=>setAccessTarget(null)} onSaved={()=>{setAccessTarget(null);onRefresh();notify("دسترسی‌های کارمند به‌روزرسانی شد.");}}/>}
-  {showCashboxTransfer&&<CashboxTransferModal organization={organization} onClose={()=>setShowCashboxTransfer(false)} onCreated={()=>{setShowCashboxTransfer(false);onRefresh();notify("انتقال داخلی در دفتر مالی ثبت شد.");}}/>}{showCashCount&&<CashCountCreateModal organization={organization} onClose={()=>setShowCashCount(false)} onCreated={()=>{setShowCashCount(false);onRefresh();notify("شمارش ثبت شد؛ برای ثبت اختلاف، تأیید مدیر لازم است.");}}/>}
+  {showCashboxTransfer&&<CashboxTransferModal organization={organization} onClose={()=>setShowCashboxTransfer(false)} onCreated={()=>{setShowCashboxTransfer(false);onRefresh();notify("انتقال داخلی در دفتر مالی ثبت شد.");}}/>}{showCashCount&&<CashCountCreateModal organization={organization} onClose={()=>setShowCashCount(false)} onCreated={()=>{setShowCashCount(false);onRefresh();notify("شمارش ثبت شد؛ برای ثبت اختلاف، تأیید مدیر لازم است.");}}/>}{shiftModal&&<CashboxShiftModal organization={organization} mode={shiftModal.mode} shift={shiftModal.shift} onClose={()=>setShiftModal(null)} onCreated={()=>{setShiftModal(null);onRefresh();notify(shiftModal.mode==="open"?"شیفت صندوق باز شد. ختم شیفت پس از شمارش و تأیید مدیر نهایی می‌شود.":"ختم شیفت برای تأیید مدیر ارسال شد.");}}/>}
   {showCustomerCreate&&<CustomerCreateModal organization={organization} onClose={()=>setShowCustomerCreate(false)} onCreated={()=>{setShowCustomerCreate(false);onRefresh();notify("مشتری جدید ثبت شد.");}}/>}
   {showRoleCreate&&<RoleCreateModal organization={organization} onClose={()=>setShowRoleCreate(false)} onCreated={()=>{setShowRoleCreate(false);onRefresh();notify("نقش جدید ایجاد شد.");}}/>}
   {showRemittanceCreate&&<RemittanceCreateModal organization={organization} onClose={()=>setShowRemittanceCreate(false)} onCreated={()=>{setShowRemittanceCreate(false);onRefresh();notify("حواله در انتظار تأیید ثبت شد.");}}/>}
@@ -772,6 +789,47 @@ function BranchCreateModal({organization,onClose,onCreated}){
  </div>;
 }
 
+
+
+function CashboxShiftModal({organization,mode,shift,onClose,onCreated}){
+ const [cashboxes,setCashboxes]=useState([]);
+ const [cashboxId,setCashboxId]=useState("");
+ const [amount,setAmount]=useState("");
+ const [note,setNote]=useState("");
+ const [loading,setLoading]=useState(mode==="open");
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState("");
+ React.useEffect(()=>{
+  if(mode!=="open")return;
+  let active=true;
+  fetch(`/api/organizations/${organization.id}/cashboxes/`,{credentials:"same-origin"})
+   .then(async response=>{const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.detail||"دریافت صندوق‌ها ناموفق بود.");return data;})
+   .then(data=>{if(active){const items=(data.cashboxes||[]).filter(box=>box.is_active);setCashboxes(items);setCashboxId(items[0]?.id||"");}})
+   .catch(err=>{if(active)setError(err.message||"خطا در دریافت صندوق‌ها.");})
+   .finally(()=>{if(active)setLoading(false);});
+  return ()=>{active=false;};
+ },[organization?.id,mode]);
+ async function submit(event){
+  event.preventDefault();setBusy(true);setError("");
+  try{
+   const csrfResponse=await fetch("/api/auth/csrf/",{credentials:"same-origin"});const csrf=await csrfResponse.json();
+   const url=mode==="open"?`/api/organizations/${organization.id}/cashboxes/shifts/`:`/api/organizations/${organization.id}/cashboxes/shifts/${shift._id}/close/`;
+   const payload=mode==="open"?{cashbox_id:cashboxId,note}:{counted_balance:amount,note};
+   const response=await fetch(url,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRFToken":csrf.csrfToken},body:JSON.stringify(payload)});
+   const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.detail||"عملیات شیفت انجام نشد.");onCreated(data);
+  }catch(err){setError(err.message||"خطا در ثبت شیفت.");}
+  finally{setBusy(false);}
+ }
+ return <div className="modal-backdrop" onMouseDown={event=>event.target===event.currentTarget&&!busy&&onClose()}>
+  <form className="modal" onSubmit={submit}>
+   <div className="modal-head"><div><h2>{mode==="open"?"بازکردن شیفت صندوق‌دار":"ثبت شمارش ختم شیفت"}</h2><p>{mode==="open"?"موجودی دفتری صندوق هنگام آغاز شیفت ذخیره می‌شود.":"موجودی واقعی را وارد کنید؛ مدیر دیگر باید ختم شیفت را تأیید کند."}</p></div><button type="button" className="icon-btn" onClick={onClose}>×</button></div>
+   {mode==="open"?loading?<p>در حال دریافت صندوق‌ها…</p>:<><label>صندوق</label><select value={cashboxId} onChange={event=>setCashboxId(event.target.value)} required><option value="">انتخاب صندوق</option>{cashboxes.map(box=><option key={box.id} value={box.id}>{box.name} — {box.currency}</option>)}</select></>:<><label>موجودی شمارش‌شده ({shift?.[3]?.split(" ").slice(-1)[0]||"ارز صندوق"})</label><input type="number" min="0" step="any" value={amount} onChange={event=>setAmount(event.target.value)} required/></>}
+   <label>یادداشت</label><input value={note} onChange={event=>setNote(event.target.value)} maxLength={250}/>
+   {error&&<div className="auth-error" role="alert">{error}</div>}
+   <div className="modal-actions"><button type="button" className="btn secondary" onClick={onClose} disabled={busy}>انصراف</button><button className="btn primary" disabled={busy||loading||(mode==="open"&&!cashboxId)||(mode==="close"&&!amount.trim())}>{busy?"در حال ثبت…":mode==="open"?"بازکردن شیفت":"ارسال برای تأیید"}</button></div>
+  </form>
+ </div>;
+}
 
 function CashCountCreateModal({organization,onClose,onCreated}){
  const [cashboxes,setCashboxes]=useState([]);
