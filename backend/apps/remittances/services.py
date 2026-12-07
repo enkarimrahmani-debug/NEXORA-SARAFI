@@ -45,8 +45,9 @@ def approve_remittance(*, remittance_id, organization, user):
     )
     if changed != 1:
         raise ValueError("Remittance state changed before approval.")
+    item.refresh_from_db(fields=["status", "approved_by", "approved_at"])
     record_audit_event(
-        organization=organization, branch=item.origin_branch, actor=user,
+        organization=organization, branch=item.origin_branch,
         action="remittance.approved", entity_type="remittance", entity_id=item.pk,
         payload={"reference": item.reference, "amount": str(item.amount), "currency": item.currency_id, "journal_id": str(journal.pk)},
     )
@@ -107,8 +108,9 @@ def pay_remittance(*, remittance_id, organization, user, payout_cashbox_id):
     )
     if changed != 1:
         raise ValueError("Remittance state changed before payout.")
+    item.refresh_from_db(fields=["status", "payout_cashbox", "paid_by", "paid_at"])
     record_audit_event(
-        organization=organization, branch=item.destination_branch, actor=user,
+        organization=organization, branch=item.destination_branch,
         action="remittance.paid", entity_type="remittance", entity_id=item.pk,
         payload={"reference": item.reference, "amount": str(item.amount), "currency": item.currency_id, "cashbox_id": str(destination.pk), "journal_id": str(journal.pk)},
     )
