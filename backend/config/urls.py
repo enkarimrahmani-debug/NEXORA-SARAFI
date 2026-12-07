@@ -7,7 +7,7 @@ from apps.organizations.api import my_permissions
 from apps.accounts.role_api import organization_roles, assign_member_role
 from apps.branches.access_api import member_branch_assignments
 from apps.finance.api import cashbox_internal_transfer_api, customers_api, customer_detail_api, exchange_rates_api, cashboxes_api, exchange_transactions_api, accounting_balances_api, exchange_transaction_action, cashbox_balances_api, audit_events_api, cashbox_opening_balance_api, currencies_api, transaction_summary_api, dashboard_api
-from apps.remittances.api import agents_api, remittances_api, remittance_action
+from apps.remittances.api import agents_api, remittances_api, remittance_action, agent_settlements_api, agent_settlement_action
 
 
 def health_check(request):
@@ -34,6 +34,8 @@ urlpatterns = [
     path("api/organizations/<uuid:organization_id>/members/<uuid:membership_id>/branches/", member_branch_assignments, name="member-branch-assignments"),
     path("api/organizations/<uuid:organization_id>/agents/", agents_api, name="organization-agents"),
     path("api/organizations/<uuid:organization_id>/remittances/", remittances_api, name="organization-remittances"),
+    path("api/organizations/<uuid:organization_id>/agent-settlements/", agent_settlements_api, name="agent-settlements"),
+    path("api/organizations/<uuid:organization_id>/agent-settlements/<uuid:settlement_id>/action/", agent_settlement_action, name="agent-settlement-action"),
     path("api/organizations/<uuid:organization_id>/remittances/<uuid:remittance_id>/action/", remittance_action, name="remittance-action"),
     path("api/organizations/<uuid:organization_id>/customers/", customers_api, name="organization-customers"),
     path("api/organizations/<uuid:organization_id>/customers/<uuid:customer_id>/", customer_detail_api, name="organization-customer-detail"),
