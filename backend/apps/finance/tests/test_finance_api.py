@@ -852,3 +852,28 @@ class CashboxShiftAPITests(TestCase):
         response = self.client.post(f"{base}{opened.data['id']}/action/", {"action": "approve"}, format="json")
         self.assertEqual(response.status_code, 409)
         self.assertEqual(CashboxShift.objects.get(pk=opened.data["id"]).status, CashboxShift.Status.PENDING_APPROVAL)
+
+
+    def test_cashbox_shift_records_cannot_be_mutated_outside_workflow(self):
+        from apps.finance.models import CashboxShift
+        base = f"/api/organizations/{self.org.id}/cashboxes/shifts/"
+        opened = self.client.post(base, {"cashbox_id": str(self.box.id), "note": "Original opening note"}, format="json")
+        self.assertEqual(opened.status_code, 201)
+        shift = CashboxShift.objects.get(pk=opened.data["id"])
+        with self.assertRaises(ValueError):
+            CashboxShift.objects.filter(pk=shift.pk).update(note="Tampered note")
+        shift.note = "Tampered through instance"
+        with self.assertRaises(ValueError):
+            shift.save()
+        shift.refresh_from_db()
+        self.assertEqual(shift.note, "Original opening note")
+
+    def test_cashbox_shift_closing_cannot_be_submitted_by_another_user(self):
+        base = f"/api/organizations/{self.org.id}/cashboxes/shifts/"
+        opened = self.client.post(base, {"cashbox_id": str(self.box.id)}, format="json")
+        self.assertEqual(opened.status_code, 201)
+        self.client.force_authenticate(self.manager)
+        response = self.client.post(
+            f"{base}{opened.data['id']}/close/", {"counted_balance": "300"}, format="json"
+        )
+        self.assertEqual(response.status_code, 403)
