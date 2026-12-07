@@ -154,7 +154,7 @@ class FinanceAPITests(TestCase):
             "from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(self.afn_cashbox.id),
             "from_amount": "10", "rate": "70", "to_amount": "700",
         }, format="json")
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.status_code, 201, response.data)
         self.assertEqual(response.data["status"], "draft")
         from apps.finance.models import ExchangeTransaction
         saved = ExchangeTransaction.objects.get(pk=response.data["id"])
@@ -222,7 +222,7 @@ class FinanceAPITests(TestCase):
             "from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(self.afn_cashbox.id),
             "from_amount": "10", "rate": "70", "to_amount": "700",
         }, format="json")
-        self.assertEqual(created.status_code, 201)
+        self.assertEqual(created.status_code, 201, created.data)
         transaction_id = created.data["id"]
 
         posted = self.client.post(
