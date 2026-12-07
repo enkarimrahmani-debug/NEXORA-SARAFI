@@ -1340,10 +1340,7 @@ def cashbox_shift_action(request, organization_id, shift_id):
     closed_at = timezone.now()
     changed = CashboxShift.objects.filter(
         pk=shift.pk, status=CashboxShift.Status.PENDING_APPROVAL
-    ).update(
-        status=CashboxShift.Status.CLOSED, approved_by=request.user,
-        closed_at=closed_at, journal=journal,
-    )
+    ).approve_pending(approver=request.user, closed_at=closed_at, journal=journal)
     if changed != 1:
         return Response({"detail": "Shift state changed before approval."}, status=409)
     record_audit_event(
