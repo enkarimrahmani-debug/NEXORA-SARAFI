@@ -6,7 +6,7 @@ from apps.accounts.auth_api import csrf_token, current_user, session_login, sess
 from apps.organizations.api import my_permissions
 from apps.accounts.role_api import organization_roles, assign_member_role
 from apps.branches.access_api import member_branch_assignments
-from apps.finance.api import cashbox_internal_transfer_api, customers_api, customer_detail_api, exchange_rates_api, cashboxes_api, exchange_transactions_api, accounting_balances_api, accounting_journals_api, exchange_transaction_action, cashbox_balances_api, audit_events_api, cashbox_opening_balance_api, currencies_api, transaction_summary_api, dashboard_api
+from apps.finance.api import cashbox_internal_transfer_api, cashbox_counts_api, cashbox_count_action, customers_api, customer_detail_api, exchange_rates_api, cashboxes_api, exchange_transactions_api, accounting_balances_api, accounting_journals_api, exchange_transaction_action, cashbox_balances_api, audit_events_api, cashbox_opening_balance_api, currencies_api, transaction_summary_api, dashboard_api
 from apps.remittances.api import agents_api, remittances_api, remittance_action, agent_settlements_api, agent_settlement_action
 
 
@@ -42,6 +42,8 @@ urlpatterns = [
     path("api/organizations/<uuid:organization_id>/rates/", exchange_rates_api, name="organization-rates"),
     path("api/organizations/<uuid:organization_id>/cashboxes/", cashboxes_api, name="organization-cashboxes"),
     path("api/organizations/<uuid:organization_id>/cashboxes/internal-transfer/", cashbox_internal_transfer_api, name="cashbox-internal-transfer"),
+    path("api/organizations/<uuid:organization_id>/cashboxes/counts/", cashbox_counts_api, name="cashbox-counts"),
+    path("api/organizations/<uuid:organization_id>/cashboxes/counts/<uuid:count_id>/action/", cashbox_count_action, name="cashbox-count-action"),
     path("api/organizations/<uuid:organization_id>/dashboard/", dashboard_api, name="organization-dashboard"),
     path("api/organizations/<uuid:organization_id>/transactions/", exchange_transactions_api, name="organization-transactions"),
     path("api/organizations/<uuid:organization_id>/accounting/balances/", accounting_balances_api, name="accounting-balances"),
