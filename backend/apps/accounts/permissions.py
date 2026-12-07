@@ -29,6 +29,9 @@ PERMISSION_CATALOG = {
     "remittances.create": "Create remittance requests",
     "remittances.approve": "Approve remittance requests",
     "remittances.pay": "Pay approved remittances",
+    "agent_settlements.view": "View agent settlement records",
+    "agent_settlements.create": "Create agent settlement requests",
+    "agent_settlements.approve": "Approve and post agent settlements",
 }
 
 
