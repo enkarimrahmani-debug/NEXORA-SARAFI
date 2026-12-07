@@ -32,3 +32,8 @@
 .staff-check input{width:16px;height:16px;accent-color:var(--gold)}
 .staff-check span{display:grid;gap:2px}
 .staff-check small{font-size:9px;color:var(--muted)}
+
+
+.table-footer{display:flex;justify-content:center;padding:16px 0}
+.table-footer .table-action{min-width:190px}
+.table-footer .table-action:disabled{opacity:.55;cursor:not-allowed}
