@@ -788,3 +788,67 @@ class CashboxPhysicalCountAPITests(TestCase):
         self.assertIsNone(approved.data["journal_id"])
         self.assertEqual(LedgerJournal.objects.count(), before)
         self.assertEqual(CashCountSession.objects.get(pk=created.data["id"]).status, CashCountSession.Status.APPROVED)
+
+
+class CashboxShiftAPITests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.cashier = User.objects.create_user(username="shift-cashier", password="test-pass-123")
+        self.manager = User.objects.create_user(username="shift-manager", password="test-pass-123")
+        self.org = Organization.objects.create(name="Shift Org", slug="shift-org", status="active")
+        OrganizationMembership.objects.create(organization=self.org, user=self.cashier, status="active", is_primary_admin=True)
+        OrganizationMembership.objects.create(organization=self.org, user=self.manager, status="active", is_primary_admin=True)
+        self.branch = Branch.objects.create(organization=self.org, name="Shift Main", code="SHIFT-MAIN")
+        self.currency = Currency.objects.create(code="GBP", name="Pound Sterling", decimal_places=2)
+        from apps.finance.models import Cashbox
+        self.box = Cashbox.objects.create(organization=self.org, branch=self.branch, code="GBP-SHIFT", name="Shift Cash", currency=self.currency)
+        post_journal(
+            organization=self.org, branch=self.branch, reference="SHIFT-OPENING",
+            lines=[
+                {"account_code": f"CASHBOX:{self.box.id}", "currency": self.currency, "debit": "300", "credit": "0"},
+                {"account_code": "OPENING_BALANCE", "currency": self.currency, "debit": "0", "credit": "300"},
+            ],
+        )
+        self.client = APIClient()
+        self.client.force_authenticate(self.cashier)
+
+    def test_shift_open_close_requires_separate_approval_and_posts_shortage(self):
+        from apps.finance.models import CashboxShift, LedgerEntry, LedgerJournal
+        base = f"/api/organizations/{self.org.id}/cashboxes/shifts/"
+        opened = self.client.post(base, {"cashbox_id": str(self.box.id), "note": "Morning shift"}, format="json")
+        self.assertEqual(opened.status_code, 201)
+        duplicate = self.client.post(base, {"cashbox_id": str(self.box.id)}, format="json")
+        self.assertEqual(duplicate.status_code, 409)
+        close = self.client.post(f"{base}{opened.data['id']}/close/", {"counted_balance": "280", "note": "Closing count"}, format="json")
+        self.assertEqual(close.status_code, 200)
+        self.assertEqual(close.data["difference"], "-20.00")
+        self_approval = self.client.post(f"{base}{opened.data['id']}/action/", {"action": "approve"}, format="json")
+        self.assertEqual(self_approval.status_code, 403)
+        self.client.force_authenticate(self.manager)
+        approved = self.client.post(f"{base}{opened.data['id']}/action/", {"action": "approve"}, format="json")
+        self.assertEqual(approved.status_code, 200)
+        shift = CashboxShift.objects.get(pk=opened.data["id"])
+        self.assertEqual(shift.status, CashboxShift.Status.CLOSED)
+        journal = LedgerJournal.objects.get(pk=approved.data["journal_id"])
+        self.assertEqual(journal.status, LedgerJournal.Status.POSTED)
+        shortage = LedgerEntry.objects.get(journal=journal, account_code="CASH_SHORTAGE")
+        self.assertEqual(shortage.debit, Decimal("20"))
+
+    def test_shift_closing_rejects_stale_ledger_before_approval(self):
+        from apps.finance.models import CashboxShift
+        base = f"/api/organizations/{self.org.id}/cashboxes/shifts/"
+        opened = self.client.post(base, {"cashbox_id": str(self.box.id)}, format="json")
+        self.assertEqual(opened.status_code, 201)
+        close = self.client.post(f"{base}{opened.data['id']}/close/", {"counted_balance": "300"}, format="json")
+        self.assertEqual(close.status_code, 200)
+        post_journal(
+            organization=self.org, branch=self.branch, reference="SHIFT-POST-CLOSE",
+            lines=[
+                {"account_code": f"CASHBOX:{self.box.id}", "currency": self.currency, "debit": "5", "credit": "0"},
+                {"account_code": "SHIFT_CLEARING", "currency": self.currency, "debit": "0", "credit": "5"},
+            ],
+        )
+        self.client.force_authenticate(self.manager)
+        response = self.client.post(f"{base}{opened.data['id']}/action/", {"action": "approve"}, format="json")
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(CashboxShift.objects.get(pk=opened.data["id"]).status, CashboxShift.Status.PENDING_APPROVAL)
