@@ -25,6 +25,7 @@ class FinanceAPITests(TestCase):
         self.afn = Currency.objects.create(code="AFN", name="Afghan Afghani")
         from apps.finance.models import Cashbox
         self.usd_cashbox = Cashbox.objects.create(organization=self.org, branch=self.branch, code="USD-MAIN", name="USD Main", currency=self.usd)
+        self.box = self.usd_cashbox
         self.afn_cashbox = Cashbox.objects.create(organization=self.org, branch=self.branch, code="AFN-MAIN", name="AFN Main", currency=self.afn)
         post_journal(
             organization=self.org, branch=self.branch, reference="OPEN-AFN-API",
@@ -796,6 +797,7 @@ class CashboxShiftAPITests(TestCase):
         User = get_user_model()
         self.cashier = User.objects.create_user(username="shift-cashier", password="test-pass-123")
         self.manager = User.objects.create_user(username="shift-manager", password="test-pass-123")
+        self.admin = self.cashier
         self.org = Organization.objects.create(name="Shift Org", slug="shift-org", status="active")
         OrganizationMembership.objects.create(organization=self.org, user=self.cashier, status="active", is_primary_admin=True)
         OrganizationMembership.objects.create(organization=self.org, user=self.manager, status="active", is_primary_admin=True)
