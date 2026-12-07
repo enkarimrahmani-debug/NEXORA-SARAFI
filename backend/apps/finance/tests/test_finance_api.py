@@ -67,6 +67,15 @@ class FinanceAPITests(TestCase):
         self.assertTrue(audit.data["integrity"]["valid"])
         self.assertEqual(audit.data["events"][0]["action"], "cashbox.internal_transfer")
 
+    def test_internal_cashbox_transfer_rejects_malformed_cashbox_ids(self):
+        self.client.force_authenticate(self.admin)
+        response = self.client.post(
+            f"/api/organizations/{self.org.id}/cashboxes/internal-transfer/",
+            {"from_cashbox_id": "not-a-uuid", "to_cashbox_id": str(self.afn_cashbox.id), "amount": "1"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+
     def test_internal_cashbox_transfer_rejects_insufficient_balance(self):
         from apps.finance.models import Cashbox, LedgerJournal
         destination = Cashbox.objects.create(
