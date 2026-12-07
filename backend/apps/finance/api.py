@@ -815,13 +815,15 @@ def cashbox_internal_transfer_api(request, organization_id):
         return Response({"detail": "Cashbox not found in this organization."}, status=404)
     if not can_access_branch(membership, source.branch) or not can_access_branch(membership, destination.branch):
         return Response({"detail": "Branch access denied."}, status=403)
-    if not source.is_active or not destination.is_active:
-        return Response({"detail": "Both cashboxes must be active."}, status=400)
+    if not source.is_active or not destination.is_active or not source.branch.is_active:
+        return Response({"detail": "Both cashboxes and their branch must be active."}, status=400)
     if source.branch_id != destination.branch_id:
         return Response({"detail": "Internal transfer is limited to cashboxes in the same branch."}, status=400)
     if source.currency_id != destination.currency_id:
         return Response({"detail": "Cashboxes must use the same currency."}, status=400)
 
+    if source.currency.decimal_places > 8 or amount.adjusted() >= 16:
+        return Response({"detail": "Amount exceeds supported ledger precision."}, status=400)
     quantum = Decimal("1").scaleb(-source.currency.decimal_places)
     if amount != amount.quantize(quantum):
         return Response({"detail": "Amount exceeds currency decimal precision."}, status=400)
