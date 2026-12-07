@@ -52,6 +52,6 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="cashvoucher",
-            index=models.Index(fields=["organization", "branch", "status", "created_at"], name="finance_cas_organi_2a6f1c_idx"),
+            index=models.Index(fields=["organization", "branch", "status", "created_at"], name="finance_cas_organiz_0e3be7_idx"),
         ),
     ]
