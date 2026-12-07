@@ -346,8 +346,9 @@ class CashboxShiftQuerySet(models.QuerySet):
         raise ValueError("Create cashbox shifts through the shift opening workflow.")
 
     def approve_pending(self, *, approver, closed_at, journal):
-        return super().filter(status="pending_approval").update(
-            status="closed", approved_by=approver, closed_at=closed_at, journal=journal
+        pending = self.filter(status="pending_approval")
+        return models.QuerySet.update(
+            pending, status="closed", approved_by=approver, closed_at=closed_at, journal=journal
         )
 
 
