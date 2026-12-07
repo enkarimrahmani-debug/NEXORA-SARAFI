@@ -1,4 +1,5 @@
 import uuid
+import re
 from decimal import Decimal, InvalidOperation
 from django.utils.dateparse import parse_datetime
 from django.utils import timezone
