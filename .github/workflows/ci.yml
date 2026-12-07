@@ -24,6 +24,13 @@ jobs:
       - name: Create development migrations
         working-directory: backend
         run: python manage.py makemigrations organizations branches accounts finance
+      - name: Preserve generated migrations for repository review
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexora-generated-migrations
+          path: backend/apps/*/migrations/0001_initial.py
+          if-no-files-found: error
+          retention-days: 7
       - name: Apply migrations
         working-directory: backend
         run: python manage.py migrate
