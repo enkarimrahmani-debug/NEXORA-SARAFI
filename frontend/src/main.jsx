@@ -171,10 +171,14 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
       b.code,b.name,b.address||"—",b.phone||"—","—",b.is_active?"فعال":"غیرفعال"
      ])};
     }else if(page==="staff"){
-     const data=await get(base+"/members/");
-     result={headers:["نام کارمند","نام کاربری","نقش‌ها","تعداد شعب","تاریخ عضویت","وضعیت","دسترسی"],rows:(data.members||[]).map(m=>{
-      const row=[m.full_name||m.username,m.username,(m.role_ids||[]).join(", ")||"بدون نقش",
-       String((m.branch_ids||[]).length),date(m.created_at),status(m.status)];
+     const [data,roleData,branchData]=await Promise.all([
+      get(base+"/members/"),get(base+"/roles/"),get(base+"/branches/")
+     ]);
+     const roleNames=new Map((roleData.roles||[]).map(role=>[role.id,role.name]));
+     const branchNames=new Map((branchData.branches||[]).map(branch=>[branch.id,branch.name]));
+     result={headers:["نام کارمند","نام کاربری","نقش‌ها","شعبه‌های مجاز","تاریخ عضویت","وضعیت","دسترسی"],rows:(data.members||[]).map(m=>{
+      const row=[m.full_name||m.username,m.username,(m.role_ids||[]).map(id=>roleNames.get(id)||"نقش نامشخص").join("، ")||"بدون نقش",
+       (m.branch_ids||[]).map(id=>branchNames.get(id)||"شعبه نامشخص").join("، ")||"بدون شعبه",date(m.created_at),status(m.status)];
       row._membershipId=m.membership_id;row._roleIds=m.role_ids||[];row._branchIds=m.branch_ids||[];row._status=m.status;row._isPrimaryAdmin=m.is_primary_admin;return row;
      })};
     }else if(page==="reports"){
