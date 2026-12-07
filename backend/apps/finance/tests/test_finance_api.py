@@ -333,3 +333,33 @@ class FinanceAPITests(TestCase):
             event["branch_id"] == str(self.branch.id)
             for event in response.data["events"]
         ))
+
+    def test_customer_update_rejects_duplicate_number_and_invalid_status(self):
+        first = Customer.objects.create(
+            organization=self.org, customer_no="C-EDIT-1", full_name="First Customer",
+        )
+        Customer.objects.create(
+            organization=self.org, customer_no="C-EDIT-2", full_name="Second Customer",
+        )
+        self.client.force_authenticate(self.admin)
+        url = f"/api/organizations/{self.org.id}/customers/{first.id}/"
+        duplicate = self.client.patch(url, {"customer_no": "C-EDIT-2"}, format="json")
+        self.assertEqual(duplicate.status_code, 409)
+        invalid_status = self.client.patch(url, {"status": "deleted"}, format="json")
+        self.assertEqual(invalid_status.status_code, 400)
+        first.refresh_from_db()
+        self.assertEqual(first.customer_no, "C-EDIT-1")
+        self.assertEqual(first.status, Customer.Status.ACTIVE)
+
+    def test_customer_update_requires_tenant_permission(self):
+        customer = Customer.objects.create(
+            organization=self.org, customer_no="C-SECURE", full_name="Protected Customer",
+        )
+        self.client.force_authenticate(self.other)
+        response = self.client.patch(
+            f"/api/organizations/{self.org.id}/customers/{customer.id}/",
+            {"full_name": "Unauthorized Change"}, format="json",
+        )
+        self.assertEqual(response.status_code, 403)
+        customer.refresh_from_db()
+        self.assertEqual(customer.full_name, "Protected Customer")
