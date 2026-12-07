@@ -31,9 +31,19 @@ def _decimal(value, field):
     return result
 
 
+def _uuid_or_none(value):
+    try:
+        return uuid.UUID(str(value))
+    except (TypeError, ValueError, AttributeError):
+        return None
+
+
 def _branch_for(membership, branch_id):
+    normalized_id = _uuid_or_none(branch_id)
+    if normalized_id is None:
+        return None
     branch = Branch.objects.filter(
-        id=branch_id, organization_id=membership.organization_id, is_active=True
+        id=normalized_id, organization_id=membership.organization_id, is_active=True
     ).first()
     if branch is None or not can_access_branch(membership, branch):
         return None
@@ -250,9 +260,17 @@ def exchange_transactions_api(request, organization_id):
             "created_at": t.created_at,
         } for t in qs[:250]]})
     data = request.data
+    allowed_fields = {
+        "branch_id", "reference", "kind", "from_currency", "to_currency",
+        "customer_id", "from_cashbox_id", "to_cashbox_id",
+        "from_amount", "rate", "to_amount",
+    }
+    unknown_fields = sorted(set(data.keys()) - allowed_fields)
+    if unknown_fields:
+        return Response({"detail": "Unknown transaction fields.", "fields": unknown_fields}, status=400)
     branch = _branch_for(membership, data.get("branch_id"))
     kind = data.get("kind")
-    if branch is None or kind not in ExchangeTransaction.Kind.values:
+    if branch is None or not isinstance(kind, str) or kind not in ExchangeTransaction.Kind.values:
         return Response({"detail": "Accessible branch and valid transaction kind are required."}, status=400)
     from_currency = Currency.objects.filter(code=str(data.get("from_currency", "")).upper(), is_active=True).first()
     to_currency = Currency.objects.filter(code=str(data.get("to_currency", "")).upper(), is_active=True).first()
@@ -260,16 +278,26 @@ def exchange_transactions_api(request, organization_id):
         return Response({"detail": "Two different active currencies are required."}, status=400)
     customer = None
     if data.get("customer_id"):
-        customer = Customer.objects.filter(id=data["customer_id"], organization_id=organization_id, status=Customer.Status.ACTIVE).first()
+        customer_id = _uuid_or_none(data.get("customer_id"))
+        if customer_id is None:
+            return Response({"detail": "Customer not found in this organization."}, status=404)
+        customer = Customer.objects.filter(id=customer_id, organization_id=organization_id, status=Customer.Status.ACTIVE).first()
         if customer is None:
             return Response({"detail": "Customer not found in this organization."}, status=404)
-    from_cashbox = Cashbox.objects.filter(id=data.get("from_cashbox_id"), organization_id=organization_id, branch=branch, currency=from_currency, is_active=True).first()
-    to_cashbox = Cashbox.objects.filter(id=data.get("to_cashbox_id"), organization_id=organization_id, branch=branch, currency=to_currency, is_active=True).first()
+    from_cashbox_id = _uuid_or_none(data.get("from_cashbox_id"))
+    to_cashbox_id = _uuid_or_none(data.get("to_cashbox_id"))
+    if from_cashbox_id is None or to_cashbox_id is None:
+        return Response({"detail": "Different active source and destination cashboxes matching the currencies are required."}, status=400)
+    from_cashbox = Cashbox.objects.filter(id=from_cashbox_id, organization_id=organization_id, branch=branch, currency=from_currency, is_active=True).first()
+    to_cashbox = Cashbox.objects.filter(id=to_cashbox_id, organization_id=organization_id, branch=branch, currency=to_currency, is_active=True).first()
     if from_cashbox is None or to_cashbox is None or from_cashbox.pk == to_cashbox.pk:
         return Response({"detail": "Different active source and destination cashboxes matching the currencies are required."}, status=400)
-    reference = str(data.get("reference", "")).strip()
-    if not reference:
-        return Response({"detail": "reference is required."}, status=400)
+    raw_reference = data.get("reference", "")
+    if not isinstance(raw_reference, str):
+        return Response({"detail": "reference must be text."}, status=400)
+    reference = raw_reference.strip()
+    if not reference or len(reference) > 50:
+        return Response({"detail": "reference is required and must not exceed 50 characters."}, status=400)
     if ExchangeTransaction.objects.filter(organization_id=organization_id, reference=reference).exists():
         return Response({"detail": "Transaction reference already exists."}, status=409)
     try:
