@@ -74,7 +74,7 @@ def agents_api(request, organization_id):
     branch = _branch(membership, data.get("branch_id"))
     if branch is None:
         return Response({"detail": "Accessible branch is required."}, status=400)
-    limits = {"code": 30, "name": 180, "phone": 40}
+    limits = {"code": 30, "name": 180}
     values = {}
     for field, limit in limits.items():
         value = data.get(field, "")
@@ -83,8 +83,8 @@ def agents_api(request, organization_id):
         values[field] = value.strip()
     for field in ("phone", "address"):
         value = data.get(field, "")
-        if not isinstance(value, str):
-            return Response({"detail": f"{field} must be text."}, status=400)
+        if not isinstance(value, str) or (field == "phone" and len(value.strip()) > 40) or (field == "address" and len(value.strip()) > 2000):
+            return Response({"detail": f"{field} must be text within its length limit."}, status=400)
         values[field] = value.strip()
     if Agent.objects.filter(organization_id=organization_id, code=values["code"]).exists():
         return Response({"detail": "Agent code already exists."}, status=409)
