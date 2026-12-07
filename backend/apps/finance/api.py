@@ -38,6 +38,12 @@ def _uuid_or_none(value):
         return None
 
 
+def _mask_account_number(value):
+    if len(value) <= 4:
+        return "*" * len(value)
+    return "*" * (len(value) - 4) + value[-4:]
+
+
 def _branch_for(membership, branch_id):
     normalized_id = _uuid_or_none(branch_id)
     if normalized_id is None:
@@ -1014,7 +1020,7 @@ def bank_accounts_api(request, organization_id):
             rows.append({
                 "id": str(account.id), "code": account.code, "bank_name": account.bank_name,
                 "account_name": account.account_name,
-                "account_number_masked": ("*" * max(0, len(account.account_number) - 4)) + account.account_number[-4:],
+                "account_number_masked": _mask_account_number(account.account_number),
                 "branch_id": str(account.branch_id), "branch": account.branch.name,
                 "currency": account.currency_id, "balance": format(balance, ".8f"),
                 "is_active": account.is_active,
@@ -1056,7 +1062,7 @@ def bank_accounts_api(request, organization_id):
     )
     return Response({
         "id": str(account.id), "code": account.code, "bank_name": account.bank_name,
-        "account_name": account.account_name, "account_number_masked": "*" * max(0, len(account.account_number)-4) + account.account_number[-4:],
+        "account_name": account.account_name, "account_number_masked": _mask_account_number(account.account_number),
         "branch_id": str(branch.id), "branch": branch.name, "currency": currency.code,
         "balance": "0.00000000", "is_active": account.is_active,
     }, status=201)
