@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Currency, ExchangeRate, Customer, Cashbox, ExchangeTransaction, LedgerJournal, LedgerEntry, AuditEvent
+from .models import Currency, ExchangeRate, Customer, BankAccount, Cashbox, ExchangeTransaction, LedgerJournal, LedgerEntry, AuditEvent
 
 
 @admin.register(Currency)
@@ -27,6 +27,16 @@ class CustomerAdmin(admin.ModelAdmin):
     list_display = ("customer_no", "full_name", "phone", "organization", "status")
     search_fields = ("customer_no", "full_name", "phone", "national_id")
     list_filter = ("organization", "status")
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(BankAccount)
+class BankAccountAdmin(admin.ModelAdmin):
+    list_display = ("code", "bank_name", "account_name", "organization", "branch", "currency", "is_active")
+    list_filter = ("organization", "branch", "currency", "is_active")
+    search_fields = ("code", "bank_name", "account_name", "account_number")
 
     def has_delete_permission(self, request, obj=None):
         return False
