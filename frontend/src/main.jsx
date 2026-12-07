@@ -123,10 +123,14 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
  const [loading,setLoading]=useState(false);
  const [error,setError]=useState("");
  const [accessTarget,setAccessTarget]=useState(null);
+ const [auditCursor,setAuditCursor]=useState(null);
+ const [auditHasMore,setAuditHasMore]=useState(false);
+ const [auditLoadingMore,setAuditLoadingMore]=useState(false);
  React.useEffect(()=>{
   if(!organization?.id||page==="settings"){setRemote(null);return;}
   let active=true;
   setRemote({headers:data.headers,rows:[]});setLoading(true);setError("");
+  if(page==="audit"){setAuditCursor(null);setAuditHasMore(false);}
   const base=`/api/organizations/${organization.id}`;
   const branchQuery=branchId?`?branch_id=${encodeURIComponent(branchId)}`:"";
   const get=async(path)=>{
@@ -186,6 +190,7 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
      })};
     }else if(page==="audit"){
      const data=await get(base+"/audit-events/?limit=100"+(branchId?"&branch_id="+encodeURIComponent(branchId):""));
+     setAuditCursor(data.pagination?.next_before_sequence??null);setAuditHasMore(Boolean(data.pagination?.has_more));
      result={headers:["شماره","اقدام","نوع موجودیت","شناسه","کاربر","زمان","سلامت زنجیره"],rows:(data.events||[]).map(event=>[
       String(event.sequence),event.action,event.entity_type,event.entity_id||"—",event.actor||"سیستم",date(event.created_at),data.integrity?.valid===false?"نیازمند بررسی":"تأییدشده"
      ])};
@@ -216,6 +221,25 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
    notify(newStatus==="suspended"?"دسترسی کارمند تعلیق شد.":"دسترسی کارمند فعال شد.");
    onRefresh();
   }catch(err){notify(err.message||"خطا در تغییر وضعیت کارمند.");}
+ }
+ async function loadMoreAudit(){
+  if(!auditCursor||auditLoadingMore)return;
+  setAuditLoadingMore(true);
+  try{
+   const params=new URLSearchParams({limit:"100",before_sequence:String(auditCursor)});
+   if(branchId)params.set("branch_id",branchId);
+   const response=await fetch(`/api/organizations/${organization.id}/audit-events/?${params.toString()}`,{credentials:"same-origin"});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.detail||"دریافت ادامه رویدادها ناموفق بود.");
+   const date=value=>value?new Date(value).toLocaleDateString("fa-AF"):"—";
+   const extra=(data.events||[]).map(event=>[
+    String(event.sequence),event.action,event.entity_type,event.entity_id||"—",event.actor||"سیستم",date(event.created_at),data.integrity?.valid===false?"نیازمند بررسی":"تأییدشده"
+   ]);
+   setRemote(current=>current?{...current,rows:[...current.rows,...extra]}:current);
+   setAuditCursor(data.pagination?.next_before_sequence??null);
+   setAuditHasMore(Boolean(data.pagination?.has_more));
+  }catch(err){notify(err.message||"خطا در دریافت رویدادها.");}
+  finally{setAuditLoadingMore(false);}
  }
  function exportCurrentRows(){
   const csvCell=(value)=>{
@@ -257,6 +281,7 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
   <div className="stats module-stats"><Stat icon="▤" label="تعداد موارد" value={String(activeRows.length).padStart(2,"0")} suffix="مورد" trend={loading?"در حال دریافت":remote?"زنده":"نمونه"} sub={remote?"دریافت‌شده از API":"این بخش هنوز به API وصل نشده"}/><Stat icon="◷" label="وضعیت اتصال" value={loading?"…":remote?"API":"Demo"} suffix="" trend={error?"خطا":"سازمان"} sub={error||"داده‌های محدود به دسترسی کاربر"}/><Stat icon="⌂" label="دامنه اطلاعات" value="سازمانی" suffix="" trend="چندشعبه‌ای" sub="با جداسازی دسترسی شعبه‌ها"/></div>
   <section className="panel"><div className="panel-head"><div><h3>فهرست {nav.flatMap(g=>g.items).find(i=>i[0]===page)?.[2]}</h3><p>{loading?"در حال دریافت اطلاعات از سرور…":error|| (remote?"اطلاعات واقعی از پایگاه داده سازمان":"اطلاعات نمونه برای بخش‌های در حال توسعه")}</p></div><div className="table-tools">{page==="reports"&&<><input aria-label="از تاریخ" type="date" value={fromDate} onChange={e=>setFromDate(e.target.value)}/><input aria-label="تا تاریخ" type="date" value={toDate} onChange={e=>setToDate(e.target.value)}/></>}{data.search&&<input placeholder={data.search} value={query} onChange={e=>setQuery(e.target.value)}/>}<select value={filter} onChange={e=>setFilter(e.target.value)}><option>همه</option><option>فعال</option><option>ثبت‌شده</option><option>پیش‌نویس</option><option>تعلیق‌شده</option><option>برگشت‌شده</option></select></div></div>
   <div className="table-wrap"><table><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((row,i)=><tr key={row._id||i}>{row.map((v,j)=><td key={j}>{j===row.length-1?<span className={["فعال","ثبت‌شده","متوازن"].includes(v)?"pill done":"pill pending"}>{v}</span>:<b className={j===0?"mono":""}>{v}</b>}</td>)}{page==="transactions"&&<td>{row._status==="draft"?<button className="table-action" onClick={()=>transactionAction(row,"post")}>ثبت نهایی</button>:row._status==="posted"?<button className="table-action danger" onClick={()=>transactionAction(row,"reverse")}>برگشت</button>:<span>—</span>}</td>}{page==="staff"&&<td>{!row._isPrimaryAdmin&&row._status==="active"&&<button className="table-action" onClick={()=>setAccessTarget({id:row._membershipId,roleIds:row._roleIds,branchIds:row._branchIds})}>مدیریت دسترسی</button>}{!row._isPrimaryAdmin&&<button className={row._status==="active"?"table-action danger":"table-action"} onClick={()=>memberStatusAction(row,row._status==="active"?"suspended":"active")}>{row._status==="active"?"تعلیق":"فعال‌سازی"}</button>}</td>}</tr>)}</tbody></table>{!rows.length&&<div className="empty">{loading?"در حال دریافت…":"موردی با این مشخصات پیدا نشد."}</div>}</div>
+  {page==="audit"&&auditHasMore&&<div className="table-footer"><button className="table-action" onClick={loadMoreAudit} disabled={auditLoadingMore}>{auditLoadingMore?"در حال دریافت…":"بارگذاری رویدادهای بیشتر"}</button></div>}
   <div className="module-note">{error?"دریافت اطلاعات با خطا روبه‌رو شد.":remote?"این اطلاعات از API دریافت شده و بر اساس دسترسی سازمان و شعبه محدود شده است.":"این بخش هنوز به API کامل متصل نشده است."}</div></section>
   {accessTarget&&<StaffAccessModal organization={organization} target={accessTarget} onClose={()=>setAccessTarget(null)} onSaved={()=>{setAccessTarget(null);onRefresh();notify("دسترسی‌های کارمند به‌روزرسانی شد.");}}/>}
   <div className="module-shortcuts"><button className="btn secondary" onClick={()=>notify("فیلترهای پیشرفته در مرحله بعد اضافه می‌شود.")}>تنظیم فیلترها</button><button className="btn secondary" onClick={exportCurrentRows} disabled={loading||!!error||!rows.length}>دریافت خروجی CSV</button></div>
