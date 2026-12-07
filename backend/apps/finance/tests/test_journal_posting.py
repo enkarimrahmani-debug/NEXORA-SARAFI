@@ -64,6 +64,12 @@ class JournalPostingTests(TestCase):
             entry.save()
         with self.assertRaises(ValueError):
             entry.delete()
+        with self.assertRaises(ValueError):
+            type(entry).objects.filter(pk=entry.pk).update(memo="queryset tamper")
+        with self.assertRaises(ValueError):
+            type(entry).objects.filter(pk=entry.pk).delete()
+        with self.assertRaises(ValueError):
+            type(entry).objects.bulk_update([entry], ["memo"])
 
 
     def test_exchange_posting_and_reversal_create_opposite_journals(self):
