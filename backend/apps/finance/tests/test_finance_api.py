@@ -101,8 +101,8 @@ class FinanceAPITests(TestCase):
 
         balances = self.client.get(f"{base}/cashboxes/balances/")
         by_id = {item["cashbox_id"]: item for item in balances.data["cashboxes"]}
-        self.assertEqual(by_id[str(self.usd_cashbox.id)]["balance"], "10")
-        self.assertEqual(by_id[str(self.afn_cashbox.id)]["balance"], "300")
+        self.assertEqual(by_id[str(self.usd_cashbox.id)]["balance"], "10.00000000")
+        self.assertEqual(by_id[str(self.afn_cashbox.id)]["balance"], "300.00000000")
 
         reversed_response = self.client.post(
             f"{base}/transactions/{transaction_id}/action/",
@@ -113,8 +113,8 @@ class FinanceAPITests(TestCase):
 
         balances_after = self.client.get(f"{base}/cashboxes/balances/")
         by_id_after = {item["cashbox_id"]: item for item in balances_after.data["cashboxes"]}
-        self.assertEqual(by_id_after[str(self.usd_cashbox.id)]["balance"], "0")
-        self.assertEqual(by_id_after[str(self.afn_cashbox.id)]["balance"], "1000")
+        self.assertEqual(by_id_after[str(self.usd_cashbox.id)]["balance"], "0.00000000")
+        self.assertEqual(by_id_after[str(self.afn_cashbox.id)]["balance"], "1000.00000000")
 
         audit = self.client.get(f"{base}/audit-events/")
         self.assertEqual(audit.status_code, 200)
@@ -140,7 +140,7 @@ class FinanceAPITests(TestCase):
         self.assertEqual(second.status_code, 409)
         balances = self.client.get(f"/api/organizations/{self.org.id}/cashboxes/balances/")
         by_id = {item["cashbox_id"]: item for item in balances.data["cashboxes"]}
-        self.assertEqual(by_id[str(self.usd_cashbox.id)]["balance"], "500")
+        self.assertEqual(by_id[str(self.usd_cashbox.id)]["balance"], "500.00000000")
 
 
     def test_customer_can_be_updated_only_inside_its_organization(self):
