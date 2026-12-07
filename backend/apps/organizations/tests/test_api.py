@@ -113,3 +113,29 @@ class OrganizationContextAPITests(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual([item["id"] for item in response.data["users"]], [self.outsider.id])
+
+
+    def test_staff_without_staff_permission_cannot_list_or_change_members(self):
+        self.client.force_authenticate(self.staff)
+        members_url = f"/api/organizations/{self.org.id}/members/"
+        listed = self.client.get(members_url)
+        self.assertEqual(listed.status_code, 403)
+        changed = self.client.patch(
+            f"{members_url}{self.admin_membership.id}/status/",
+            {"status": "suspended"}, format="json",
+        )
+        self.assertEqual(changed.status_code, 403)
+        self.admin_membership.refresh_from_db()
+        self.assertEqual(self.admin_membership.status, "active")
+
+    def test_member_list_never_includes_other_organization_members(self):
+        outsider = get_user_model().objects.create_user(username="otherorguser", password="test-pass-123")
+        OrganizationMembership.objects.create(
+            organization=self.other_org, user=outsider, status="active",
+        )
+        self.client.force_authenticate(self.admin)
+        response = self.client.get(f"/api/organizations/{self.org.id}/members/")
+        self.assertEqual(response.status_code, 200)
+        returned_user_ids = {item["user_id"] for item in response.data["members"]}
+        self.assertNotIn(outsider.id, returned_user_ids)
+        self.assertEqual(returned_user_ids, {self.admin.id, self.staff.id})
