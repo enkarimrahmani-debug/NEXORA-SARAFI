@@ -1507,3 +1507,142 @@ def cashbox_shift_action(request, organization_id, shift_id):
         "id": str(shift.id), "status": CashboxShift.Status.CLOSED,
         "difference": str(difference), "journal_id": str(journal.id) if journal else None,
     })
+
+@api_view(["GET", "POST"])
+@permission_classes([IsAuthenticated])
+@transaction.atomic
+def bank_reconciliations_api(request, organization_id):
+    """Snapshot and independently approve bank statement balance reconciliations."""
+    from django.utils.dateparse import parse_date
+    from apps.finance.models import BankReconciliation
+
+    if request.method == "GET":
+        membership = _membership(request, organization_id, "accounting.view")
+        if membership is None:
+            return Response({"detail": "Bank reconciliation access denied."}, status=403)
+        items = BankReconciliation.objects.filter(organization_id=organization_id).select_related(
+            "bank_account", "branch", "bank_account__currency", "created_by", "approved_by"
+        )
+        if not membership.is_primary_admin:
+            items = items.filter(branch_id__in=membership.branch_access.values_list("branch_id", flat=True))
+        branch_id = request.query_params.get("branch_id", "").strip()
+        if branch_id:
+            branch = _branch_for(membership, branch_id)
+            if branch is None:
+                return Response({"detail": "Branch access denied."}, status=403)
+            items = items.filter(branch=branch)
+        return Response({"reconciliations": [{
+            "id": str(item.id), "bank_account_id": str(item.bank_account_id),
+            "bank_code": item.bank_account.code, "bank_name": item.bank_account.bank_name,
+            "account_name": item.bank_account.account_name, "branch": item.branch.name,
+            "branch_id": str(item.branch_id), "currency": item.bank_account.currency_id,
+            "statement_date": item.statement_date.isoformat(), "book_balance": str(item.book_balance),
+            "statement_balance": str(item.statement_balance), "difference": str(item.difference),
+            "status": item.status, "note": item.note, "created_by": item.created_by.get_username(),
+            "approved_by": item.approved_by.get_username() if item.approved_by else None,
+            "created_at": item.created_at, "approved_at": item.approved_at,
+        } for item in items[:250]]})
+
+    membership = _membership(request, organization_id, "accounting.post")
+    if membership is None:
+        return Response({"detail": "accounting.post permission is required."}, status=403)
+    data = request.data
+    if set(data.keys()) - {"bank_account_id", "statement_date", "statement_balance", "note"}:
+        return Response({"detail": "Unknown bank reconciliation fields."}, status=400)
+    bank_id = _uuid_or_none(data.get("bank_account_id"))
+    statement_date = parse_date(str(data.get("statement_date", "")))
+    if bank_id is None or statement_date is None:
+        return Response({"detail": "A valid bank_account_id and YYYY-MM-DD statement_date are required."}, status=400)
+    try:
+        statement_balance = Decimal(str(data.get("statement_balance")))
+    except (InvalidOperation, TypeError, ValueError):
+        return Response({"detail": "statement_balance must be a valid number."}, status=400)
+    if not statement_balance.is_finite() or statement_balance.adjusted() >= 16:
+        return Response({"detail": "statement_balance exceeds supported ledger precision."}, status=400)
+    note = data.get("note", "")
+    if not isinstance(note, str) or len(note.strip()) > 250:
+        return Response({"detail": "note must be text of at most 250 characters."}, status=400)
+    bank = BankAccount.objects.select_for_update().select_related("branch", "currency").filter(
+        pk=bank_id, organization_id=organization_id, is_active=True, branch__is_active=True
+    ).first()
+    if bank is None or not can_access_branch(membership, bank.branch):
+        return Response({"detail": "Bank account not found."}, status=404)
+    quantum = Decimal("1").scaleb(-bank.currency.decimal_places)
+    if statement_balance != statement_balance.quantize(quantum):
+        return Response({"detail": "Statement balance exceeds currency decimal precision."}, status=400)
+    totals = LedgerEntry.objects.filter(
+        journal__organization_id=organization_id, journal__branch_id=bank.branch_id,
+        journal__status=LedgerJournal.Status.POSTED, journal__created_at__date__lte=statement_date,
+        account_code=f"BANK:{bank.id}", currency_id=bank.currency_id,
+    ).aggregate(debit=Sum("debit"), credit=Sum("credit"))
+    book_balance = (totals["debit"] or Decimal("0")) - (totals["credit"] or Decimal("0"))
+    item = BankReconciliation.objects.create(
+        organization=membership.organization, branch=bank.branch, bank_account=bank,
+        statement_date=statement_date, book_balance=book_balance,
+        statement_balance=statement_balance, difference=statement_balance-book_balance,
+        note=note.strip(), created_by=request.user,
+    )
+    record_audit_event(
+        organization=membership.organization, branch=bank.branch, actor=request.user,
+        action="bank.reconciliation.created", entity_type="bank_reconciliation", entity_id=item.id,
+        payload={"bank_account_id": str(bank.id), "statement_date": statement_date.isoformat(),
+                 "book_balance": str(book_balance), "statement_balance": str(statement_balance),
+                 "difference": str(item.difference)},
+    )
+    return Response({
+        "id": str(item.id), "statement_date": item.statement_date.isoformat(),
+        "book_balance": str(item.book_balance), "statement_balance": str(item.statement_balance),
+        "difference": str(item.difference), "status": item.status,
+    }, status=201)
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+@transaction.atomic
+def bank_reconciliation_action(request, organization_id, reconciliation_id):
+    from apps.finance.models import BankReconciliation
+
+    if set(request.data.keys()) != {"action"} or request.data.get("action") != "approve":
+        return Response({"detail": "Only the approve action is supported."}, status=400)
+    membership = _membership(request, organization_id, "accounting.post")
+    if membership is None:
+        return Response({"detail": "Bank reconciliation approval permission denied."}, status=403)
+    item = BankReconciliation.objects.select_for_update().select_related(
+        "bank_account", "branch", "bank_account__currency", "created_by"
+    ).filter(pk=reconciliation_id, organization_id=organization_id).first()
+    if item is None or not can_access_branch(membership, item.branch):
+        return Response({"detail": "Bank reconciliation not found."}, status=404)
+    if item.status != BankReconciliation.Status.PENDING:
+        return Response({"detail": "Only pending reconciliations can be approved."}, status=409)
+    if item.created_by_id == request.user.id:
+        return Response({"detail": "The person who created the reconciliation cannot approve it."}, status=403)
+    bank = BankAccount.objects.select_for_update().filter(
+        pk=item.bank_account_id, organization_id=organization_id, is_active=True
+    ).first()
+    if bank is None:
+        return Response({"detail": "Bank account is no longer active."}, status=409)
+    totals = LedgerEntry.objects.filter(
+        journal__organization_id=organization_id, journal__branch_id=item.branch_id,
+        journal__status=LedgerJournal.Status.POSTED, journal__created_at__date__lte=item.statement_date,
+        account_code=f"BANK:{bank.id}", currency_id=bank.currency_id,
+    ).aggregate(debit=Sum("debit"), credit=Sum("credit"))
+    current_book = (totals["debit"] or Decimal("0")) - (totals["credit"] or Decimal("0"))
+    if current_book != item.book_balance:
+        return Response({"detail": "Bank ledger changed after this reconciliation was created. Create a new reconciliation."}, status=409)
+    if item.difference != 0:
+        return Response({"detail": "Statement and ledger balances do not match. Record and post missing bank transactions before approval."}, status=409)
+    approved_at = timezone.now()
+    changed = BankReconciliation.objects.filter(
+        pk=item.pk, status=BankReconciliation.Status.PENDING
+    ).approve_matched(approver=request.user, approved_at=approved_at)
+    if changed != 1:
+        return Response({"detail": "Reconciliation state changed before approval."}, status=409)
+    record_audit_event(
+        organization=membership.organization, branch=item.branch, actor=request.user,
+        action="bank.reconciliation.approved", entity_type="bank_reconciliation", entity_id=item.id,
+        payload={"bank_account_id": str(bank.id), "statement_date": item.statement_date.isoformat(),
+                 "difference": str(item.difference)},
+    )
+    return Response({"id": str(item.id), "status": BankReconciliation.Status.RECONCILED,
+                     "difference": str(item.difference), "approved_at": approved_at})
+\n
