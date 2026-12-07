@@ -126,3 +126,15 @@ The staff page now supports searching active existing accounts by username, emai
 The staff page also exposes a permission editor for assigning/removing organization roles and replacing a member's allowed branch list. The UI calls the existing role and branch-assignment APIs; the backend still enforces `roles.manage`, `staff.manage`, and branch ownership rules.
 
 New organizations are provisioned with four starting roles: branch manager, cashier, accountant, and employee. These are editable through the organization role API (system roles are marked in metadata); the primary administrator can assign them and set branch access.
+
+
+## Staff lifecycle and access-control verification increment
+
+The organization API now exposes the current staff lifecycle foundation:
+- list members within the active organization (`GET /members/`), gated by `staff.view`;
+- add an existing active platform user to the organization (`POST /members/`), gated by `staff.manage`;
+- suspend or reactivate a non-primary member (`PATCH /members/{membership_id}/status/`), gated by `staff.manage`;
+- search for active platform users not yet in the organization (`GET /available-users/?q=...`), gated by `staff.manage`;
+- assign roles and branch access through their dedicated organization-scoped endpoints.
+
+New automated tests cover denial without staff permissions and ensure member listings do not leak users from another organization. These tests are authored but have not yet been executed. Adding a member currently requires that the user account already exists on the platform; invitation email delivery and self-service registration remain future work.
