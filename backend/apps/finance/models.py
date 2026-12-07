@@ -180,6 +180,7 @@ class ExchangeTransaction(models.Model):
                     and self.to_cashbox_id == previous.to_cashbox_id
                     and self.created_by_id == previous.created_by_id
                     and self.posted_at == previous.posted_at
+                    and self.reversed_transaction_id == previous.reversed_transaction_id
                 )
                 if not allowed_reversal:
                     raise ValueError("Posted transactions are immutable; use the reversal workflow.")
