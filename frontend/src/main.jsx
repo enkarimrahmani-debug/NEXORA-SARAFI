@@ -399,7 +399,7 @@ function AgentSettlementCreateModal({organization,onClose,onCreated}){
   try{
    if(!agent||!selectedBox)throw new Error("نماینده و صندوق هم‌ارز را انتخاب کنید.");
    const csrfResponse=await fetch("/api/auth/csrf/");const csrf=await csrfResponse.json();
-   const response=await fetch(`/api/organizations/${organization.id}/agent-settlements/`,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRFToken:csrf.csrfToken},body:JSON.stringify({reference,branch_id:agent.branch_id,agent_id:agent.id,currency:selectedBox.currency,amount,cashbox_id:selectedBox.id,note})});
+   const response=await fetch(`/api/organizations/${organization.id}/agent-settlements/`,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRFToken":csrf.csrfToken},body:JSON.stringify({reference,branch_id:agent.branch_id,agent_id:agent.id,currency:selectedBox.currency,amount,cashbox_id:selectedBox.id,note})});
    const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.detail||"ثبت تسویه ناموفق بود.");onCreated(data);
   }catch(err){setError(err.message||"خطا در ثبت تسویه.");}
   finally{setBusy(false);}
