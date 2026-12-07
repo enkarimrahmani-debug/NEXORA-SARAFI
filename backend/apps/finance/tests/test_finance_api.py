@@ -415,3 +415,19 @@ class FinanceAPITests(TestCase):
         }, format="json")
         self.assertEqual(wrong_type.status_code, 400)
         self.assertFalse(Customer.objects.filter(organization=self.org).exists())
+
+    def test_dashboard_returns_seven_day_activity_series(self):
+        self.client.force_authenticate(self.admin)
+        base = f"/api/organizations/{self.org.id}"
+        created = self.client.post(f"{base}/transactions/", {
+            "branch_id": str(self.branch.id), "reference": "TX-DASH-TREND", "kind": "exchange",
+            "from_currency": "USD", "to_currency": "AFN",
+            "from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(self.afn_cashbox.id),
+            "from_amount": "2", "rate": "70", "to_amount": "140",
+        }, format="json")
+        self.assertEqual(created.status_code, 201)
+        response = self.client.get(f"{base}/dashboard/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data["daily_activity"]), 7)
+        self.assertEqual(sum(item["count"] for item in response.data["daily_activity"]), 1)
+        self.assertEqual(response.data["daily_activity"][-1]["count"], 1)
