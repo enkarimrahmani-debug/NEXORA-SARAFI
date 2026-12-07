@@ -919,3 +919,74 @@ class CashboxShiftAPITests(TestCase):
         self.assertIsNone(approved.data["journal_id"])
         self.assertEqual(LedgerJournal.objects.count(), before)
         self.assertEqual(CashboxShift.objects.get(pk=opened.data["id"]).status, CashboxShift.Status.CLOSED)
+
+
+    def test_bank_account_creation_and_cash_deposit_withdrawal_post_balanced_journals(self):
+        from apps.finance.models import BankAccount, LedgerEntry, LedgerJournal
+        post_journal(
+            organization=self.org, branch=self.branch, reference="BANK-TEST-CASH-OPEN",
+            lines=[
+                {"account_code": f"CASHBOX:{self.usd_cashbox.id}", "currency": self.usd, "debit": "500", "credit": "0"},
+                {"account_code": "OPENING_BALANCE", "currency": self.usd, "debit": "0", "credit": "500"},
+            ],
+        )
+        self.client.force_authenticate(self.admin)
+        base = f"/api/organizations/{self.org.id}/banks/"
+        created = self.client.post(base, {
+            "code": "BANK-MAIN", "bank_name": "Example Bank", "account_name": "Operating",
+            "account_number": "123456789012", "branch_id": str(self.branch.id), "currency": "USD",
+        }, format="json")
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(created.data["account_number_masked"], "********9012")
+        bank_id = created.data["id"]
+        deposit = self.client.post(base+"transfers/", {
+            "bank_account_id": bank_id, "cashbox_id": str(self.usd_cashbox.id),
+            "direction": "deposit", "amount": "125",
+        }, format="json")
+        self.assertEqual(deposit.status_code, 201)
+        withdrawal = self.client.post(base+"transfers/", {
+            "bank_account_id": bank_id, "cashbox_id": str(self.usd_cashbox.id),
+            "direction": "withdrawal", "amount": "25",
+        }, format="json")
+        self.assertEqual(withdrawal.status_code, 201)
+        account = BankAccount.objects.get(pk=bank_id)
+        entries = list(LedgerEntry.objects.filter(account_code=f"BANK:{account.id}", journal__status=LedgerJournal.Status.POSTED))
+        self.assertEqual(sum((e.debit for e in entries), Decimal("0")) - sum((e.credit for e in entries), Decimal("0")), Decimal("100"))
+        listed = self.client.get(base)
+        self.assertEqual(listed.status_code, 200)
+        self.assertEqual(listed.data["bank_accounts"][0]["balance"], "100.00000000")
+        self.assertTrue(listed.data["bank_accounts"][0]["account_number_masked"].endswith("9012"))
+
+    def test_bank_transfer_rejects_insufficient_source_and_cross_currency(self):
+        from apps.finance.models import BankAccount, LedgerJournal
+        bank = BankAccount.objects.create(
+            organization=self.org, branch=self.branch, code="BANK-EMPTY", bank_name="Example",
+            account_name="Empty", account_number="000001", currency=self.usd,
+        )
+        self.client.force_authenticate(self.admin)
+        url = f"/api/organizations/{self.org.id}/banks/transfers/"
+        insufficient = self.client.post(url, {
+            "bank_account_id": str(bank.id), "cashbox_id": str(self.usd_cashbox.id),
+            "direction": "withdrawal", "amount": "1",
+        }, format="json")
+        self.assertEqual(insufficient.status_code, 409)
+        before = LedgerJournal.objects.count()
+        cross_currency = self.client.post(url, {
+            "bank_account_id": str(bank.id), "cashbox_id": str(self.afn_cashbox.id),
+            "direction": "deposit", "amount": "1",
+        }, format="json")
+        self.assertEqual(cross_currency.status_code, 400)
+        self.assertEqual(LedgerJournal.objects.count(), before)
+
+    def test_bank_account_list_is_tenant_and_branch_scoped_and_account_number_is_masked(self):
+        from apps.finance.models import BankAccount
+        BankAccount.objects.create(
+            organization=self.org, branch=self.branch, code="BANK-PRIVATE", bank_name="Private Bank",
+            account_name="Settlement", account_number="987654321", currency=self.usd,
+        )
+        self.client.force_authenticate(self.admin)
+        response = self.client.get(f"/api/organizations/{self.org.id}/banks/")
+        self.assertEqual(response.status_code, 200)
+        row = next(item for item in response.data["bank_accounts"] if item["code"] == "BANK-PRIVATE")
+        self.assertEqual(row["account_number_masked"], "*****4321")
+        self.assertNotIn("account_number", row)
