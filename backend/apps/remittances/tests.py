@@ -120,6 +120,57 @@ class RemittanceWorkflowTests(TestCase):
         )
         self.assertEqual(response.status_code, 409, response.data)
 
+
+    def test_agent_paid_remittance_creates_payable_and_agent_settlement_clears_it(self):
+        from apps.remittances.models import AgentSettlement
+        remittance_id = self.create_remittance()
+        self.client.force_authenticate(self.checker)
+        approved = self.client.post(
+            f"/api/organizations/{self.org.pk}/remittances/{remittance_id}/action/",
+            {"action": "approve"}, format="json",
+        )
+        self.assertEqual(approved.status_code, 200)
+        paid = self.client.post(
+            f"/api/organizations/{self.org.pk}/remittances/{remittance_id}/action/",
+            {"action": "pay", "payout_method": "agent"}, format="json",
+        )
+        self.assertEqual(paid.status_code, 200, paid.data)
+        self.assertEqual(paid.data["status"], Remittance.Status.PAID)
+        self.assertEqual(
+            LedgerEntry.objects.filter(
+                journal__reference="REM-PAY-REM-001", account_code=f"AGENT_CLEARING:{self.agent.pk}",
+                credit=125,
+            ).count(), 1,
+        )
+
+        self.client.force_authenticate(self.maker)
+        created = self.client.post(
+            f"/api/organizations/{self.org.pk}/agent-settlements/",
+            {
+                "reference": "AGSET-001", "branch_id": str(self.destination.pk),
+                "agent_id": str(self.agent.pk), "currency": "USD",
+                "amount": "125", "cashbox_id": str(self.payout.pk),
+            }, format="json",
+        )
+        self.assertEqual(created.status_code, 201, created.data)
+        settlement_id = created.data["id"]
+
+        self.client.force_authenticate(self.checker)
+        posted = self.client.post(
+            f"/api/organizations/{self.org.pk}/agent-settlements/{settlement_id}/action/",
+            {"action": "approve"}, format="json",
+        )
+        self.assertEqual(posted.status_code, 200, posted.data)
+        self.assertEqual(posted.data["status"], AgentSettlement.Status.POSTED)
+        agent_entries = LedgerEntry.objects.filter(
+            journal__status=LedgerJournal.Status.POSTED,
+            account_code=f"AGENT_CLEARING:{self.agent.pk}", currency=self.usd,
+        )
+        due = sum((entry.credit for entry in agent_entries), start=0) - sum(
+            (entry.debit for entry in agent_entries), start=0
+        )
+        self.assertEqual(due, 0)
+
     def test_remittance_cannot_be_paid_twice(self):
         remittance_id = self.create_remittance()
         self.client.force_authenticate(self.checker)
