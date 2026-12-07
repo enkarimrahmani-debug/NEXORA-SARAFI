@@ -84,3 +84,12 @@ Transaction creation now checks the latest effective rate for the exact currency
 The organization dashboard also returns `cashbox_balances`: one row per accessible active cashbox, with branch, currency, and ledger-derived balance. Amounts are never combined across currencies. Transaction creation responses and their audit payloads indicate whether a privileged user used a rate override; overrides are not silent.
 
 If a transaction is entered in the reverse direction of a configured currency pair, the API derives the reciprocal buy/sell rate using the corresponding opposite side of the stored pair. Branch-specific rates still take precedence over organization-wide rates.
+
+
+## Audit event browsing
+
+The audit-events endpoint supports bounded cursor pagination and exact filters:
+- `limit` defaults to 50 and is capped at 200;
+- `before_sequence` returns older events using the last sequence from the previous page;
+- `action` and `entity_type` narrow the organization-scoped event stream.
+The response includes `pagination.has_more` and `pagination.next_before_sequence`. Access remains permission-gated and branch-scoped for non-primary members. Integrity verification still checks the complete organization hash chain independently of the visible page.
