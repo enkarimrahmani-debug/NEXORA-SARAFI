@@ -1,3 +1,4 @@
+import uuid
 from decimal import Decimal, InvalidOperation
 from django.utils.dateparse import parse_datetime
 from django.utils import timezone
@@ -778,3 +779,89 @@ def dashboard_api(request, organization_id):
         } for item in latest_rates],
         "cashbox_balances": cashbox_balance_rows,
     })
+
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+@transaction.atomic
+def cashbox_internal_transfer_api(request, organization_id):
+    """Move same-currency funds between two cashboxes in one branch."""
+    membership = _membership(request, organization_id, "cashboxes.manage")
+    if membership is None or not has_permission(request.user, organization_id, "accounting.post"):
+        return Response({"detail": "Cashbox management and accounting.post permissions are required."}, status=403)
+
+    data = request.data
+    allowed = {"from_cashbox_id", "to_cashbox_id", "amount", "description"}
+    if set(data.keys()) - allowed:
+        return Response({"detail": "Unknown transfer fields."}, status=400)
+    from_id, to_id = data.get("from_cashbox_id"), data.get("to_cashbox_id")
+    if not from_id or not to_id or str(from_id) == str(to_id):
+        return Response({"detail": "Two different cashboxes are required."}, status=400)
+    try:
+        amount = _decimal(data.get("amount"), "amount")
+    except ValueError as exc:
+        return Response({"detail": str(exc)}, status=400)
+
+    boxes = list(
+        Cashbox.objects.select_for_update()
+        .select_related("branch", "currency")
+        .filter(organization_id=organization_id, id__in=[from_id, to_id])
+        .order_by("id")
+    )
+    by_id = {str(box.id): box for box in boxes}
+    source, destination = by_id.get(str(from_id)), by_id.get(str(to_id))
+    if source is None or destination is None:
+        return Response({"detail": "Cashbox not found in this organization."}, status=404)
+    if not can_access_branch(membership, source.branch) or not can_access_branch(membership, destination.branch):
+        return Response({"detail": "Branch access denied."}, status=403)
+    if not source.is_active or not destination.is_active:
+        return Response({"detail": "Both cashboxes must be active."}, status=400)
+    if source.branch_id != destination.branch_id:
+        return Response({"detail": "Internal transfer is limited to cashboxes in the same branch."}, status=400)
+    if source.currency_id != destination.currency_id:
+        return Response({"detail": "Cashboxes must use the same currency."}, status=400)
+
+    quantum = Decimal("1").scaleb(-source.currency.decimal_places)
+    if amount != amount.quantize(quantum):
+        return Response({"detail": "Amount exceeds currency decimal precision."}, status=400)
+
+    totals = LedgerEntry.objects.filter(
+        journal__organization_id=organization_id,
+        journal__status=LedgerJournal.Status.POSTED,
+        account_code=f"CASHBOX:{source.id}",
+        currency_id=source.currency_id,
+    ).aggregate(debit=Sum("debit"), credit=Sum("credit"))
+    available = (totals["debit"] or Decimal("0")) - (totals["credit"] or Decimal("0"))
+    if available < amount:
+        return Response({"detail": "Insufficient source cashbox balance."}, status=409)
+
+    reference = f"CB-TRANSFER-{uuid.uuid4().hex[:16].upper()}"
+    description = data.get("description", "")
+    if not isinstance(description, str) or len(description.strip()) > 250:
+        return Response({"detail": "description must be text of at most 250 characters."}, status=400)
+    journal = post_journal(
+        organization=membership.organization,
+        branch=source.branch,
+        reference=reference,
+        description=description.strip() or f"Internal cashbox transfer {reference}",
+        created_by=request.user,
+        lines=[
+            {"account_code": f"CASHBOX:{destination.id}", "currency": source.currency, "debit": amount, "credit": 0, "memo": f"Transfer received from {source.code}"},
+            {"account_code": f"CASHBOX:{source.id}", "currency": source.currency, "debit": 0, "credit": amount, "memo": f"Transfer sent to {destination.code}"},
+        ],
+    )
+    record_audit_event(
+        organization=membership.organization, branch=source.branch, actor=request.user,
+        action="cashbox.internal_transfer", entity_type="ledger_journal", entity_id=journal.id,
+        payload={
+            "reference": reference, "from_cashbox": str(source.id),
+            "to_cashbox": str(destination.id), "amount": str(amount),
+            "currency": source.currency_id,
+        },
+    )
+    return Response({
+        "journal_id": str(journal.id), "reference": reference,
+        "from_cashbox_id": str(source.id), "to_cashbox_id": str(destination.id),
+        "amount": str(amount), "currency": source.currency_id, "status": journal.status,
+    }, status=201)
