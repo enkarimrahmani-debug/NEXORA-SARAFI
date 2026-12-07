@@ -10,7 +10,7 @@ from rest_framework.response import Response
 
 from apps.accounts.permissions import active_membership, can_access_branch, has_permission
 from apps.branches.models import Branch
-from apps.finance.models import Currency, ExchangeRate, Customer, Cashbox, ExchangeTransaction, LedgerEntry, LedgerJournal, CashCountSession
+from apps.finance.models import Currency, ExchangeRate, Customer, Cashbox, ExchangeTransaction, LedgerEntry, LedgerJournal, CashCountSession, CashboxShift
 from apps.finance.services import post_exchange_transaction, reverse_exchange_transaction, post_journal, record_audit_event
 
 
@@ -1141,5 +1141,218 @@ def cashbox_count_action(request, organization_id, count_id):
     )
     return Response({
         "id": str(session.id), "status": CashCountSession.Status.APPROVED,
+        "difference": str(difference), "journal_id": str(journal.id) if journal else None,
+    })
+
+
+@api_view(["GET", "POST"])
+@permission_classes([IsAuthenticated])
+@transaction.atomic
+def cashbox_shifts_api(request, organization_id):
+    if request.method == "GET":
+        membership = _membership(request, organization_id, "cashboxes.view")
+        if membership is None:
+            return Response({"detail": "Cashbox access denied."}, status=403)
+        shifts = CashboxShift.objects.filter(organization_id=organization_id).select_related(
+            "branch", "cashbox", "cashbox__currency", "opened_by", "close_requested_by", "approved_by"
+        )
+        if not membership.is_primary_admin:
+            shifts = shifts.filter(branch_id__in=membership.branch_access.values_list("branch_id", flat=True))
+        branch_id = request.query_params.get("branch_id", "").strip()
+        if branch_id:
+            branch = _branch_for(membership, branch_id)
+            if branch is None:
+                return Response({"detail": "Branch access denied."}, status=403)
+            shifts = shifts.filter(branch=branch)
+        return Response({"shifts": [{
+            "id": str(item.id), "reference": item.reference, "status": item.status,
+            "cashbox_id": str(item.cashbox_id), "cashbox": item.cashbox.name,
+            "branch_id": str(item.branch_id), "branch": item.branch.name,
+            "currency": item.cashbox.currency_id, "opening_balance": str(item.opening_balance),
+            "expected_closing_balance": str(item.expected_closing_balance) if item.expected_closing_balance is not None else None,
+            "counted_balance": str(item.counted_balance) if item.counted_balance is not None else None,
+            "difference": str(item.difference) if item.difference is not None else None,
+            "opened_by": item.opened_by.get_username(),
+            "close_requested_by": item.close_requested_by.get_username() if item.close_requested_by else None,
+            "approved_by": item.approved_by.get_username() if item.approved_by else None,
+            "opened_at": item.opened_at, "close_requested_at": item.close_requested_at,
+            "closed_at": item.closed_at, "journal_id": str(item.journal_id) if item.journal_id else None,
+            "note": item.note, "close_note": item.close_note,
+        } for item in shifts[:250]]})
+
+    membership = _membership(request, organization_id, "cashboxes.manage")
+    if membership is None or not has_permission(request.user, organization_id, "accounting.post"):
+        return Response({"detail": "Cashbox management and accounting.post permissions are required."}, status=403)
+    if set(request.data.keys()) - {"cashbox_id", "note"}:
+        return Response({"detail": "Unknown shift fields."}, status=400)
+    cashbox_id = _uuid_or_none(request.data.get("cashbox_id"))
+    note = request.data.get("note", "")
+    if cashbox_id is None:
+        return Response({"detail": "A valid cashbox_id is required."}, status=400)
+    if not isinstance(note, str) or len(note.strip()) > 250:
+        return Response({"detail": "note must be text of at most 250 characters."}, status=400)
+    box = Cashbox.objects.select_for_update().select_related("branch", "currency").filter(
+        pk=cashbox_id, organization_id=organization_id, is_active=True, branch__is_active=True
+    ).first()
+    if box is None or not can_access_branch(membership, box.branch):
+        return Response({"detail": "Cashbox not found."}, status=404)
+    if CashboxShift.objects.filter(
+        cashbox=box, status__in=[CashboxShift.Status.OPEN, CashboxShift.Status.PENDING_APPROVAL]
+    ).exists():
+        return Response({"detail": "This cashbox already has an open or awaiting-approval shift."}, status=409)
+    totals = LedgerEntry.objects.filter(
+        journal__organization_id=organization_id, journal__status=LedgerJournal.Status.POSTED,
+        account_code=f"CASHBOX:{box.id}", currency_id=box.currency_id,
+    ).aggregate(debit=Sum("debit"), credit=Sum("credit"))
+    opening = (totals["debit"] or Decimal("0")) - (totals["credit"] or Decimal("0"))
+    shift = CashboxShift.objects.create(
+        organization=membership.organization, branch=box.branch, cashbox=box,
+        reference=f"SHIFT-{uuid.uuid4().hex[:16].upper()}",
+        opening_balance=opening, opened_by=request.user, note=note.strip(),
+    )
+    record_audit_event(
+        organization=membership.organization, branch=box.branch, actor=request.user,
+        action="cashbox.shift.opened", entity_type="cashbox_shift", entity_id=shift.id,
+        payload={"reference": shift.reference, "cashbox_id": str(box.id), "opening_balance": str(opening), "currency": box.currency_id},
+    )
+    return Response({
+        "id": str(shift.id), "reference": shift.reference, "status": shift.status,
+        "opening_balance": str(opening), "currency": box.currency_id,
+    }, status=201)
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+@transaction.atomic
+def cashbox_shift_close(request, organization_id, shift_id):
+    membership = _membership(request, organization_id, "cashboxes.manage")
+    if membership is None or not has_permission(request.user, organization_id, "accounting.post"):
+        return Response({"detail": "Cashbox management and accounting.post permissions are required."}, status=403)
+    if set(request.data.keys()) - {"counted_balance", "note"}:
+        return Response({"detail": "Unknown shift closing fields."}, status=400)
+    try:
+        counted = Decimal(str(request.data.get("counted_balance")))
+    except (InvalidOperation, TypeError, ValueError):
+        return Response({"detail": "counted_balance must be a valid number."}, status=400)
+    if not counted.is_finite() or counted < 0 or counted.adjusted() >= 16:
+        return Response({"detail": "counted_balance must be a non-negative supported amount."}, status=400)
+    note = request.data.get("note", "")
+    if not isinstance(note, str) or len(note.strip()) > 250:
+        return Response({"detail": "note must be text of at most 250 characters."}, status=400)
+    shift = CashboxShift.objects.select_for_update().select_related("branch", "cashbox", "cashbox__currency", "opened_by").filter(
+        pk=shift_id, organization_id=organization_id
+    ).first()
+    if shift is None or not can_access_branch(membership, shift.branch):
+        return Response({"detail": "Shift not found."}, status=404)
+    if shift.status != CashboxShift.Status.OPEN:
+        return Response({"detail": "Only open shifts can be submitted for closing."}, status=409)
+    if shift.opened_by_id != request.user.id:
+        return Response({"detail": "Only the staff member who opened the shift can submit its closing count."}, status=403)
+    box = Cashbox.objects.select_for_update().select_related("currency").filter(
+        pk=shift.cashbox_id, organization_id=organization_id, is_active=True
+    ).first()
+    if box is None:
+        return Response({"detail": "Cashbox is no longer active."}, status=409)
+    quantum = Decimal("1").scaleb(-box.currency.decimal_places)
+    if counted != counted.quantize(quantum):
+        return Response({"detail": "Counted amount exceeds the currency decimal precision."}, status=400)
+    totals = LedgerEntry.objects.filter(
+        journal__organization_id=organization_id, journal__status=LedgerJournal.Status.POSTED,
+        account_code=f"CASHBOX:{box.id}", currency_id=box.currency_id,
+    ).aggregate(debit=Sum("debit"), credit=Sum("credit"))
+    expected = (totals["debit"] or Decimal("0")) - (totals["credit"] or Decimal("0"))
+    difference = counted - expected
+    shift.expected_closing_balance = expected
+    shift.counted_balance = counted
+    shift.difference = difference
+    shift.close_note = note.strip()
+    shift.close_requested_by = request.user
+    shift.close_requested_at = timezone.now()
+    shift.status = CashboxShift.Status.PENDING_APPROVAL
+    shift.save(update_fields=[
+        "expected_closing_balance", "counted_balance", "difference", "close_note",
+        "close_requested_by", "close_requested_at", "status",
+    ])
+    record_audit_event(
+        organization=membership.organization, branch=shift.branch, actor=request.user,
+        action="cashbox.shift.close_submitted", entity_type="cashbox_shift", entity_id=shift.id,
+        payload={"reference": shift.reference, "expected_balance": str(expected),
+                 "counted_balance": str(counted), "difference": str(difference), "currency": box.currency_id},
+    )
+    return Response({
+        "id": str(shift.id), "status": shift.status, "expected_closing_balance": str(expected),
+        "counted_balance": str(counted), "difference": str(difference), "currency": box.currency_id,
+    })
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+@transaction.atomic
+def cashbox_shift_action(request, organization_id, shift_id):
+    if set(request.data.keys()) != {"action"} or request.data.get("action") != "approve":
+        return Response({"detail": "Only the approve action is supported."}, status=400)
+    membership = _membership(request, organization_id, "accounting.post")
+    if membership is None:
+        return Response({"detail": "Shift approval permission denied."}, status=403)
+    shift = CashboxShift.objects.select_for_update().select_related(
+        "branch", "cashbox", "cashbox__currency", "close_requested_by"
+    ).filter(pk=shift_id, organization_id=organization_id).first()
+    if shift is None or not can_access_branch(membership, shift.branch):
+        return Response({"detail": "Shift not found."}, status=404)
+    if shift.status != CashboxShift.Status.PENDING_APPROVAL:
+        return Response({"detail": "Only shifts awaiting approval can be approved."}, status=409)
+    if shift.close_requested_by_id == request.user.id:
+        return Response({"detail": "The person submitting the shift closing cannot approve it."}, status=403)
+    box = Cashbox.objects.select_for_update().select_related("currency").filter(
+        pk=shift.cashbox_id, organization_id=organization_id, is_active=True
+    ).first()
+    if box is None:
+        return Response({"detail": "Cashbox is no longer active."}, status=409)
+    totals = LedgerEntry.objects.filter(
+        journal__organization_id=organization_id, journal__status=LedgerJournal.Status.POSTED,
+        account_code=f"CASHBOX:{box.id}", currency_id=box.currency_id,
+    ).aggregate(debit=Sum("debit"), credit=Sum("credit"))
+    current = (totals["debit"] or Decimal("0")) - (totals["credit"] or Decimal("0"))
+    if current != shift.expected_closing_balance:
+        return Response({"detail": "Cashbox ledger changed after shift closing was submitted. Reopen review with a fresh count."}, status=409)
+    journal = None
+    difference = shift.difference or Decimal("0")
+    if difference > 0:
+        lines = [
+            {"account_code": f"CASHBOX:{box.id}", "currency": box.currency, "debit": difference, "credit": 0, "memo": "Shift closing cash overage"},
+            {"account_code": "CASH_OVERAGE", "currency": box.currency, "debit": 0, "credit": difference, "memo": "Shift closing cash overage"},
+        ]
+    elif difference < 0:
+        shortage = abs(difference)
+        lines = [
+            {"account_code": "CASH_SHORTAGE", "currency": box.currency, "debit": shortage, "credit": 0, "memo": "Shift closing cash shortage"},
+            {"account_code": f"CASHBOX:{box.id}", "currency": box.currency, "debit": 0, "credit": shortage, "memo": "Shift closing cash shortage"},
+        ]
+    else:
+        lines = []
+    if lines:
+        journal = post_journal(
+            organization=membership.organization, branch=shift.branch,
+            reference=f"SHIFT-ADJ-{shift.reference[-16:]}",
+            description=f"Shift closing adjustment {shift.reference}",
+            created_by=request.user, lines=lines,
+        )
+    closed_at = timezone.now()
+    changed = CashboxShift.objects.filter(
+        pk=shift.pk, status=CashboxShift.Status.PENDING_APPROVAL
+    ).update(
+        status=CashboxShift.Status.CLOSED, approved_by=request.user,
+        closed_at=closed_at, journal=journal,
+    )
+    if changed != 1:
+        return Response({"detail": "Shift state changed before approval."}, status=409)
+    record_audit_event(
+        organization=membership.organization, branch=shift.branch, actor=request.user,
+        action="cashbox.shift.closed", entity_type="cashbox_shift", entity_id=shift.id,
+        payload={"reference": shift.reference, "difference": str(difference),
+                 "currency": box.currency_id, "journal_id": str(journal.id) if journal else None},
+    )
+    return Response({
+        "id": str(shift.id), "status": CashboxShift.Status.CLOSED,
         "difference": str(difference), "journal_id": str(journal.id) if journal else None,
     })
