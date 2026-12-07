@@ -363,3 +363,38 @@ class FinanceAPITests(TestCase):
         self.assertEqual(response.status_code, 403)
         customer.refresh_from_db()
         self.assertEqual(customer.full_name, "Protected Customer")
+
+    def test_customer_patch_rejects_unknown_fields_and_model_overflow(self):
+        customer = Customer.objects.create(
+            organization=self.org, customer_no="C-VALIDATE", full_name="Valid Customer",
+        )
+        self.client.force_authenticate(self.admin)
+        url = f"/api/organizations/{self.org.id}/customers/{customer.id}/"
+        unknown = self.client.patch(url, {"is_staff": True}, format="json")
+        self.assertEqual(unknown.status_code, 400)
+        too_long = self.client.patch(url, {"customer_no": "X" * 41}, format="json")
+        self.assertEqual(too_long.status_code, 400)
+        blank = self.client.patch(url, {"full_name": "   "}, format="json")
+        self.assertEqual(blank.status_code, 400)
+        empty = self.client.patch(url, {}, format="json")
+        self.assertEqual(empty.status_code, 400)
+        customer.refresh_from_db()
+        self.assertEqual(customer.customer_no, "C-VALIDATE")
+        self.assertEqual(customer.full_name, "Valid Customer")
+
+    def test_customer_patch_audits_only_changed_field_names(self):
+        from apps.finance.models import AuditEvent
+        customer = Customer.objects.create(
+            organization=self.org, customer_no="C-AUDIT", full_name="Audit Customer",
+        )
+        self.client.force_authenticate(self.admin)
+        response = self.client.patch(
+            f"/api/organizations/{self.org.id}/customers/{customer.id}/",
+            {"full_name": "Updated Audit Customer", "phone": "+930000000"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        event = AuditEvent.objects.get(organization=self.org, action="customer.updated")
+        self.assertEqual(event.payload["changed_fields"], ["full_name", "phone"])
+        self.assertNotIn("phone", event.payload)
+        self.assertNotIn("national_id", event.payload)
