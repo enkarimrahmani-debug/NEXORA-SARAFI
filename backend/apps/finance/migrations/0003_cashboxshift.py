@@ -51,6 +51,6 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="cashboxshift",
-            index=models.Index(fields=["organization", "branch", "status", "opened_at"], name="finance_cas_org_id_8f17b2_idx"),
+            index=models.Index(fields=["organization", "branch", "status", "opened_at"], name="finance_cas_organiz_9f884b_idx"),
         ),
     ]
