@@ -431,3 +431,67 @@ class FinanceAPITests(TestCase):
         self.assertEqual(len(response.data["daily_activity"]), 7)
         self.assertEqual(sum(item["count"] for item in response.data["daily_activity"]), 1)
         self.assertEqual(response.data["daily_activity"][-1]["count"], 1)
+
+
+    def test_internal_cashbox_transfer_posts_balanced_journal(self):
+        from apps.finance.models import Cashbox, LedgerJournal
+        self.client.force_authenticate(self.admin)
+        destination = Cashbox.objects.create(
+            organization=self.org, branch=self.branch, code="AFN-SECOND",
+            name="AFN Second", currency=self.afn,
+        )
+        url = f"/api/organizations/{self.org.id}/cashboxes/internal-transfer/"
+        response = self.client.post(url, {
+            "from_cashbox_id": str(self.afn_cashbox.id),
+            "to_cashbox_id": str(destination.id),
+            "amount": "250.00",
+            "description": "Move funds to second counter",
+        }, format="json")
+        self.assertEqual(response.status_code, 201)
+        journal = LedgerJournal.objects.get(pk=response.data["journal_id"])
+        self.assertEqual(journal.status, LedgerJournal.Status.POSTED)
+        balances = self.client.get(f"/api/organizations/{self.org.id}/cashboxes/balances/")
+        by_id = {item["cashbox_id"]: item for item in balances.data["cashboxes"]}
+        self.assertEqual(by_id[str(self.afn_cashbox.id)]["balance"], "750.00000000")
+        self.assertEqual(by_id[str(destination.id)]["balance"], "250.00000000")
+
+    def test_internal_cashbox_transfer_rejects_insufficient_funds(self):
+        from apps.finance.models import Cashbox
+        self.client.force_authenticate(self.admin)
+        destination = Cashbox.objects.create(
+            organization=self.org, branch=self.branch, code="AFN-THIRD",
+            name="AFN Third", currency=self.afn,
+        )
+        response = self.client.post(
+            f"/api/organizations/{self.org.id}/cashboxes/internal-transfer/",
+            {
+                "from_cashbox_id": str(self.afn_cashbox.id),
+                "to_cashbox_id": str(destination.id),
+                "amount": "1001",
+            }, format="json",
+        )
+        self.assertEqual(response.status_code, 409)
+        balances = self.client.get(f"/api/organizations/{self.org.id}/cashboxes/balances/")
+        by_id = {item["cashbox_id"]: item for item in balances.data["cashboxes"]}
+        self.assertEqual(by_id[str(self.afn_cashbox.id)]["balance"], "1000.00000000")
+        self.assertEqual(by_id[str(destination.id)]["balance"], "0.00000000")
+
+    def test_internal_cashbox_transfer_rejects_cross_branch_and_currency(self):
+        from apps.finance.models import Cashbox
+        self.client.force_authenticate(self.admin)
+        other_branch = Branch.objects.create(organization=self.org, name="Other", code="OTHER-TRANSFER")
+        other_branch_box = Cashbox.objects.create(
+            organization=self.org, branch=other_branch, code="AFN-OTHER",
+            name="AFN Other", currency=self.afn,
+        )
+        url = f"/api/organizations/{self.org.id}/cashboxes/internal-transfer/"
+        cross_branch = self.client.post(url, {
+            "from_cashbox_id": str(self.afn_cashbox.id),
+            "to_cashbox_id": str(other_branch_box.id), "amount": "10",
+        }, format="json")
+        self.assertEqual(cross_branch.status_code, 400)
+        different_currency = self.client.post(url, {
+            "from_cashbox_id": str(self.afn_cashbox.id),
+            "to_cashbox_id": str(self.usd_cashbox.id), "amount": "10",
+        }, format="json")
+        self.assertEqual(different_currency.status_code, 400)
