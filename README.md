@@ -51,7 +51,7 @@ Backend در `http://127.0.0.1:8000/` و Vite در آدرسی که ترمینا�
 
 CI از Python 3.14 استفاده می‌کند و Migrationها، تست‌های Backend، بررسی Django و ساخت Frontend را اجرا می‌کند.
 
-آخرین اجرای کامل تأییدشده: [GitHub Actions #47765583180](https://github.com/enkarimrahmani-debug/NEXORA-SARAFI/actions/runs/47765583180) — هر دو Job موفق؛ 87 تست Backend موفق، Migrationها بدون تغییر جاافتاده، اعمال Migrationها موفق، Django system check موفق و Frontend build موفق.
+آخرین اجرای کامل کد تأییدشده: [GitHub Actions #47767554953](https://github.com/enkarimrahmani-debug/NEXORA-SARAFI/actions/runs/47767554953) — هر دو Job موفق؛ 94 تست Backend موفق، Migrationها بدون تغییر جاافتاده، اعمال Migrationها موفق، Django system check موفق و Frontend build موفق.
 
 ## محدودیت مهم
 
