@@ -156,7 +156,7 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
      })};
     }else if(page==="customers"){
      const data=await get(base+"/customers/");
-     result={headers:["کد مشتری","نام مشتری","شماره تماس","شناسه","تاریخ ثبت","وضعیت"],rows:(data.customers||[]).map(c=>{
+     result={headers:["کد مشتری","نام مشتری","شماره تماس","شناسه","تاریخ ثبت","وضعیت","عملیات"],rows:(data.customers||[]).map(c=>{
       const row=[c.customer_no,c.full_name,c.phone||"—",c.national_id||"—",date(c.created_at),status(c.status)];
       row._id=c.id;row._customer=c;return row;
      })};
