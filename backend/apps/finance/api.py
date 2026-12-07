@@ -449,6 +449,12 @@ def audit_events_api(request, organization_id):
     events = AuditEvent.objects.filter(organization_id=organization_id).select_related("branch", "actor")
     if not membership.is_primary_admin:
         events = events.filter(branch_id__in=membership.branch_access.values_list("branch_id", flat=True))
+    branch_id = request.query_params.get("branch_id", "").strip()
+    if branch_id:
+        branch = _branch_for(membership, branch_id)
+        if branch is None:
+            return Response({"detail": "Branch access denied."}, status=403)
+        events = events.filter(branch=branch)
     action_filter = request.query_params.get("action", "").strip()
     entity_filter = request.query_params.get("entity_type", "").strip()
     if action_filter:
