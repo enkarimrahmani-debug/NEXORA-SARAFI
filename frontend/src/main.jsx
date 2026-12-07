@@ -1069,7 +1069,8 @@ function CashVoucherCreateModal({organization,onClose,onCreated}){
   <div className="modal-actions"><button type="button" className="btn secondary" onClick={onClose} disabled={busy}>انصراف</button><button className="btn primary" disabled={busy||loading||!cashboxId}>{busy?"در حال ثبت…":"ثبت برای تأیید"}</button></div>
  </form></div>;
 }
-\nfunction BankAccountCreateModal({organization,onClose,onCreated}){
+
+function BankAccountCreateModal({organization,onClose,onCreated}){
  const [branches,setBranches]=useState([]),[currencies,setCurrencies]=useState([]);
  const [branchId,setBranchId]=useState(""),[currency,setCurrency]=useState("AFN");
  const [code,setCode]=useState(""),[bankName,setBankName]=useState(""),[accountName,setAccountName]=useState(""),[accountNumber,setAccountNumber]=useState("");
