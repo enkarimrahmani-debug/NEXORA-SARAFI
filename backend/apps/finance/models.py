@@ -331,6 +331,50 @@ class CashCountSession(models.Model):
         raise ValueError("Cash count sessions cannot be deleted.")
 
 
+class CashboxShift(models.Model):
+    class Status(models.TextChoices):
+        OPEN = "open", "Open"
+        PENDING_APPROVAL = "pending_approval", "Pending approval"
+        CLOSED = "closed", "Closed"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey("organizations.Organization", on_delete=models.PROTECT, related_name="cashbox_shifts")
+    branch = models.ForeignKey("branches.Branch", on_delete=models.PROTECT, related_name="cashbox_shifts")
+    cashbox = models.ForeignKey(Cashbox, on_delete=models.PROTECT, related_name="shifts")
+    reference = models.CharField(max_length=60, unique=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.OPEN)
+    opening_balance = models.DecimalField(max_digits=24, decimal_places=8)
+    expected_closing_balance = models.DecimalField(max_digits=24, decimal_places=8, null=True, blank=True)
+    counted_balance = models.DecimalField(max_digits=24, decimal_places=8, null=True, blank=True)
+    difference = models.DecimalField(max_digits=24, decimal_places=8, null=True, blank=True)
+    note = models.CharField(max_length=250, blank=True)
+    close_note = models.CharField(max_length=250, blank=True)
+    opened_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="cashbox_shifts_opened")
+    close_requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="cashbox_shifts_submitted")
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="cashbox_shifts_approved")
+    opened_at = models.DateTimeField(auto_now_add=True)
+    close_requested_at = models.DateTimeField(null=True, blank=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
+    journal = models.OneToOneField("LedgerJournal", null=True, blank=True, on_delete=models.PROTECT, related_name="cashbox_shift")
+
+    class Meta:
+        ordering = ["-opened_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["cashbox"], condition=Q(status__in=["open", "pending_approval"]),
+                name="uniq_active_shift_per_cashbox",
+            ),
+            models.CheckConstraint(
+                condition=Q(counted_balance__isnull=True) | Q(counted_balance__gte=0),
+                name="cash_shift_count_nonnegative",
+            ),
+        ]
+        indexes = [models.Index(fields=["organization", "branch", "status", "opened_at"])]
+
+    def delete(self, *args, **kwargs):
+        raise ValueError("Cashbox shifts cannot be deleted.")
+
+
 class ImmutableAuditEventQuerySet(models.QuerySet):
     def update(self, **kwargs):
         raise ValueError("Audit events are append-only.")
