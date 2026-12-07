@@ -4,7 +4,7 @@ import "./styles.css";
 
 const nav = [
   { group: "عمومی", items: [["dashboard","▦","داشبورد"],["transactions","⇄","معاملات"],["customers","♙","مشتریان"],["rates","↗","نرخ ارز"]] },
-  { group: "امور مالی", items: [["cash","▣","صندوق‌ها"],["accounting","▤","حسابداری"],["reports","▥","گزارش‌ها"]] },
+  { group: "امور مالی", items: [["cash","▣","صندوق‌ها"],["accounting","▤","حسابداری"],["reports","▥","گزارش‌ها"],["audit","◷","رویدادهای امنیتی"]] },
   { group: "مدیریت", items: [["branches","⌂","شعبه‌ها"],["staff","♧","کارمندان و دسترسی"],["settings","⚙","تنظیمات"]] }
 ];
 const rates = [{c:"USD",n:"دالر آمریکا",buy:"70.10",sell:"70.45",change:"+0.25%"},{c:"EUR",n:"یورو",buy:"75.20",sell:"75.80",change:"+0.12%"},{c:"PKR",n:"کلدار پاکستان",buy:"0.248",sell:"0.253",change:"−0.08%"},{c:"IRR",n:"تومان ایران",buy:"0.00155",sell:"0.00162",change:"+0.03%"}];
@@ -111,6 +111,7 @@ const moduleRows = {
  reports:{desc:"گزارش‌های مدیریتی و مالی صرافی",search:"جست‌وجوی گزارش",headers:["نام گزارش","دوره","آخرین به‌روزرسانی","فرمت","وضعیت"],rows:[["گزارش معاملات","روزانه","امروز · ۱۱:۰۰","PDF","آماده‌سازی نشده"],["گزارش موجودی صندوق","روزانه","امروز · ۱۱:۰۰","Excel","آماده‌سازی نشده"],["گزارش عملکرد شعبه","ماهانه","۱ قوس ۱۴۰۵","PDF","آماده‌سازی نشده"]]},
  branches:{desc:"مدیریت شعب مستقل در هر سازمان صرافی",search:"جست‌وجوی نام یا کد شعبه",headers:["کد شعبه","نام شعبه","شهر","مدیر شعبه","کارمندان","وضعیت"],rows:[["BR-001","شعبه مرکزی","کابل","—","۸","فعال"],["BR-002","شعبه کارته نو","کابل","—","۴","فعال"],["BR-003","شعبه هرات","هرات","—","۶","فعال"]]},
  staff:{desc:"مدیریت کاربران، نقش‌ها و سطح دسترسی",search:"جست‌وجوی نام کارمند",headers:["نام کارمند","نام کاربری","نقش","شعبه","آخرین ورود","وضعیت"],rows:[["احمد رحمانی","admin","مدیر اصلی","همه شعب","امروز","فعال"],["فرید احمدی","fahmadi","مدیر شعبه","مرکزی","امروز","فعال"],["مریم محمدی","mmohammadi","صندوق‌دار","کارته نو","دیروز","فعال"]]},
+ audit:{desc:"تاریخچه تغییرات و رویدادهای ثبت‌شده در سازمان",search:"جست‌وجوی اقدام یا کاربر",headers:["شماره","اقدام","نوع موجودیت","شناسه","کاربر","زمان","سلامت زنجیره"],rows:[]},
  settings:{desc:"تنظیمات عمومی سازمان و ترجیحات سیستم",search:"",headers:["تنظیم","مقدار فعلی","توضیح"],rows:[["نام سازمان","صرافی نمونه","نام نمایشی سازمان"],["زبان پیش‌فرض","دری","زبان رابط کاربری"],["منطقه زمانی","Asia/Kabul","زمان محلی افغانستان"],["واحد پول پایه","AFN","واحد گزارش‌دهی"]]}
 };
 function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey,onRefresh}){
@@ -183,6 +184,11 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
        (m.branch_ids||[]).map(id=>branchNames.get(id)||"شعبه نامشخص").join("، ")||"بدون شعبه",date(m.created_at),status(m.status)];
       row._membershipId=m.membership_id;row._roleIds=m.role_ids||[];row._branchIds=m.branch_ids||[];row._status=m.status;row._isPrimaryAdmin=m.is_primary_admin;return row;
      })};
+    }else if(page==="audit"){
+     const data=await get(base+"/audit-events/?limit=100"+(branchId?"&branch_id="+encodeURIComponent(branchId):""));
+     result={headers:["شماره","اقدام","نوع موجودیت","شناسه","کاربر","زمان","سلامت زنجیره"],rows:(data.events||[]).map(event=>[
+      String(event.sequence),event.action,event.entity_type,event.entity_id||"—",event.actor_username||"سیستم",date(event.created_at),data.integrity?.valid===false?"نیازمند بررسی":"تأییدشده"
+     ])};
     }else if(page==="reports"){
      const reportParams=new URLSearchParams();if(branchId)reportParams.set("branch_id",branchId);if(fromDate)reportParams.set("from_date",fromDate);if(toDate)reportParams.set("to_date",toDate);
      const data=await get(base+"/reports/transactions/summary/"+(reportParams.toString()?"?"+reportParams.toString():""));
