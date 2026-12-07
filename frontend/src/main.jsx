@@ -344,6 +344,96 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
 
 
 
+
+function RemittanceCreateModal({organization,onClose,onCreated}){
+ const [branches,setBranches]=useState([]);
+ const [cashboxes,setCashboxes]=useState([]);
+ const [agents,setAgents]=useState([]);
+ const [reference,setReference]=useState("");
+ const [originId,setOriginId]=useState("");
+ const [destinationId,setDestinationId]=useState("");
+ const [sourceCashboxId,setSourceCashboxId]=useState("");
+ const [agentId,setAgentId]=useState("");
+ const [sender,setSender]=useState("");
+ const [receiver,setReceiver]=useState("");
+ const [phone,setPhone]=useState("");
+ const [amount,setAmount]=useState("");
+ const [note,setNote]=useState("");
+ const [loading,setLoading]=useState(true);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState("");
+ React.useEffect(()=>{
+  let active=true;
+  (async()=>{
+   try{
+    const base=`/api/organizations/${organization.id}`;
+    const [branchResponse,cashResponse,agentResponse]=await Promise.all([
+     fetch(base+"/branches/",{credentials:"same-origin"}),
+     fetch(base+"/cashboxes/",{credentials:"same-origin"}),
+     fetch(base+"/agents/",{credentials:"same-origin"})
+    ]);
+    const [branchData,cashData,agentData]=await Promise.all([branchResponse.json(),cashResponse.json(),agentResponse.json()]);
+    if(!branchResponse.ok||!cashResponse.ok||!agentResponse.ok)throw new Error(branchData.detail||cashData.detail||agentData.detail||"دریافت اطلاعات اولیه حواله ناموفق بود.");
+    if(active){
+     const branchList=branchData.branches||[];
+     const boxList=cashData.cashboxes||[];
+     setBranches(branchList);setCashboxes(boxList);setAgents(agentData.agents||[]);
+     setOriginId(branchList[0]?.id||"");setDestinationId(branchList[1]?.id||branchList[0]?.id||"");
+     setSourceCashboxId(boxList.find(box=>box.branch_id===branchList[0]?.id)?.id||"");
+    }
+   }catch(err){if(active)setError(err.message||"خطا در دریافت اطلاعات.");}
+   finally{if(active)setLoading(false);}
+  })();
+  return ()=>{active=false;};
+ },[organization?.id]);
+ const source=cashboxes.find(box=>box.id===sourceCashboxId);
+ const destinationAgents=agents.filter(agent=>agent.branch_id===destinationId&&agent.is_active);
+ async function submit(event){
+  event.preventDefault();setBusy(true);setError("");
+  try{
+   if(!source)throw new Error("صندوق مبدأ را انتخاب کنید.");
+   const csrfResponse=await fetch("/api/auth/csrf/",{credentials:"same-origin"});
+   const csrf=await csrfResponse.json();
+   const response=await fetch(`/api/organizations/${organization.id}/remittances/`,{
+    method:"POST",credentials:"same-origin",
+    headers:{"Content-Type":"application/json","X-CSRFToken":csrf.csrfToken},
+    body:JSON.stringify({
+     reference,origin_branch_id:originId,destination_branch_id:destinationId,
+     agent_id:agentId||null,sender_name:sender,receiver_name:receiver,
+     receiver_phone:phone,currency:source.currency,amount,
+     source_cashbox_id:sourceCashboxId,note
+    })
+   });
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.detail||"ثبت حواله ناموفق بود.");
+   onCreated(data);
+  }catch(err){setError(err.message||"خطا در ثبت حواله.");}
+  finally{setBusy(false);}
+ }
+ return <div className="modal-backdrop" onMouseDown={event=>event.target===event.currentTarget&&!busy&&onClose()}>
+  <form className="modal" onSubmit={submit}>
+   <div className="modal-head"><div><h2>ثبت حواله جدید</h2><p>حواله پس از ثبت در وضعیت انتظار تأیید قرار می‌گیرد.</p></div><button type="button" className="icon-btn" onClick={onClose}>×</button></div>
+   {loading?<p>در حال دریافت شعبه‌ها و صندوق‌ها…</p>:<>
+    <div className="form-grid">
+     <div><label>شماره حواله</label><input value={reference} onChange={event=>setReference(event.target.value)} maxLength={50} required/></div>
+     <div><label>مقدار</label><input type="number" min="0.00000001" step="any" value={amount} onChange={event=>setAmount(event.target.value)} required/></div>
+     <div><label>شعبه مبدأ</label><select value={originId} onChange={event=>{setOriginId(event.target.value);setSourceCashboxId(cashboxes.find(box=>box.branch_id===event.target.value)?.id||"");}} required>{branches.map(branch=><option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></div>
+     <div><label>شعبه مقصد</label><select value={destinationId} onChange={event=>{setDestinationId(event.target.value);setAgentId("");}} required>{branches.map(branch=><option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></div>
+     <div><label>صندوق دریافت وجه</label><select value={sourceCashboxId} onChange={event=>setSourceCashboxId(event.target.value)} required>{cashboxes.filter(box=>box.branch_id===originId&&box.is_active).map(box=><option key={box.id} value={box.id}>{box.name} · {box.currency}</option>)}</select></div>
+     <div><label>نماینده مقصد (اختیاری)</label><select value={agentId} onChange={event=>setAgentId(event.target.value)}><option value="">بدون نماینده</option>{destinationAgents.map(agent=><option key={agent.id} value={agent.id}>{agent.name}</option>)}</select></div>
+     <div><label>نام فرستنده</label><input value={sender} onChange={event=>setSender(event.target.value)} maxLength={180} required/></div>
+     <div><label>نام گیرنده</label><input value={receiver} onChange={event=>setReceiver(event.target.value)} maxLength={180} required/></div>
+     <div><label>شماره تماس گیرنده</label><input value={phone} onChange={event=>setPhone(event.target.value)} maxLength={40}/></div>
+    </div>
+    <label>یادداشت</label><input value={note} onChange={event=>setNote(event.target.value)} maxLength={250}/>
+    <p className="module-note">ارز حواله از ارز صندوق مبدأ گرفته می‌شود. پرداخت فقط از صندوق هم‌ارز در شعبه مقصد انجام می‌شود.</p>
+   </>}
+   {error&&<div className="auth-error" role="alert">{error}</div>}
+   <div className="modal-actions"><button type="button" className="btn secondary" onClick={onClose} disabled={busy}>انصراف</button><button className="btn primary" disabled={busy||loading||!sourceCashboxId||!reference.trim()||!sender.trim()||!receiver.trim()||!amount}>{busy?"در حال ثبت…":"ثبت حواله"}</button></div>
+  </form>
+ </div>;
+}
+
 function RoleCreateModal({organization,onClose,onCreated}){
  const [name,setName]=useState("");
  const [code,setCode]=useState("");
