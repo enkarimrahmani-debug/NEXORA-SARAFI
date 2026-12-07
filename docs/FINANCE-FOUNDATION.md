@@ -93,3 +93,8 @@ The audit-events endpoint supports bounded cursor pagination and exact filters:
 - `before_sequence` returns older events using the last sequence from the previous page;
 - `action` and `entity_type` narrow the organization-scoped event stream.
 The response includes `pagination.has_more` and `pagination.next_before_sequence`. Access remains permission-gated and branch-scoped for non-primary members. Integrity verification still checks the complete organization hash chain independently of the visible page.
+
+
+## Ledger immutability protections
+
+Posted ledger entries are append-only at the application layer. Instance-level save/delete and queryset-level update/delete/bulk_update operations are rejected; bulk creation into an already-posted journal is also rejected. Corrections must be represented by a separate reversal or adjustment journal. These protections are application-level safeguards and should be complemented by restricted database roles and database triggers in production, especially where direct SQL access is possible.
