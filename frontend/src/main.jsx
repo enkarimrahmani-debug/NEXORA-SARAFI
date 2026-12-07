@@ -4,6 +4,7 @@ import "./styles.css";
 
 const nav = [
   { group: "عمومی", items: [["dashboard","▦","داشبورد"],["transactions","⇄","معاملات"],["customers","♙","مشتریان"],["rates","↗","نرخ ارز"]] },
+  { group: "حواله و نمایندگان", items: [["remittances","⇢","حواله‌ها"],["agents","♙","نمایندگان"]] },
   { group: "امور مالی", items: [["cash","▣","صندوق‌ها"],["accounting","▤","حسابداری"],["reports","▥","گزارش‌ها"],["audit","◷","رویدادهای امنیتی"]] },
   { group: "مدیریت", items: [["branches","⌂","شعبه‌ها"],["staff","♧","کارمندان و دسترسی"],["settings","⚙","تنظیمات"]] }
 ];
@@ -109,6 +110,8 @@ const moduleRows = {
  branches:{desc:"مدیریت شعب مستقل در هر سازمان صرافی",search:"جست‌وجوی نام یا کد شعبه",headers:["کد شعبه","نام شعبه","نشانی","تلفن","—","وضعیت"],rows:[]},
  staff:{desc:"مدیریت کاربران، نقش‌ها و سطح دسترسی",search:"جست‌وجوی نام کارمند",headers:["نام کارمند","نام کاربری","نقش‌ها","شعبه‌های مجاز","تاریخ عضویت","وضعیت","دسترسی"],rows:[]},
  audit:{desc:"تاریخچه تغییرات و رویدادهای ثبت‌شده در سازمان",search:"جست‌وجوی اقدام یا کاربر",headers:["شماره","اقدام","نوع موجودیت","شناسه","کاربر","زمان","سلامت زنجیره"],rows:[]},
+ remittances:{desc:"ثبت، تأیید و پرداخت حواله‌های بین شعب",search:"جست‌وجوی شماره حواله یا گیرنده",headers:["شماره حواله","فرستنده","گیرنده","مقصد","نماینده","مقدار","ارز","وضعیت","عملیات"],rows:[]},
+ agents:{desc:"مدیریت نمایندگان و همکاران پرداخت در شعب",search:"جست‌وجوی کد یا نام نماینده",headers:["کد نماینده","نام نماینده","شعبه","شماره تماس","وضعیت"],rows:[]},
  settings:{desc:"تنظیمات عمومی سازمان و ترجیحات سیستم",search:"",headers:["تنظیم","مقدار فعلی","توضیح"],rows:[]}
 };
 function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey,onRefresh}){
@@ -124,6 +127,7 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
  const [showRoleCreate,setShowRoleCreate]=useState(false);
  const [showCustomerCreate,setShowCustomerCreate]=useState(false);
  const [showCashboxTransfer,setShowCashboxTransfer]=useState(false);
+ const [showRemittanceCreate,setShowRemittanceCreate]=useState(false);
  const [auditCursor,setAuditCursor]=useState(null);
  const [auditHasMore,setAuditHasMore]=useState(false);
  const [auditLoadingMore,setAuditLoadingMore]=useState(false);
@@ -190,6 +194,16 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
        (m.branch_ids||[]).map(id=>branchNames.get(id)||"شعبه نامشخص").join("، ")||"بدون شعبه",date(m.created_at),status(m.status)];
       row._membershipId=m.membership_id;row._roleIds=m.role_ids||[];row._branchIds=m.branch_ids||[];row._status=m.status;row._isPrimaryAdmin=m.is_primary_admin;return row;
      })};
+    }else if(page==="agents"){
+     const data=await get(base+"/agents/");
+     result={headers:["کد نماینده","نام نماینده","شعبه","شماره تماس","وضعیت"],rows:(data.agents||[]).map(a=>[a.code,a.name,a.branch_name,a.phone||"—",a.is_active?"فعال":"غیرفعال"])};
+    }else if(page==="remittances"){
+     const data=await get(base+"/remittances/"+branchQuery);
+     result={headers:["شماره حواله","فرستنده","گیرنده","مقصد","نماینده","مقدار","ارز","وضعیت","عملیات"],rows:(data.remittances||[]).map(r=>{
+      const state=r.status==="pending"?"در انتظار تأیید":r.status==="approved"?"تأییدشده":r.status==="paid"?"پرداخت‌شده":r.status==="cancelled"?"لغوشده":"پیش‌نویس";
+      const row=[r.reference,r.sender_name,r.receiver_name,r.destination_branch,r.agent_name||"—",r.amount,r.currency,state];
+      row._id=r.id;row._status=r.status;row._destinationBranchId=r.destination_branch_id;return row;
+     })};
     }else if(page==="audit"){
      const data=await get(base+"/audit-events/?limit=100"+(branchId?"&branch_id="+encodeURIComponent(branchId):""));
      setAuditCursor(data.pagination?.next_before_sequence??null);setAuditHasMore(Boolean(data.pagination?.has_more));
@@ -223,6 +237,27 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
    notify(newStatus==="suspended"?"دسترسی کارمند تعلیق شد.":"دسترسی کارمند فعال شد.");
    onRefresh();
   }catch(err){notify(err.message||"خطا در تغییر وضعیت کارمند.");}
+ }
+ async function remittanceAction(row,action){
+  try{
+   let payload={action};
+   if(action==="pay"){
+    const response=await fetch(`/api/organizations/${organization.id}/cashboxes/`,{credentials:"same-origin"});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.detail||"دریافت صندوق‌ها ناموفق بود.");
+    const choices=(data.cashboxes||[]).filter(box=>box.branch_id===row._destinationBranchId&&box.is_active);
+    if(!choices.length)throw new Error("در شعبه مقصد صندوق فعال پیدا نشد.");
+    const selected=window.prompt("شماره صندوق پرداخت را انتخاب کنید:\n"+choices.map((box,index)=>(index+1)+". "+box.name+" ("+box.currency+")").join("\n"));
+    if(selected===null)return;
+    const index=Number(selected)-1;
+    if(!Number.isInteger(index)||!choices[index])throw new Error("انتخاب صندوق معتبر نیست.");
+    payload.payout_cashbox_id=choices[index].id;
+   }
+   const csrfResponse=await fetch("/api/auth/csrf/",{credentials:"same-origin"});const csrf=await csrfResponse.json();
+   const response=await fetch(`/api/organizations/${organization.id}/remittances/${row._id}/action/`,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRFToken":csrf.csrfToken},body:JSON.stringify(payload)});
+   const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.detail||"عملیات حواله انجام نشد.");
+   notify(action==="approve"?"حواله تأیید و در دفتر مالی ثبت شد.":"پرداخت حواله در دفتر مالی ثبت شد.");onRefresh();
+  }catch(err){notify(err.message||"خطا در عملیات حواله.");}
  }
  async function loadMoreAudit(){
   if(!auditCursor||auditLoadingMore)return;
@@ -281,8 +316,8 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
  return <div className="module-content">
   <div className="module-intro"><div className="module-icon">{icon}</div><div><h2>{nav.flatMap(g=>g.items).find(i=>i[0]===page)?.[2]}</h2><p>{data.desc}</p></div></div>
   <div className="stats module-stats"><Stat icon="▤" label="تعداد موارد" value={String(activeRows.length).padStart(2,"0")} suffix="مورد" trend={loading?"در حال دریافت":remote?"زنده":"—"} sub={remote?"دریافت‌شده از API":"هنوز داده‌ای برای نمایش موجود نیست"}/><Stat icon="◷" label="وضعیت اتصال" value={loading?"…":remote?"API":"—"} suffix="" trend={error?"خطا":remote?"متصل":"بدون اتصال"} sub={error||"فقط اطلاعات دریافت‌شده از سرور نمایش داده می‌شود"}/><Stat icon="⌂" label="دامنه اطلاعات" value="سازمانی" suffix="" trend="چندشعبه‌ای" sub="با جداسازی دسترسی شعبه‌ها"/></div>
-  <section className="panel"><div className="panel-head"><div><h3>فهرست {nav.flatMap(g=>g.items).find(i=>i[0]===page)?.[2]}</h3><p>{loading?"در حال دریافت اطلاعات از سرور…":error|| (remote?"اطلاعات واقعی از پایگاه داده سازمان":"این بخش هنوز به API وصل نشده است؛ داده نمونه نمایش داده نمی‌شود.")}</p></div><div className="table-tools">{page==="reports"&&<><input aria-label="از تاریخ" type="date" value={fromDate} onChange={e=>setFromDate(e.target.value)}/><input aria-label="تا تاریخ" type="date" value={toDate} onChange={e=>setToDate(e.target.value)}/></>}{data.search&&<input placeholder={data.search} value={query} onChange={e=>setQuery(e.target.value)}/>}{page==="cash"&&<button className="table-action" onClick={()=>setShowCashboxTransfer(true)}>انتقال داخلی وجه</button>}{page==="customers"&&<button className="table-action" onClick={()=>setShowCustomerCreate(true)}>ثبت مشتری جدید</button>}{page==="staff"&&<button className="table-action" onClick={()=>setShowRoleCreate(true)}>ایجاد نقش جدید</button>}<select value={filter} onChange={e=>setFilter(e.target.value)}><option>همه</option><option>فعال</option><option>ثبت‌شده</option><option>پیش‌نویس</option><option>تعلیق‌شده</option><option>برگشت‌شده</option></select></div></div>
-  <div className="table-wrap"><table><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((row,i)=><tr key={row._id||i}>{row.map((v,j)=><td key={j}>{j===row.length-1?<span className={["فعال","ثبت‌شده","متوازن"].includes(v)?"pill done":"pill pending"}>{v}</span>:<b className={j===0?"mono":""}>{v}</b>}</td>)}{page==="transactions"&&<td>{row._status==="draft"?<button className="table-action" onClick={()=>transactionAction(row,"post")}>ثبت نهایی</button>:row._status==="posted"?<button className="table-action danger" onClick={()=>transactionAction(row,"reverse")}>برگشت</button>:<span>—</span>}</td>}{page==="customers"&&<td><button className="table-action" onClick={()=>setCustomerTarget(row._customer)}>ویرایش</button></td>}{page==="staff"&&<td>{!row._isPrimaryAdmin&&row._status==="active"&&<button className="table-action" onClick={()=>setAccessTarget({id:row._membershipId,roleIds:row._roleIds,branchIds:row._branchIds})}>مدیریت دسترسی</button>}{!row._isPrimaryAdmin&&<button className={row._status==="active"?"table-action danger":"table-action"} onClick={()=>memberStatusAction(row,row._status==="active"?"suspended":"active")}>{row._status==="active"?"تعلیق":"فعال‌سازی"}</button>}</td>}</tr>)}</tbody></table>{!rows.length&&<div className="empty">{loading?"در حال دریافت…":"موردی با این مشخصات پیدا نشد."}</div>}</div>
+  <section className="panel"><div className="panel-head"><div><h3>فهرست {nav.flatMap(g=>g.items).find(i=>i[0]===page)?.[2]}</h3><p>{loading?"در حال دریافت اطلاعات از سرور…":error|| (remote?"اطلاعات واقعی از پایگاه داده سازمان":"این بخش هنوز به API وصل نشده است؛ داده نمونه نمایش داده نمی‌شود.")}</p></div><div className="table-tools">{page==="reports"&&<><input aria-label="از تاریخ" type="date" value={fromDate} onChange={e=>setFromDate(e.target.value)}/><input aria-label="تا تاریخ" type="date" value={toDate} onChange={e=>setToDate(e.target.value)}/></>}{data.search&&<input placeholder={data.search} value={query} onChange={e=>setQuery(e.target.value)}/>}{page==="cash"&&<button className="table-action" onClick={()=>setShowCashboxTransfer(true)}>انتقال داخلی وجه</button>}{page==="customers"&&<button className="table-action" onClick={()=>setShowCustomerCreate(true)}>ثبت مشتری جدید</button>}{page==="staff"&&<button className="table-action" onClick={()=>setShowRoleCreate(true)}>ایجاد نقش جدید</button>}{page==="remittances"&&<button className="table-action" onClick={()=>setShowRemittanceCreate(true)}>ثبت حواله جدید</button>}<select value={filter} onChange={e=>setFilter(e.target.value)}><option>همه</option><option>فعال</option><option>ثبت‌شده</option><option>پیش‌نویس</option><option>تعلیق‌شده</option><option>برگشت‌شده</option></select></div></div>
+  <div className="table-wrap"><table><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((row,i)=><tr key={row._id||i}>{row.map((v,j)=><td key={j}>{j===row.length-1?<span className={["فعال","ثبت‌شده","متوازن"].includes(v)?"pill done":"pill pending"}>{v}</span>:<b className={j===0?"mono":""}>{v}</b>}</td>)}{page==="transactions"&&<td>{row._status==="draft"?<button className="table-action" onClick={()=>transactionAction(row,"post")}>ثبت نهایی</button>:row._status==="posted"?<button className="table-action danger" onClick={()=>transactionAction(row,"reverse")}>برگشت</button>:<span>—</span>}</td>}{page==="customers"&&<td><button className="table-action" onClick={()=>setCustomerTarget(row._customer)}>ویرایش</button></td>}{page==="staff"&&<td>{!row._isPrimaryAdmin&&row._status==="active"&&<button className="table-action" onClick={()=>setAccessTarget({id:row._membershipId,roleIds:row._roleIds,branchIds:row._branchIds})}>مدیریت دسترسی</button>}{!row._isPrimaryAdmin&&<button className={row._status==="active"?"table-action danger":"table-action"} onClick={()=>memberStatusAction(row,row._status==="active"?"suspended":"active")}>{row._status==="active"?"تعلیق":"فعال‌سازی"}</button>}</td>}{page==="remittances"&&<td>{row._status==="pending"?<button className="table-action" onClick={()=>remittanceAction(row,"approve")}>تأیید حواله</button>:row._status==="approved"?<button className="table-action" onClick={()=>remittanceAction(row,"pay")}>پرداخت حواله</button>:<span>—</span>}</td>}</tr>)}</tbody></table>{!rows.length&&<div className="empty">{loading?"در حال دریافت…":"موردی با این مشخصات پیدا نشد."}</div>}</div>
   {page==="audit"&&auditHasMore&&<div className="table-footer"><button className="table-action" onClick={loadMoreAudit} disabled={auditLoadingMore}>{auditLoadingMore?"در حال دریافت…":"بارگذاری رویدادهای بیشتر"}</button></div>}
   <div className="module-note">{error?"دریافت اطلاعات با خطا روبه‌رو شد.":remote?"این اطلاعات از API دریافت شده و بر اساس دسترسی سازمان و شعبه محدود شده است.":"این بخش هنوز به API کامل متصل نشده است."}</div></section>
   {customerTarget&&<CustomerEditModal organization={organization} customer={customerTarget} onClose={()=>setCustomerTarget(null)} onSaved={()=>{setCustomerTarget(null);onRefresh();notify("پرونده مشتری به‌روزرسانی شد.");}}/>}
@@ -290,6 +325,7 @@ function ModulePage({page,query,setQuery,notify,organization,branchId,refreshKey
   {showCashboxTransfer&&<CashboxTransferModal organization={organization} onClose={()=>setShowCashboxTransfer(false)} onCreated={()=>{setShowCashboxTransfer(false);onRefresh();notify("انتقال داخلی در دفتر مالی ثبت شد.");}}/>}
   {showCustomerCreate&&<CustomerCreateModal organization={organization} onClose={()=>setShowCustomerCreate(false)} onCreated={()=>{setShowCustomerCreate(false);onRefresh();notify("مشتری جدید ثبت شد.");}}/>}
   {showRoleCreate&&<RoleCreateModal organization={organization} onClose={()=>setShowRoleCreate(false)} onCreated={()=>{setShowRoleCreate(false);onRefresh();notify("نقش جدید ایجاد شد.");}}/>}
+  {showRemittanceCreate&&<RemittanceCreateModal organization={organization} onClose={()=>setShowRemittanceCreate(false)} onCreated={()=>{setShowRemittanceCreate(false);onRefresh();notify("حواله در انتظار تأیید ثبت شد.");}}/>}
   <div className="module-shortcuts"><button className="btn secondary" onClick={exportCurrentRows} disabled={loading||!!error||!rows.length}>دریافت خروجی CSV</button></div>
  </div>
 }
