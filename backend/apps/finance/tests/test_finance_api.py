@@ -747,3 +747,44 @@ class CashboxPhysicalCountAPITests(TestCase):
             {"action": "approve"}, format="json",
         )
         self.assertEqual(response.status_code, 409)
+
+
+    def test_physical_count_shortage_posts_balanced_adjustment(self):
+        from apps.finance.models import LedgerEntry, LedgerJournal
+        post_journal(
+            organization=self.org, branch=self.branch, reference="COUNT-SHORT-OPEN",
+            lines=[
+                {"account_code": f"CASHBOX:{self.box.id}", "currency": self.currency, "debit": "200", "credit": "0"},
+                {"account_code": "OPENING_BALANCE", "currency": self.currency, "debit": "0", "credit": "200"},
+            ],
+        )
+        created = self._create_count("150")
+        self.assertEqual(created.status_code, 201)
+        self.client.force_authenticate(self.approver)
+        approved = self.client.post(
+            f"/api/organizations/{self.org.id}/cashboxes/counts/{created.data['id']}/action/",
+            {"action": "approve"}, format="json",
+        )
+        self.assertEqual(approved.status_code, 200)
+        journal = LedgerJournal.objects.get(pk=approved.data["journal_id"])
+        self.assertEqual(journal.status, LedgerJournal.Status.POSTED)
+        entries = list(LedgerEntry.objects.filter(journal=journal))
+        shortage = next(entry for entry in entries if entry.account_code == "CASH_SHORTAGE")
+        cashbox = next(entry for entry in entries if entry.account_code == f"CASHBOX:{self.box.id}")
+        self.assertEqual(shortage.debit, Decimal("50"))
+        self.assertEqual(cashbox.credit, Decimal("50"))
+
+    def test_physical_count_with_no_difference_approves_without_journal(self):
+        from apps.finance.models import CashCountSession, LedgerJournal
+        created = self._create_count("0")
+        self.assertEqual(created.status_code, 201)
+        before = LedgerJournal.objects.count()
+        self.client.force_authenticate(self.approver)
+        approved = self.client.post(
+            f"/api/organizations/{self.org.id}/cashboxes/counts/{created.data['id']}/action/",
+            {"action": "approve"}, format="json",
+        )
+        self.assertEqual(approved.status_code, 200)
+        self.assertIsNone(approved.data["journal_id"])
+        self.assertEqual(LedgerJournal.objects.count(), before)
+        self.assertEqual(CashCountSession.objects.get(pk=created.data["id"]).status, CashCountSession.Status.APPROVED)
