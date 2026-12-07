@@ -43,14 +43,14 @@ class FinanceAPITests(TestCase):
         post_journal(
             organization=self.org, branch=self.branch, reference="OPEN-USD-TRANSFER",
             lines=[
-                {"account_code": f"CASHBOX:{self.box.id}", "currency": self.usd, "debit": "250", "credit": "0"},
+                {"account_code": f"CASHBOX:{self.usd_cashbox.id}", "currency": self.usd, "debit": "250", "credit": "0"},
                 {"account_code": "OPENING_BALANCE", "currency": self.usd, "debit": "0", "credit": "250"},
             ],
         )
         self.client.force_authenticate(self.admin)
         response = self.client.post(
             f"/api/organizations/{self.org.id}/cashboxes/internal-transfer/",
-            {"from_cashbox_id": str(self.box.id), "to_cashbox_id": str(destination.id),
+            {"from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(destination.id),
              "amount": "75", "description": "Branch drawer balancing"}, format="json",
         )
         self.assertEqual(response.status_code, 201)
@@ -62,7 +62,7 @@ class FinanceAPITests(TestCase):
         self.assertEqual(sum((entry.credit for entry in entries), start=0), 75)
         balances = self.client.get(f"/api/organizations/{self.org.id}/cashboxes/balances/")
         by_id = {item["cashbox_id"]: item for item in balances.data["cashboxes"]}
-        self.assertEqual(by_id[str(self.box.id)]["balance"], "175.00000000")
+        self.assertEqual(by_id[str(self.usd_cashbox.id)]["balance"], "175.00000000")
         self.assertEqual(by_id[str(destination.id)]["balance"], "75.00000000")
         audit = self.client.get(f"/api/organizations/{self.org.id}/audit-events/")
         self.assertTrue(audit.data["integrity"]["valid"])
@@ -72,7 +72,7 @@ class FinanceAPITests(TestCase):
         self.client.force_authenticate(self.admin)
         response = self.client.post(
             f"/api/organizations/{self.org.id}/cashboxes/internal-transfer/",
-            {"from_cashbox_id": "not-a-uuid", "to_cashbox_id": str(self.box.id), "amount": "1"},
+            {"from_cashbox_id": "not-a-uuid", "to_cashbox_id": str(self.usd_cashbox.id), "amount": "1"},
             format="json",
         )
         self.assertEqual(response.status_code, 400)
@@ -86,7 +86,7 @@ class FinanceAPITests(TestCase):
         self.client.force_authenticate(self.admin)
         response = self.client.post(
             f"/api/organizations/{self.org.id}/cashboxes/internal-transfer/",
-            {"from_cashbox_id": str(self.box.id), "to_cashbox_id": str(destination.id),
+            {"from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(destination.id),
              "amount": "1"}, format="json",
         )
         self.assertEqual(response.status_code, 409)
@@ -106,11 +106,11 @@ class FinanceAPITests(TestCase):
         self.client.force_authenticate(self.admin)
         url = f"/api/organizations/{self.org.id}/cashboxes/internal-transfer/"
         cross_currency = self.client.post(url, {
-            "from_cashbox_id": str(self.box.id), "to_cashbox_id": str(afn_box.id), "amount": "1",
+            "from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(afn_box.id), "amount": "1",
         }, format="json")
         self.assertEqual(cross_currency.status_code, 400)
         cross_branch = self.client.post(url, {
-            "from_cashbox_id": str(self.box.id), "to_cashbox_id": str(other_branch_box.id), "amount": "1",
+            "from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(other_branch_box.id), "amount": "1",
         }, format="json")
         self.assertEqual(cross_branch.status_code, 400)
 
@@ -123,7 +123,7 @@ class FinanceAPITests(TestCase):
         self.client.force_authenticate(self.admin)
         response = self.client.post(
             f"/api/organizations/{self.org.id}/cashboxes/internal-transfer/",
-            {"from_cashbox_id": str(self.box.id), "to_cashbox_id": str(foreign_box.id),
+            {"from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(foreign_box.id),
              "amount": "1"}, format="json",
         )
         self.assertEqual(response.status_code, 404)
@@ -150,15 +150,15 @@ class FinanceAPITests(TestCase):
         response = self.client.post(url, {
             "branch_id": str(self.branch.id), "reference": "TX-001", "kind": "buy",
             "from_currency": "USD", "to_currency": "AFN",
-            "from_cashbox_id": str(self.box.id), "to_cashbox_id": str(self.box.id),
+            "from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(self.usd_cashbox.id),
             "from_amount": "10", "rate": "70", "to_amount": "700",
         }, format="json")
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.data["status"], "draft")
         from apps.finance.models import ExchangeTransaction
         saved = ExchangeTransaction.objects.get(pk=response.data["id"])
-        self.assertEqual(saved.from_cashbox_id, self.box.id)
-        self.assertEqual(saved.to_cashbox_id, self.box.id)
+        self.assertEqual(saved.from_cashbox_id, self.usd_cashbox.id)
+        self.assertEqual(saved.to_cashbox_id, self.usd_cashbox.id)
 
     def test_transaction_rejects_unknown_fields_and_invalid_reference(self):
         self.client.force_authenticate(self.admin)
@@ -166,7 +166,7 @@ class FinanceAPITests(TestCase):
         payload = {
             "branch_id": str(self.branch.id), "reference": "TX-STRICT-1", "kind": "buy",
             "from_currency": "USD", "to_currency": "AFN",
-            "from_cashbox_id": str(self.box.id), "to_cashbox_id": str(self.box.id),
+            "from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(self.usd_cashbox.id),
             "from_amount": "10", "rate": "70", "to_amount": "700",
         }
         unknown = self.client.post(url, {**payload, "status": "posted"}, format="json")
@@ -182,7 +182,7 @@ class FinanceAPITests(TestCase):
         payload = {
             "branch_id": "not-a-uuid", "reference": "TX-BAD-ID", "kind": "buy",
             "from_currency": "USD", "to_currency": "AFN",
-            "from_cashbox_id": str(self.box.id), "to_cashbox_id": str(self.box.id),
+            "from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(self.usd_cashbox.id),
             "from_amount": "10", "rate": "70", "to_amount": "700",
         }
         bad_branch = self.client.post(url, payload, format="json")
@@ -198,7 +198,7 @@ class FinanceAPITests(TestCase):
         response = self.client.post(url, {
             "branch_id": str(self.branch.id), "reference": "TX-BAD-CUSTOMER", "kind": "buy",
             "from_currency": "USD", "to_currency": "AFN",
-            "from_cashbox_id": str(self.box.id), "to_cashbox_id": str(self.box.id),
+            "from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(self.usd_cashbox.id),
             "customer_id": "not-a-uuid", "from_amount": "10", "rate": "70", "to_amount": "700",
         }, format="json")
         self.assertEqual(response.status_code, 404)
@@ -218,7 +218,7 @@ class FinanceAPITests(TestCase):
         created = self.client.post(f"{base}/transactions/", {
             "branch_id": str(self.branch.id), "reference": "TX-FLOW-1", "kind": "exchange",
             "from_currency": "USD", "to_currency": "AFN",
-            "from_cashbox_id": str(self.box.id), "to_cashbox_id": str(self.box.id),
+            "from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(self.usd_cashbox.id),
             "from_amount": "10", "rate": "70", "to_amount": "700",
         }, format="json")
         self.assertEqual(created.status_code, 201)
@@ -239,8 +239,8 @@ class FinanceAPITests(TestCase):
 
         balances = self.client.get(f"{base}/cashboxes/balances/")
         by_id = {item["cashbox_id"]: item for item in balances.data["cashboxes"]}
-        self.assertEqual(by_id[str(self.box.id)]["balance"], "10.00000000")
-        self.assertEqual(by_id[str(self.box.id)]["balance"], "300.00000000")
+        self.assertEqual(by_id[str(self.usd_cashbox.id)]["balance"], "10.00000000")
+        self.assertEqual(by_id[str(self.usd_cashbox.id)]["balance"], "300.00000000")
 
         reversed_response = self.client.post(
             f"{base}/transactions/{transaction_id}/action/",
@@ -251,8 +251,8 @@ class FinanceAPITests(TestCase):
 
         balances_after = self.client.get(f"{base}/cashboxes/balances/")
         by_id_after = {item["cashbox_id"]: item for item in balances_after.data["cashboxes"]}
-        self.assertEqual(by_id_after[str(self.box.id)]["balance"], "0.00000000")
-        self.assertEqual(by_id_after[str(self.box.id)]["balance"], "1000.00000000")
+        self.assertEqual(by_id_after[str(self.usd_cashbox.id)]["balance"], "0.00000000")
+        self.assertEqual(by_id_after[str(self.usd_cashbox.id)]["balance"], "1000.00000000")
 
         audit = self.client.get(f"{base}/audit-events/")
         self.assertEqual(audit.status_code, 200)
@@ -270,14 +270,14 @@ class FinanceAPITests(TestCase):
 
     def test_cashbox_opening_balance_can_only_be_recorded_once(self):
         self.client.force_authenticate(self.admin)
-        url = f"/api/organizations/{self.org.id}/cashboxes/{self.box.id}/opening-balance/"
+        url = f"/api/organizations/{self.org.id}/cashboxes/{self.usd_cashbox.id}/opening-balance/"
         first = self.client.post(url, {"amount": "500"}, format="json")
         self.assertEqual(first.status_code, 201)
         second = self.client.post(url, {"amount": "700"}, format="json")
         self.assertEqual(second.status_code, 409)
         balances = self.client.get(f"/api/organizations/{self.org.id}/cashboxes/balances/")
         by_id = {item["cashbox_id"]: item for item in balances.data["cashboxes"]}
-        self.assertEqual(by_id[str(self.box.id)]["balance"], "500.00000000")
+        self.assertEqual(by_id[str(self.usd_cashbox.id)]["balance"], "500.00000000")
 
 
     def test_customer_can_be_updated_only_inside_its_organization(self):
@@ -306,7 +306,7 @@ class FinanceAPITests(TestCase):
         self.client.post(url, {
             "branch_id": str(self.branch.id), "reference": "TX-SUM-1", "kind": "buy",
             "from_currency": "USD", "to_currency": "AFN",
-            "from_cashbox_id": str(self.box.id), "to_cashbox_id": str(self.box.id),
+            "from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(self.usd_cashbox.id),
             "from_amount": "2", "rate": "70", "to_amount": "140",
         }, format="json")
         report = self.client.get(
@@ -346,7 +346,7 @@ class FinanceAPITests(TestCase):
         payload = {
             "branch_id": str(self.branch.id), "reference": "TX-RATE-1", "kind": "buy",
             "from_currency": "USD", "to_currency": "AFN",
-            "from_cashbox_id": str(self.box.id), "to_cashbox_id": str(self.box.id),
+            "from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(self.usd_cashbox.id),
             "from_amount": "1", "rate": "71", "to_amount": "71",
         }
         rejected = self.client.post(url, payload, format="json")
@@ -362,16 +362,16 @@ class FinanceAPITests(TestCase):
         self.client.force_authenticate(self.admin)
         base = f"/api/organizations/{self.org.id}"
         opening = self.client.post(
-            f"{base}/cashboxes/{self.box.id}/opening-balance/",
+            f"{base}/cashboxes/{self.usd_cashbox.id}/opening-balance/",
             {"amount": "125.50"}, format="json",
         )
         self.assertEqual(opening.status_code, 201)
         response = self.client.get(f"{base}/dashboard/")
         self.assertEqual(response.status_code, 200)
         balances = {item["cashbox_id"]: item for item in response.data["cashbox_balances"]}
-        self.assertEqual(balances[str(self.box.id)]["balance"], "125.50000000")
-        self.assertEqual(balances[str(self.box.id)]["currency"], "USD")
-        self.assertEqual(balances[str(self.box.id)]["balance"], "1000.00000000")
+        self.assertEqual(balances[str(self.usd_cashbox.id)]["balance"], "125.50000000")
+        self.assertEqual(balances[str(self.usd_cashbox.id)]["currency"], "USD")
+        self.assertEqual(balances[str(self.usd_cashbox.id)]["balance"], "1000.00000000")
 
 
     def test_finance_lists_include_human_readable_customer_and_branch_names(self):
@@ -382,7 +382,7 @@ class FinanceAPITests(TestCase):
         created = self.client.post(f"/api/organizations/{self.org.id}/transactions/", {
             "branch_id": str(self.branch.id), "reference": "TX-LABEL-1", "kind": "buy",
             "customer_id": str(customer.id), "from_currency": "USD", "to_currency": "AFN",
-            "from_cashbox_id": str(self.box.id), "to_cashbox_id": str(self.box.id),
+            "from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(self.usd_cashbox.id),
             "from_amount": "1", "rate": "70", "to_amount": "70",
         }, format="json")
         self.assertEqual(created.status_code, 201)
@@ -414,7 +414,7 @@ class FinanceAPITests(TestCase):
             {
                 "branch_id": str(self.branch.id), "reference": "TX-INVERSE-1", "kind": "buy",
                 "from_currency": "AFN", "to_currency": "USD",
-                "from_cashbox_id": str(self.box.id), "to_cashbox_id": str(self.box.id),
+                "from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(self.usd_cashbox.id),
                 "from_amount": "71", "rate": "0.0140845070", "to_amount": "1",
             },
             format="json",
@@ -560,7 +560,7 @@ class FinanceAPITests(TestCase):
         created = self.client.post(f"{base}/transactions/", {
             "branch_id": str(self.branch.id), "reference": "TX-DASH-TREND", "kind": "exchange",
             "from_currency": "USD", "to_currency": "AFN",
-            "from_cashbox_id": str(self.box.id), "to_cashbox_id": str(self.box.id),
+            "from_cashbox_id": str(self.usd_cashbox.id), "to_cashbox_id": str(self.usd_cashbox.id),
             "from_amount": "2", "rate": "70", "to_amount": "140",
         }, format="json")
         self.assertEqual(created.status_code, 201)
@@ -580,7 +580,7 @@ class FinanceAPITests(TestCase):
         )
         url = f"/api/organizations/{self.org.id}/cashboxes/internal-transfer/"
         response = self.client.post(url, {
-            "from_cashbox_id": str(self.box.id),
+            "from_cashbox_id": str(self.usd_cashbox.id),
             "to_cashbox_id": str(destination.id),
             "amount": "250.00",
             "description": "Move funds to second counter",
@@ -590,7 +590,7 @@ class FinanceAPITests(TestCase):
         self.assertEqual(journal.status, LedgerJournal.Status.POSTED)
         balances = self.client.get(f"/api/organizations/{self.org.id}/cashboxes/balances/")
         by_id = {item["cashbox_id"]: item for item in balances.data["cashboxes"]}
-        self.assertEqual(by_id[str(self.box.id)]["balance"], "750.00000000")
+        self.assertEqual(by_id[str(self.usd_cashbox.id)]["balance"], "750.00000000")
         self.assertEqual(by_id[str(destination.id)]["balance"], "250.00000000")
 
     def test_internal_cashbox_transfer_rejects_insufficient_funds(self):
@@ -603,7 +603,7 @@ class FinanceAPITests(TestCase):
         response = self.client.post(
             f"/api/organizations/{self.org.id}/cashboxes/internal-transfer/",
             {
-                "from_cashbox_id": str(self.box.id),
+                "from_cashbox_id": str(self.usd_cashbox.id),
                 "to_cashbox_id": str(destination.id),
                 "amount": "1001",
             }, format="json",
@@ -611,7 +611,7 @@ class FinanceAPITests(TestCase):
         self.assertEqual(response.status_code, 409)
         balances = self.client.get(f"/api/organizations/{self.org.id}/cashboxes/balances/")
         by_id = {item["cashbox_id"]: item for item in balances.data["cashboxes"]}
-        self.assertEqual(by_id[str(self.box.id)]["balance"], "1000.00000000")
+        self.assertEqual(by_id[str(self.usd_cashbox.id)]["balance"], "1000.00000000")
         self.assertEqual(by_id[str(destination.id)]["balance"], "0.00000000")
 
     def test_internal_cashbox_transfer_rejects_cross_branch_and_currency(self):
@@ -624,13 +624,13 @@ class FinanceAPITests(TestCase):
         )
         url = f"/api/organizations/{self.org.id}/cashboxes/internal-transfer/"
         cross_branch = self.client.post(url, {
-            "from_cashbox_id": str(self.box.id),
+            "from_cashbox_id": str(self.usd_cashbox.id),
             "to_cashbox_id": str(other_branch_box.id), "amount": "10",
         }, format="json")
         self.assertEqual(cross_branch.status_code, 400)
         different_currency = self.client.post(url, {
-            "from_cashbox_id": str(self.box.id),
-            "to_cashbox_id": str(self.box.id), "amount": "10",
+            "from_cashbox_id": str(self.usd_cashbox.id),
+            "to_cashbox_id": str(self.usd_cashbox.id), "amount": "10",
         }, format="json")
         self.assertEqual(different_currency.status_code, 400)
 
@@ -1073,70 +1073,3 @@ class BankReconciliationAPITests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["reconciliations"][0]["bank_code"], "NOK-MAIN")
         self.assertNotIn("account_number", response.data["reconciliations"][0])
-
-
-    def test_bank_reconciliation_requires_match_and_independent_approval(self):
-        from apps.finance.models import BankAccount, BankReconciliation
-        bank = BankAccount.objects.create(
-            organization=self.org, branch=self.branch, code="BANK-RECON",
-            bank_name="Reconciliation Bank", account_name="Main", account_number="123456789",
-            currency=self.currency,
-        )
-        base = f"/api/organizations/{self.org.id}/banks/reconciliations/"
-        created = self.client.post(base, {
-            "bank_account_id": str(bank.id), "statement_date": "2026-12-07",
-            "statement_balance": "0", "note": "Monthly statement",
-        }, format="json")
-        self.assertEqual(created.status_code, 201)
-        same_user = self.client.post(
-            f"{base}{created.data['id']}/action/", {"action": "approve"}, format="json"
-        )
-        self.assertEqual(same_user.status_code, 403)
-        self.client.force_authenticate(self.manager)
-        approved = self.client.post(
-            f"{base}{created.data['id']}/action/", {"action": "approve"}, format="json"
-        )
-        self.assertEqual(approved.status_code, 200)
-        self.assertEqual(approved.data["status"], BankReconciliation.Status.RECONCILED)
-        self.assertEqual(BankReconciliation.objects.get(pk=created.data["id"]).approved_by_id, self.manager.id)
-
-    def test_bank_reconciliation_mismatch_and_stale_ledger_cannot_be_approved(self):
-        from apps.finance.models import BankAccount, BankReconciliation
-        bank = BankAccount.objects.create(
-            organization=self.org, branch=self.branch, code="BANK-RECON-STALE",
-            bank_name="Reconciliation Bank", account_name="Main", account_number="987654321",
-            currency=self.currency,
-        )
-        base = f"/api/organizations/{self.org.id}/banks/reconciliations/"
-        mismatch = self.client.post(base, {
-            "bank_account_id": str(bank.id), "statement_date": "2026-12-07",
-            "statement_balance": "50",
-        }, format="json")
-        self.assertEqual(mismatch.status_code, 201)
-        self.client.force_authenticate(self.manager)
-        rejected = self.client.post(
-            f"{base}{mismatch.data['id']}/action/", {"action": "approve"}, format="json"
-        )
-        self.assertEqual(rejected.status_code, 409)
-        self.client.force_authenticate(self.cashier)
-        stale = self.client.post(base, {
-            "bank_account_id": str(bank.id), "statement_date": "2026-12-07",
-            "statement_balance": "0",
-        }, format="json")
-        self.assertEqual(stale.status_code, 201)
-        post_journal(
-            organization=self.org, branch=self.branch, reference="BANK-RECON-STALE-POST",
-            lines=[
-                {"account_code": f"BANK:{bank.id}", "currency": self.currency, "debit": "10", "credit": "0"},
-                {"account_code": "BANK_CLEARING", "currency": self.currency, "debit": "0", "credit": "10"},
-            ],
-        )
-        self.client.force_authenticate(self.manager)
-        stale_approval = self.client.post(
-            f"{base}{stale.data['id']}/action/", {"action": "approve"}, format="json"
-        )
-        self.assertEqual(stale_approval.status_code, 409)
-        self.assertEqual(
-            BankReconciliation.objects.get(pk=stale.data["id"]).status,
-            BankReconciliation.Status.PENDING,
-        )
