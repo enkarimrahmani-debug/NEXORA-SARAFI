@@ -498,7 +498,7 @@ function BranchCreateModal({organization,onClose,onCreated}){
    <div className="modal-head"><div><h2>ایجاد شعبه جدید</h2><p>شعبه به همین سازمان صرافی اضافه می‌شود.</p></div><button type="button" className="icon-btn" onClick={onClose}>×</button></div>
    <div className="form-grid"><div><label>نام شعبه</label><input value={name} onChange={e=>setName(e.target.value)} required/></div><div><label>کد شعبه</label><input value={code} onChange={e=>setCode(e.target.value)} required/></div></div>
    <label>نشانی</label><input value={address} onChange={e=>setAddress(e.target.value)}/>
-   <label>شماره تماس</label><input value={phone} onChange={e=>setPhone(e.target.value)}/>
+   <label>شماره تماس</label><input value={phone} onChange={e=>setPhone(e.target.value)} maxLength={40}/>
    {error&&<div className="auth-error" role="alert">{error}</div>}
    <div className="modal-actions"><button type="button" className="btn secondary" onClick={onClose} disabled={busy}>انصراف</button><button className="btn primary" disabled={busy}>{busy?"در حال ایجاد…":"ایجاد شعبه"}</button></div>
   </form>
@@ -657,8 +657,8 @@ function CustomerEditModal({organization,customer,onClose,onSaved}){
  return <div className="modal-backdrop" onMouseDown={event=>event.target===event.currentTarget&&!busy&&onClose()}>
   <form className="modal" onSubmit={submit}>
    <div className="modal-head"><div><h2>ویرایش پرونده مشتری</h2><p>تغییرات در همین سازمان ثبت و حسابرسی می‌شود.</p></div><button type="button" className="icon-btn" onClick={onClose} disabled={busy}>×</button></div>
-   <div className="form-grid"><div><label>کد مشتری</label><input value={customerNo} onChange={event=>setCustomerNo(event.target.value)} required maxLength={50}/></div><div><label>نام کامل</label><input value={fullName} onChange={event=>setFullName(event.target.value)} required maxLength={200}/></div></div>
-   <div className="form-grid"><div><label>شماره تماس</label><input value={phone} onChange={event=>setPhone(event.target.value)} maxLength={40}/></div><div><label>شماره تذکره / شناسه</label><input value={nationalId} onChange={event=>setNationalId(event.target.value)} maxLength={100}/></div></div>
+   <div className="form-grid"><div><label>کد مشتری</label><input value={customerNo} onChange={event=>setCustomerNo(event.target.value)} required maxLength={40}/></div><div><label>نام کامل</label><input value={fullName} onChange={event=>setFullName(event.target.value)} required maxLength={180}/></div></div>
+   <div className="form-grid"><div><label>شماره تماس</label><input value={phone} onChange={event=>setPhone(event.target.value)} maxLength={40}/></div><div><label>شماره تذکره / شناسه</label><input value={nationalId} onChange={event=>setNationalId(event.target.value)} maxLength={80}/></div></div>
    <label>نشانی</label><textarea value={address} onChange={event=>setAddress(event.target.value)} rows={2}/>
    <label>وضعیت</label><select value={status} onChange={event=>setStatus(event.target.value)}><option value="active">فعال</option><option value="blocked">مسدود</option></select>
    {error&&<div className="auth-error" role="alert">{error}</div>}
@@ -694,8 +694,8 @@ function CustomerCreateModal({organization,onClose,onCreated}){
  return <div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&!busy&&onClose()}>
   <form className="modal" onSubmit={submit}>
    <div className="modal-head"><div><h2>ثبت مشتری جدید</h2><p>مشخصات مشتری در همین سازمان ذخیره می‌شود.</p></div><button type="button" className="icon-btn" onClick={onClose}>×</button></div>
-   <div className="form-grid"><div><label>کد مشتری</label><input value={customerNo} onChange={e=>setCustomerNo(e.target.value)} required/></div><div><label>نام کامل</label><input value={fullName} onChange={e=>setFullName(e.target.value)} required/></div></div>
-   <div className="form-grid"><div><label>شماره تماس</label><input value={phone} onChange={e=>setPhone(e.target.value)}/></div><div><label>شماره تذکره / شناسه</label><input value={nationalId} onChange={e=>setNationalId(e.target.value)}/></div></div>
+   <div className="form-grid"><div><label>کد مشتری</label><input value={customerNo} onChange={e=>setCustomerNo(e.target.value)} required maxLength={40}/></div><div><label>نام کامل</label><input value={fullName} onChange={e=>setFullName(e.target.value)} required maxLength={180}/></div></div>
+   <div className="form-grid"><div><label>شماره تماس</label><input value={phone} onChange={e=>setPhone(e.target.value)}/></div><div><label>شماره تذکره / شناسه</label><input value={nationalId} onChange={e=>setNationalId(e.target.value)} maxLength={80}/></div></div>
    <label>نشانی</label><input value={address} onChange={e=>setAddress(e.target.value)}/>
    {error&&<div className="auth-error" role="alert">{error}</div>}
    <div className="modal-actions"><button type="button" className="btn secondary" onClick={onClose} disabled={busy}>انصراف</button><button className="btn primary" disabled={busy}>{busy?"در حال ثبت…":"ثبت مشتری"}</button></div>
