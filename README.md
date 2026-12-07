@@ -6,6 +6,8 @@
 - [وضعیت واقعی و کارهای باقی‌مانده](docs/PROJECT-STATUS.md)
 - [راهنمای راه‌اندازی ویندوز](docs/LOCAL-SETUP-FA.md)
 - [مشخصات محصول](docs/FINAL-PROJECT-SPECIFICATION.md)
+- [گردش‌کار شمارش فزیکی صندوق](docs/CASHBOX-COUNTS.md)
+- [گردش‌کار باز و بسته‌کردن شیفت صندوق](docs/CASHBOX-SHIFTS.md)
 - [معماری Backend](docs/architecture/BACKEND-ARCHITECTURE.md)
 
 ## ساختار
@@ -48,13 +50,13 @@ Backend در `http://127.0.0.1:8000/` و Vite در آدرسی که ترمینا�
 
 CI از Python 3.14 استفاده می‌کند و Migrationها، تست‌های Backend، بررسی Django و ساخت Frontend را اجرا می‌کند.
 
-آخرین اجرای کامل تأییدشده: [GitHub Actions #47763979865](https://github.com/enkarimrahmani-debug/NEXORA-SARAFI/actions/runs/47763979865) — هر دو Job موفق؛ 77 تست Backend موفق، Migrationها بدون تغییر جاافتاده، Django system check موفق و Frontend build موفق.
+آخرین اجرای کامل تأییدشده: [GitHub Actions #47765583180](https://github.com/enkarimrahmani-debug/NEXORA-SARAFI/actions/runs/47765583180) — هر دو Job موفق؛ 87 تست Backend موفق، Migrationها بدون تغییر جاافتاده، اعمال Migrationها موفق، Django system check موفق و Frontend build موفق.
 
 ## محدودیت مهم
 
 این مخزن هنوز محصول کامل یا آماده استفاده با پول واقعی نیست. همگام‌سازی آفلاین، اپ‌های Android/iOS، چندزبانه‌سازی کامل، AI، تسویه چندارزی و شبکه‌های بیرونی حواله، HR/Payroll، تطبیق حساب‌ها و بستن دوره مالی، بازبینی مستقل امنیت و الزامات قانونی هنوز نیازمند کار هستند. پیش از استفاده عملیاتی، بازبینی مستقل امنیت و حسابداری، PostgreSQL، پشتیبان‌گیری و بازیابی و بررسی مقررات محل فعالیت ضروری است.
 
 
-## Cashbox physical count
+## Cashbox operations
 
-Physical cash count and maker-checker reconciliation are implemented. See [Cashbox count workflow](docs/CASHBOX-COUNTS.md) for permissions, approval rules, and ledger posting behavior.
+Physical cash count, shortage/overage reconciliation, and maker-checker shift opening/closing are implemented. See [Cashbox count workflow](docs/CASHBOX-COUNTS.md) and [Cashbox shift workflow](docs/CASHBOX-SHIFTS.md) for permissions, integrity controls, and ledger posting behavior.
