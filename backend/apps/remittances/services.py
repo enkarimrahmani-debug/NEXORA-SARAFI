@@ -10,6 +10,8 @@ from apps.remittances.models import Remittance
 
 @transaction.atomic
 def approve_remittance(*, remittance_id, organization, user):
+    from apps.organizations.models import Organization
+    organization = Organization.objects.select_for_update().get(pk=organization.pk)
     item = Remittance.objects.select_for_update().select_related(
         "origin_branch", "destination_branch", "currency", "source_cashbox", "agent"
     ).get(pk=remittance_id, organization=organization)
@@ -56,11 +58,15 @@ def approve_remittance(*, remittance_id, organization, user):
 
 @transaction.atomic
 def pay_remittance(*, remittance_id, organization, user, payout_cashbox_id):
+    from apps.organizations.models import Organization
+    organization = Organization.objects.select_for_update().get(pk=organization.pk)
     item = Remittance.objects.select_for_update().select_related(
         "origin_branch", "destination_branch", "currency"
     ).get(pk=remittance_id, organization=organization)
     if item.status != Remittance.Status.APPROVED:
         raise ValueError("Only approved remittances can be paid.")
+    if not item.destination_branch.is_active:
+        raise ValueError("Cannot pay a remittance to an inactive destination branch.")
     destination = Cashbox.objects.select_for_update().select_related(
         "branch", "currency"
     ).get(pk=payout_cashbox_id, organization=organization)
