@@ -686,7 +686,7 @@ def dashboard_api(request, organization_id):
         cashbox_balance_rows.append({
             "cashbox_id": str(box.id), "code": box.code, "name": box.name,
             "branch": box.branch.name, "branch_id": str(box.branch_id),
-            "currency": box.currency_id, "balance": str(debit - credit),
+            "currency": box.currency_id, "balance": format(debit - credit, ".8f"),
         })
     return Response({
         "summary": {
