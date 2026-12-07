@@ -20,10 +20,10 @@ class FinanceAPITests(TestCase):
         OrganizationMembership.objects.create(organization=self.org, user=self.admin, status="active", is_primary_admin=True)
         self.branch = Branch.objects.create(organization=self.org, name="Main", code="MAIN")
         self.other_branch = Branch.objects.create(organization=self.other_org, name="Other", code="OTHER")
-        self.currency = Currency.objects.create(code="USD", name="US Dollar")
+        self.usd = Currency.objects.create(code="USD", name="US Dollar")
         self.afn = Currency.objects.create(code="AFN", name="Afghan Afghani")
         from apps.finance.models import Cashbox
-        self.currency_cashbox = Cashbox.objects.create(organization=self.org, branch=self.branch, code="USD-MAIN", name="USD Main", currency=self.currency)
+        self.usd_cashbox = Cashbox.objects.create(organization=self.org, branch=self.branch, code="USD-MAIN", name="USD Main", currency=self.usd)
         self.afn_cashbox = Cashbox.objects.create(organization=self.org, branch=self.branch, code="AFN-MAIN", name="AFN Main", currency=self.afn)
         post_journal(
             organization=self.org, branch=self.branch, reference="OPEN-AFN-API",
@@ -38,13 +38,13 @@ class FinanceAPITests(TestCase):
         from apps.finance.models import Cashbox, LedgerJournal, LedgerEntry
         destination = Cashbox.objects.create(
             organization=self.org, branch=self.branch, code="USD-SECOND",
-            name="USD Secondary", currency=self.currency,
+            name="USD Secondary", currency=self.usd,
         )
         post_journal(
             organization=self.org, branch=self.branch, reference="OPEN-USD-TRANSFER",
             lines=[
-                {"account_code": f"CASHBOX:{self.box.id}", "currency": self.currency, "debit": "250", "credit": "0"},
-                {"account_code": "OPENING_BALANCE", "currency": self.currency, "debit": "0", "credit": "250"},
+                {"account_code": f"CASHBOX:{self.box.id}", "currency": self.usd, "debit": "250", "credit": "0"},
+                {"account_code": "OPENING_BALANCE", "currency": self.usd, "debit": "0", "credit": "250"},
             ],
         )
         self.client.force_authenticate(self.admin)
@@ -81,7 +81,7 @@ class FinanceAPITests(TestCase):
         from apps.finance.models import Cashbox, LedgerJournal
         destination = Cashbox.objects.create(
             organization=self.org, branch=self.branch, code="USD-EMPTY",
-            name="USD Empty", currency=self.currency,
+            name="USD Empty", currency=self.usd,
         )
         self.client.force_authenticate(self.admin)
         response = self.client.post(
@@ -101,7 +101,7 @@ class FinanceAPITests(TestCase):
         other_branch_box = Cashbox.objects.create(
             organization=self.org, branch=Branch.objects.create(
                 organization=self.org, name="Second", code="SECOND",
-            ), code="USD-OTHER-BRANCH", name="USD Other Branch", currency=self.currency,
+            ), code="USD-OTHER-BRANCH", name="USD Other Branch", currency=self.usd,
         )
         self.client.force_authenticate(self.admin)
         url = f"/api/organizations/{self.org.id}/cashboxes/internal-transfer/"
@@ -118,7 +118,7 @@ class FinanceAPITests(TestCase):
         from apps.finance.models import Cashbox
         foreign_box = Cashbox.objects.create(
             organization=self.other_org, branch=self.other_branch, code="FOREIGN-USD",
-            name="Foreign USD", currency=self.currency,
+            name="Foreign USD", currency=self.usd,
         )
         self.client.force_authenticate(self.admin)
         response = self.client.post(
@@ -337,7 +337,7 @@ class FinanceAPITests(TestCase):
             RolePermission.objects.create(role=role, permission=permission)
         MembershipRole.objects.create(membership=membership, role=role)
         ExchangeRate.objects.create(
-            organization=self.org, branch=self.branch, base_currency=self.currency,
+            organization=self.org, branch=self.branch, base_currency=self.usd,
             quote_currency=self.afn, buy_rate="70", sell_rate="71",
             effective_at="2026-12-06T10:00:00+04:30",
         )
@@ -404,7 +404,7 @@ class FinanceAPITests(TestCase):
             RolePermission.objects.create(role=role, permission=permission)
         MembershipRole.objects.create(membership=membership, role=role)
         ExchangeRate.objects.create(
-            organization=self.org, branch=self.branch, base_currency=self.currency,
+            organization=self.org, branch=self.branch, base_currency=self.usd,
             quote_currency=self.afn, buy_rate="70", sell_rate="71",
             effective_at="2026-12-06T10:00:00+04:30",
         )
@@ -641,8 +641,8 @@ class FinanceAPITests(TestCase):
             organization=self.org, branch=self.branch, reference="JOURNAL-REGISTER-001",
             description="Register test document", created_by=self.admin,
             lines=[
-                {"account_code": "CASHBOX:REGISTER", "currency": self.currency, "debit": "25", "credit": "0"},
-                {"account_code": "TEST_CLEARING", "currency": self.currency, "debit": "0", "credit": "25"},
+                {"account_code": "CASHBOX:REGISTER", "currency": self.usd, "debit": "25", "credit": "0"},
+                {"account_code": "TEST_CLEARING", "currency": self.usd, "debit": "0", "credit": "25"},
             ],
         )
         self.client.force_authenticate(self.admin)
@@ -661,15 +661,15 @@ class FinanceAPITests(TestCase):
         post_journal(
             organization=self.org, branch=self.branch, reference="JOURNAL-MAIN-001",
             lines=[
-                {"account_code": "MAIN_DEBIT", "currency": self.currency, "debit": "10", "credit": "0"},
-                {"account_code": "MAIN_CREDIT", "currency": self.currency, "debit": "0", "credit": "10"},
+                {"account_code": "MAIN_DEBIT", "currency": self.usd, "debit": "10", "credit": "0"},
+                {"account_code": "MAIN_CREDIT", "currency": self.usd, "debit": "0", "credit": "10"},
             ],
         )
         post_journal(
             organization=self.org, branch=second, reference="JOURNAL-SECOND-001",
             lines=[
-                {"account_code": "SECOND_DEBIT", "currency": self.currency, "debit": "20", "credit": "0"},
-                {"account_code": "SECOND_CREDIT", "currency": self.currency, "debit": "0", "credit": "20"},
+                {"account_code": "SECOND_DEBIT", "currency": self.usd, "debit": "20", "credit": "0"},
+                {"account_code": "SECOND_CREDIT", "currency": self.usd, "debit": "0", "credit": "20"},
             ],
         )
         self.client.force_authenticate(self.admin)
@@ -964,8 +964,14 @@ class CashboxShiftAPITests(TestCase):
         }, format="json")
         self.assertEqual(insufficient.status_code, 409)
         before = LedgerJournal.objects.count()
+        afn = Currency.objects.create(code="AFN", name="Afghan Afghani")
+        from apps.finance.models import Cashbox
+        afn_box = Cashbox.objects.create(
+            organization=self.org, branch=self.branch, code="AFN-BANK-TEST",
+            name="AFN Bank Test Cash", currency=afn,
+        )
         cross_currency = self.client.post(url, {
-            "bank_account_id": str(bank.id), "cashbox_id": str(self.box.id),
+            "bank_account_id": str(bank.id), "cashbox_id": str(afn_box.id),
             "direction": "deposit", "amount": "1",
         }, format="json")
         self.assertEqual(cross_currency.status_code, 400)
