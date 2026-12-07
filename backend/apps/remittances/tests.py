@@ -118,7 +118,7 @@ class RemittanceWorkflowTests(TestCase):
             {"branch_id": str(self.destination.pk), "code": "AG-001", "name": "Duplicate"},
             format="json",
         )
-        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.status_code, 409, response.data)
 
     def test_remittance_cannot_be_paid_twice(self):
         remittance_id = self.create_remittance()
