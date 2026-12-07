@@ -76,6 +76,46 @@ class Customer(models.Model):
         indexes = [models.Index(fields=["organization", "full_name"]), models.Index(fields=["organization", "phone"])]
 
 
+
+class BankAccount(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey("organizations.Organization", on_delete=models.PROTECT, related_name="bank_accounts")
+    branch = models.ForeignKey("branches.Branch", on_delete=models.PROTECT, related_name="bank_accounts")
+    code = models.CharField(max_length=30)
+    bank_name = models.CharField(max_length=120)
+    account_name = models.CharField(max_length=160)
+    account_number = models.CharField(max_length=80)
+    currency = models.ForeignKey(Currency, on_delete=models.PROTECT)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["bank_name", "account_name"]
+        constraints = [
+            models.UniqueConstraint(fields=["organization", "code"], name="uniq_bank_account_code_per_org"),
+            models.UniqueConstraint(fields=["organization", "bank_name", "account_number"], name="uniq_bank_account_number_per_org"),
+        ]
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            previous = BankAccount.objects.filter(pk=self.pk).first()
+            if previous:
+                has_history = LedgerEntry.objects.filter(account_code=f"BANK:{self.pk}").exists()
+                if has_history and any(getattr(self, field) != getattr(previous, field) for field in (
+                    "organization_id", "branch_id", "code", "bank_name", "account_number", "currency_id"
+                )):
+                    raise ValueError("Bank account identity and currency are locked after financial use.")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValueError("Bank accounts cannot be deleted; deactivate them instead.")
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.branch_id and self.organization_id and self.branch.organization_id != self.organization_id:
+            raise ValidationError("Bank account branch must belong to its organization.")
+
+
 class Cashbox(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     organization = models.ForeignKey("organizations.Organization", on_delete=models.PROTECT, related_name="cashboxes")
