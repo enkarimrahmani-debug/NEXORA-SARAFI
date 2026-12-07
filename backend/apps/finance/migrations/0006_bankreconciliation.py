@@ -54,6 +54,6 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="bankreconciliation",
-            index=models.Index(fields=["organization", "branch", "status", "statement_date"], name="finance_ban_organi_7d2c8a_idx"),
+            index=models.Index(fields=["organization", "branch", "status", "statement_date"], name="finance_ban_organiz_04face_idx"),
         ),
     ]
